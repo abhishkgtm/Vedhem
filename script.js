@@ -13,11 +13,10 @@
    --------------------------------------------------------------------- */
 
 const WORK_ITEMS = [
-  { cat: "Graphic Design",              title: "Creator brand refresh" },
-  { cat: "Video Editing",               title: "Reel campaign cut" },
-  { cat: "Social Media Management",     title: "Monthly content system" },
-  { cat: "Website Building",            title: "Storefront launch site" },
-  { cat: "Copywriting",                 title: "Launch caption series" },
+  { cat: "Graphic Design",              title: "Thumbnail design" },
+  { cat: "Video Editing",               title: "Youtube Video" },
+  { cat: "Website Building",            title: "Interactive landing page" },
+  { cat: "Copywriting",                 title: "Script writing" },
   { cat: "Animation",                   title: "Kinetic logo reveal" },
 ];
 
