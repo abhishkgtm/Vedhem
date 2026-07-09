@@ -160,7 +160,7 @@ contactForm.addEventListener("submit", (e) => {
   const body = encodeURIComponent(
     `Name: ${name}\nEmail: ${email}\nInterested in: ${service}\n\n${message}`
   );
-  window.location.href = `mailto:hello@vedhem.studio?subject=${subject}&body=${body}`;
+  window.location.href = `mailto:vedhem.business@gmail.com?subject=${subject}&body=${body}`;
 
   const note = document.getElementById("formNote");
   note.textContent = "Thanks — your email app should be opening now.";
