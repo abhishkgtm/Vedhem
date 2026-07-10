@@ -18,9 +18,9 @@ const WORK_ITEMS = [
   { cat: "Graphic Design",   title: "Thumbnail design",             img: "https://cdn.corenexis.com/f/HWb04gRTZW8.jpg", link: "https://cdn.corenexis.com/f/HWb04gRTZW8.jpg" },
   { cat: "Video Editing",    title: "Youtube Video",                img: "https://cdn.corenexis.com/f/iMGRty5bdGS.jpg", link: "https://youtu.be/eGfbxir5L0I" },
   { cat: "Website Building", title: "Thetic.in",                    img: "https://cdn.corenexis.com/f/t2dEsDx0Z9C.png", link: "https://thetic.in/" },
-  { cat: "Copywriting",      title: "Script writing",               img: "https://cdn.corenexis.com/f/TQTpMqKNpWL.png", link: "https://vedhem.vercel.app/#contact" },
-  { cat: "Animation",        title: "Kinetic logo reveal",          img: "https://cdn.corenexis.com/f/C7ONIJU0PIK.png", link: "https://vedhem.vercel.app/#contact" },
-  { cat: "Graphic Design",   title: "Product Mockups",              img: "https://cdn.corenexis.com/f/9AtgdHyS6Jj.png", link: "https://vedhem.vercel.app/#contact" },
+  { cat: "Copywriting",      title: "Script writing",               img: "https://cdn.corenexis.com/f/TQTpMqKNpWL.png", link: null },
+  { cat: "Animation",        title: "Kinetic logo reveal",          img: "https://cdn.corenexis.com/f/C7ONIJU0PIK.png", link: null },
+  { cat: "Graphic Design",   title: "Product Mockups",              img: "https://cdn.corenexis.com/f/9AtgdHyS6Jj.png", link: null },
  
 ];
 
