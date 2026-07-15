@@ -18,11 +18,11 @@ const WORK_ITEMS = [
   { cat: "Youtube Thumbnail",           title: "agnit's thumbnail",                               img: "https://cdn.corenexis.com/f/LYw3ss6CXug.png", link: "https://cdn.corenexis.com/f/6bo6xBsWpg4.jpg" },
   { cat: "Youtube Video Editing",       title: "pridroid's gaming video",                         img: "https://cdn.corenexis.com/f/lM5S0Ag2Aj3.png", link: "https://youtu.be/8-gAK2pKu9I" },
   { cat: "Website Building",            title: "thetic.in",                                       img: "https://cdn.corenexis.com/f/jl5w3j0BbQn.jpg", link: "https://thetic.in/" },
-  { cat: "Script Writing",              title: "Youtube Script",                                  img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
-  { cat: "Animation",                   title: "Kinetic logo reveal",                             img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
-  { cat: "Branding",                    title: "Product mockups",                                 img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
-  { cat: "Branding",                    title: "Logo Design",                                     img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
+  { cat: "Brand Kit",                   title: "'s branding",                                     img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
+  { cat: "Logo Design",                 title: "logo Design",                                     img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
   { cat: "Marketing",                   title: "AD design",                                       img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
+  { cat: "Branding",                    title: "Product mockups",                                 img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
+  { cat: "Script Writing",              title: "youtube script",                                  img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
 ];  
 
 // Sample placeholder quotes — swap in real client testimonials whenever you have them.
