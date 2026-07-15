@@ -18,7 +18,7 @@ const WORK_ITEMS = [
   { cat: "Youtube Thumbnail",           title: "agnit's thumbnail",                               img: "https://cdn.corenexis.com/f/LYw3ss6CXug.png", link: "https://cdn.corenexis.com/f/6bo6xBsWpg4.jpg" },
   { cat: "Youtube Video Editing",       title: "pridroid's gaming video",                         img: "https://cdn.corenexis.com/f/lM5S0Ag2Aj3.png", link: "https://youtu.be/8-gAK2pKu9I" },
   { cat: "Website Building",            title: "thetic.in",                                       img: "https://cdn.corenexis.com/f/jl5w3j0BbQn.jpg", link: "https://thetic.in/" },
-  { cat: "Brand Kit",                   title: "'s branding",                                     img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
+  { cat: "Brand Kit",                   title: "SURGE's branding",                                img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "https://www.image2url.com/r2/default/documents/1784135462814-23434369-08d7-454a-bb04-53fa7b6f7cfb.pdf" },
   { cat: "Logo Design",                 title: "logo Design",                                     img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
   { cat: "Marketing",                   title: "AD design",                                       img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
   { cat: "Branding",                    title: "product mockups",                                 img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
