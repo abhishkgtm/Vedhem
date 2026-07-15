@@ -14,16 +14,16 @@
 
 const WORK_ITEMS = [
   // "img" is a placeholder sample image — replace with your real thumbnail URL.
-  // "link" is where the card goes when clicked — replace "#" with the real project URL.
-  { cat: "Graphic Design",   title: "Thumbnail design",             img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
-  { cat: "Video Editing",    title: "Gaming video",                 img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
-  { cat: "Website Building", title: "thetic.in",                    img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
-  { cat: "Script Writing",   title: "Youtube Script",               img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
-  { cat: "Animation",        title: "Kinetic logo reveal",          img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
-  { cat: "Branding",         title: "Product mockups",              img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
-  { cat: "Branding",         title: "Logo Design",                  img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
-  { cat: "Marketing",        title: "AD design",                    img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
-]; 
+  // "link" is where the card goes when clicked — replace "#" with the real project URL. 
+  { cat: "Youtube Thumbnail",           title: "Agnit's Gaming Video",                            img: "https://cdn.corenexis.com/f/LYw3ss6CXug.png", link: "https://cdn.corenexis.com/f/6bo6xBsWpg4.jpg" },
+  { cat: "Youtube Video Editing",       title: "PriDroid's gaming video",                         img: "https://cdn.corenexis.com/f/lM5S0Ag2Aj3.png", link: "https://youtu.be/8-gAK2pKu9I" },
+  { cat: "Website Building",            title: "thetic.in",                                       img: "https://cdn.corenexis.com/f/jl5w3j0BbQn.jpg", link: "https://thetic.in/" },
+  { cat: "Script Writing",              title: "Youtube Script",                                  img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
+  { cat: "Animation",                   title: "Kinetic logo reveal",                             img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
+  { cat: "Branding",                    title: "Product mockups",                                 img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
+  { cat: "Branding",                    title: "Logo Design",                                     img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
+  { cat: "Marketing",                   title: "AD design",                                       img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
+];  
 
 // Sample placeholder quotes — swap in real client testimonials whenever you have them.
 const TESTIMONIALS = [
