@@ -20,7 +20,7 @@ const WORK_ITEMS = [
   { cat: "Website Building",            title: "thetic.in",                                       img: "https://cdn.corenexis.com/f/jl5w3j0BbQn.jpg", link: "https://thetic.in/" },
   { cat: "Brand Kit",                   title: "SURGE's branding",                                img: "https://cdn.corenexis.com/f/TyNwvSdfRrE.png", link: "https://drive.google.com/file/d/1XV0GiYxzv_cHwPHeojGJ3M23DsdcJuIB/view?usp=sharing" },
   { cat: "Logo Design",                 title: "EVOSET's logo",                                   img: "https://cdn.corenexis.com/f/h1w6LKjPhqL.png", link: "https://cdn.corenexis.com/f/gh2Iy7yBmBR.png" },
-  { cat: "Marketing",                   title: "AD campaign",                                     img: "https://cdn.corenexis.com/f/LubrKZ6dlJu.png", link: "https://cdn.corenexis.com/f/bhtREQSQmEf.png" },
+  { cat: "Marketing",                   title: "AD campaign",                                     img: "https://cdn.corenexis.com/f/JymnyssUqt6.png", link: "https://cdn.corenexis.com/f/bhtREQSQmEf.png" },
   { cat: "Branding",                    title: "product mockups",                                 img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
   { cat: "Animation",                   title: "kinetic logo reveal",                             img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
 ];  
