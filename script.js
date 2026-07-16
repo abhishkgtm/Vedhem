@@ -22,7 +22,7 @@ const WORK_ITEMS = [
   { cat: "Logo Design",                 title: "logo Design",                                     img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
   { cat: "Marketing",                   title: "AD design",                                       img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
   { cat: "Branding",                    title: "product mockups",                                 img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
-  { cat: "Script Writing",              title: "youtube script",                                  img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
+  { cat: "Animation",                   title: "kinetic logo reveal",                             img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
 ];  
 
 // Sample placeholder quotes — swap in real client testimonials whenever you have them.
