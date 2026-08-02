@@ -19,7 +19,7 @@ const WORK_ITEMS = [
   { cat: "Video Editing",               title: "pridroid's gaming video",                         img: "https://cdn.corenexis.com/f/lM5S0Ag2Aj3.png", link: "https://youtu.be/8-gAK2pKu9I" },
   { cat: "Website Building",            title: "thetic.in",                                       img: "https://cdn.corenexis.com/f/jl5w3j0BbQn.jpg", link: "https://thetic.in/" },
   { cat: "Brand Kit",                   title: "SURGE's branding",                                img: "https://cdn.corenexis.com/f/TyNwvSdfRrE.png", link: "https://drive.google.com/file/d/1XV0GiYxzv_cHwPHeojGJ3M23DsdcJuIB/view?usp=sharing" },
-  { cat: "Logo Design",                 title: "logo",                                            img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
+  { cat: "Logo Design",                 title: "logo",                                            img: "https://cdn.corenexis.com/f/CXk1SGmvF3F.png", link: "https://cdn.corenexis.com/f/2faPhXvah0B.png" },
   { cat: "Marketing",                   title: "AD campaign",                                     img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
   { cat: "Branding",                    title: "product mockups",                                 img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
   { cat: "Website Building",            title: "ALawKick.com",                                    img: "https://cdn.corenexis.com/f/gI2UhnvdIL6.png", link: "https://www.alawkick.com/" },
