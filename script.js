@@ -22,7 +22,7 @@ const WORK_ITEMS = [
   { cat: "Logo Design",                 title: "logo",                                            img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
   { cat: "Marketing",                   title: "AD campaign",                                     img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
   { cat: "Branding",                    title: "product mockups",                                 img: "https://cdn.corenexis.com/f/rHd1kKQDFzr.png", link: "" },
-  { cat: "Website Building",            title: "ALawKick.com",                                    img: "https://cdn.corenexis.com/f/nfvhcB9fTUx.png", link: "https://www.alawkick.com/" },
+  { cat: "Website Building",            title: "ALawKick.com",                                    img: "https://cdn.corenexis.com/f/gI2UhnvdIL6.png", link: "https://www.alawkick.com/" },
 ];  
 
 // Sample placeholder quotes — swap in real client testimonials whenever you have them.
