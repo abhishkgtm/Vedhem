@@ -15,14 +15,14 @@
 const WORK_ITEMS = [
   // "img" is a placeholder sample image — replace with your real thumbnail URL.
   // "link" is where the card goes when clicked — replace "#" with the real project URL. 
-  { cat: "Youtube Thumbnail",           title: "agnit's thumbnail",                               img: "https://cdn.corenexis.com/f/LYw3ss6CXug.png", link: "https://cdn.corenexis.com/f/6bo6xBsWpg4.jpg" },
-  { cat: "Video Editing",               title: "pridroid's gaming video",                         img: "https://cdn.corenexis.com/f/lM5S0Ag2Aj3.png", link: "https://youtu.be/8-gAK2pKu9I" },
-  { cat: "Website Building",            title: "thetic.in",                                       img: "https://cdn.corenexis.com/f/jl5w3j0BbQn.jpg", link: "https://thetic.in/" },
-  { cat: "Brand Kit",                   title: "SURGE's branding",                                img: "https://cdn.corenexis.com/f/TyNwvSdfRrE.png", link: "https://drive.google.com/file/d/1XV0GiYxzv_cHwPHeojGJ3M23DsdcJuIB/view?usp=sharing" },
-  { cat: "Logo Design",                 title: "PIXORA",                                          img: "https://cdn.corenexis.com/f/CXk1SGmvF3F.png", link: "https://cdn.corenexis.com/f/2faPhXvah0B.png" },
-  { cat: "Advertisement",               title: "LUMÉA",                                           img: "https://cdn.corenexis.com/f/hfILYN18tCG.png", link: "https://cdn.corenexis.com/f/Lib91hmrZ9G.png" },
-  { cat: "Branding",                    title: "VIVE",                                            img: "https://cdn.corenexis.com/f/qzr4pADGz1P.png", link: "https://cdn.corenexis.com/f/8pBafP08tg6.png" },
-  { cat: "Website Building",            title: "ALawKick.com",                                    img: "https://cdn.corenexis.com/f/gI2UhnvdIL6.png", link: "https://www.alawkick.com/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
 ];  
 
 // Sample placeholder quotes — swap in real client testimonials whenever you have them.
