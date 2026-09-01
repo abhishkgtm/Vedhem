@@ -15,19 +15,19 @@
 const WORK_ITEMS = [
   // "img" is a placeholder sample image — replace with your real thumbnail URL.
   // "link" is where the card goes when clicked — replace "#" with the real project URL. 
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://vedhem.vercel.app/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
+  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
 ];  
 
 // Sample placeholder quotes — swap in real client testimonials whenever you have them.
 const TESTIMONIALS = [
-  { quote: "vedhem took my channel from random uploads to an actual content calendar. Views doubled inside six weeks.", name: "PriDroid Gaming", role: "YouTube Creator" },
+  { quote: "VEDHEM took my channel from random uploads to an actual content calendar. Views doubled inside six weeks.", name: "PriDroid Gaming", role: "YouTube Creator" },
   { quote: "One team, one thread, zero back-and-forth between five different freelancers. Our launch page shipped in four days.", name: "Raghav Sharma", role: "Founder, VESTA" },
   { quote: "Every thumbnail and reel finally looks like it belongs to the same brand. That consistency alone was worth it.", name: "Suyansh Tanwar", role: "Lifestyle Influencer" },
   { quote: "Fast turnarounds without the usual back-and-forth. I sent a voice note and got a finished design the next day.", name: "Abhishek Gautam", role: "Entrepreneur" },
@@ -35,10 +35,10 @@ const TESTIMONIALS = [
 ];
 
 const SOCIAL_LINKS = [
-  { name: "Instagram", href: "https://instagram.com/vedhem_", icon: "instagram" },
-  { name: "Telegram",  href: "https://t.me/vedhem", icon: "telegram" },
-  { name: "LinkedIn",  href: "https://linkedin.com/company/vedhem", icon: "linkedin" },
-  { name: "YouTube",   href: "https://youtube.com/@vedhem", icon: "youtube" },
+  { name: "Instagram", href: "https://instagram.com/VEDHEM_", icon: "instagram" },
+  { name: "Telegram",  href: "https://t.me/VEDHEM", icon: "telegram" },
+  { name: "LinkedIn",  href: "https://linkedin.com/company/VEDHEM", icon: "linkedin" },
+  { name: "YouTube",   href: "https://youtube.com/@VEDHEM", icon: "youtube" },
 
 ];
 
@@ -214,7 +214,7 @@ contactForm.addEventListener("submit", (e) => {
   const body = encodeURIComponent(
     `Name: ${name}\nEmail: ${email}\nInterested in: ${service}\n\n${message}`
   );
-  window.location.href = `mailto:vedhem.business@gmail.com?subject=${subject}&body=${body}`;
+  window.location.href = `mailto:VEDHEM.business@gmail.com?subject=${subject}&body=${body}`;
 
   const note = document.getElementById("formNote");
   note.textContent = "Thanks - your email app should be opening now.";
@@ -260,7 +260,7 @@ if (copyEmailBtn) {
 
 /* ---------------------------------------------------------------------
    7. 3D INTERACTIVE MARK
-   Builds the Vedhem symbol as an extruded, matte-glass 3D object
+   Builds the VEDHEM symbol as an extruded, matte-glass 3D object
    that idles slowly and tilts toward the cursor. Falls back to the
    static SVG mark (already in the page) if WebGL isn't available.
    --------------------------------------------------------------------- */
@@ -328,7 +328,7 @@ if (copyEmailBtn) {
     return;
   }
 
-  // Traced outline of the Vedhem mark, centred at the origin (two disjoint pieces).
+  // Traced outline of the VEDHEM mark, centred at the origin (two disjoint pieces).
   const LOGO_POINTS = [
     [[0.0477,0.5],[-0.2859,-0.4991],[0.0013,-0.5],[0.0038,-0.4596],[0.0193,-0.4071],[0.0426,-0.365],[0.0735,-0.3289],[0.1475,-0.279],[0.1965,-0.2644],[0.2541,-0.261],[0.3357,-0.2799],[0.3796,-0.3048],[0.4167,-0.3375],[0.4485,-0.3796],[0.4665,-0.4175],[0.4777,-0.4579],[0.4811,-0.5],[0.727,-0.5],[1.0598,0.5],[0.795,0.5],[0.7906,0.4561],[0.7768,0.4097],[0.7571,0.3719],[0.727,0.334],[0.6893,0.3022],[0.6471,0.279],[0.5689,0.261],[0.5155,0.2635],[0.4707,0.2756],[0.433,0.2936],[0.3934,0.3229],[0.3599,0.3598],[0.3332,0.4063],[0.3177,0.457],[0.3143,0.5]],
     [[-1.0598,0.5],[-0.7278,-0.4983],[-0.3788,-0.5],[-0.046,0.5],[-0.3126,0.5],[-0.3169,0.4553],[-0.3306,0.4097],[-0.3701,0.3452],[-0.4046,0.3126],[-0.4423,0.2876],[-0.4905,0.2687],[-0.5388,0.261],[-0.592,0.2635],[-0.6342,0.2747],[-0.6814,0.2979],[-0.7166,0.3255],[-0.752,0.3659],[-0.7734,0.4046],[-0.7889,0.4536],[-0.7931,0.5]]
