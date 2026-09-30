@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contact | Vedhem</title>
+<meta name="description" content="Get in touch with the Vedhem team — questions, custom plans, or partnership enquiries.">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vedhem">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
+<link rel="stylesheet" href="style.css">
+<style>
+/* Contact page only */
+.ct-hero{padding:56px 0 30px}
+.ct-hero .wrap>*{animation:rise .8s var(--ease) backwards}
+.ct-hero .wrap>:nth-child(2){animation-delay:.07s}
+.ct-hero .wrap>:nth-child(3){animation-delay:.14s}
+.ct-pill{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--g3);background:var(--paper);border-radius:999px;padding:7px 15px;font-size:.85rem;font-weight:600;color:var(--g7);margin-bottom:22px}
+.ct-pill i{width:7px;height:7px;border-radius:50%;background:var(--ink);animation:ctpulse 2.4s ease-out infinite}
+@keyframes ctpulse{0%{box-shadow:0 0 0 0 rgba(130,130,130,.55)}100%{box-shadow:0 0 0 9px rgba(130,130,130,0)}}
+.ct-hero h1{font-size:clamp(2.1rem,6.2vw,3.5rem);max-width:none;margin:0 auto;text-wrap:balance}
+.ct-hero .lead{margin:16px auto 0;max-width:52ch}
+
+.ct-grid{display:grid;gap:18px;align-items:start}
+.ct-form{order:1;background:var(--paper);border:1.5px solid var(--g3);border-radius:26px;padding:24px;box-shadow:0 34px 64px -38px rgba(0,0,0,.35);animation:rise .8s var(--ease) .1s backwards}
+[data-theme=dark] .ct-form{background:#111;border-color:#2a2a2a}
+.ct-side{order:2}
+
+.ct-step{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.ct-step:not(:first-child){margin-top:30px}
+.ct-num{width:28px;height:28px;flex:none;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font:700 .82rem/1 var(--body)}
+.ct-step h2{font-size:1.15rem;max-width:none}
+
+.ct-topics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.ct-topic{position:relative;display:block;cursor:pointer}
+.ct-topic input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.ct-tile{display:flex;align-items:center;gap:10px;min-height:58px;padding:0 14px;border:1.5px solid var(--g2);border-radius:14px;background:var(--paper);font-weight:600;font-size:.92rem;line-height:1.25;transition:background .2s,color .2s,border-color .2s,box-shadow .2s,transform .2s var(--ease)}
+.ct-tile svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ct-topic input:checked+.ct-tile{background:var(--ink);color:var(--paper);border-color:var(--ink);box-shadow:0 16px 28px -18px rgba(0,0,0,.55)}
+.ct-topic input:focus-visible+.ct-tile{outline:2px solid var(--ink);outline-offset:3px}
+
+.ct-row{display:grid;gap:14px}
+.ct-f{display:flex;flex-direction:column;gap:7px}
+.ct-f label{font-size:.85rem;font-weight:600;color:var(--g7)}
+.ct-f input,.ct-f textarea{font:inherit;font-size:1rem;color:var(--ink);background:var(--g1);border:1.5px solid transparent;border-radius:14px;padding:0 16px;min-height:54px;width:100%;transition:border-color .2s,background .2s,box-shadow .2s}
+.ct-f textarea{padding:14px 16px;min-height:150px;resize:vertical;line-height:1.55}
+.ct-f input::placeholder,.ct-f textarea::placeholder{color:var(--g5)}
+.ct-f input:focus,.ct-f textarea:focus{outline:none;background:var(--paper);border-color:var(--ink);box-shadow:0 0 0 4px var(--g2)}
+.ct-send{margin-top:22px;min-height:56px;font-size:1rem}
+.ct-send svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s var(--ease)}
+.ct-note{color:var(--g5);font-size:.86rem;margin-top:12px;text-align:center;min-height:1.4em}
+.ct-note.ok{color:var(--ink);font-weight:500}
+
+/* dark contact panel */
+.ct-side{background:#0a0a0a;color:#fff;border:1px solid #0a0a0a;border-radius:26px;padding:24px;box-shadow:0 34px 64px -38px rgba(0,0,0,.5);animation:rise .8s var(--ease) .18s backwards}
+[data-theme=dark] .ct-side{background:#161616;border-color:#2a2a2a}
+.ct-side ::selection{background:#fff;color:#000;-webkit-text-fill-color:#000}
+.ct-side h2{font-size:1.35rem;max-width:none;color:#fff}
+.ct-sub{color:#b5b5b5;font-size:.94rem;margin-top:6px}
+.ct-ico{width:42px;height:42px;flex:none;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.ct-ico svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ct-mail{display:flex;align-items:center;gap:12px;margin-top:20px;padding:14px;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:rgba(255,255,255,.06)}
+.ct-mail>div{min-width:0;flex:1}
+.ct-mail small{display:block;color:#b5b5b5;font-size:.78rem}
+.ct-mail a{font-weight:600;font-size:.95rem;overflow-wrap:anywhere}
+@media(max-width:480px){.ct-mail{gap:10px;padding:12px}.ct-mail .ct-ico{display:none}.ct-mail a{font-size:.9rem;overflow-wrap:normal;word-break:normal}}
+.ct-copy{width:40px;height:40px;flex:none;display:grid;place-items:center;border:1px solid rgba(255,255,255,.28);border-radius:10px;background:transparent;color:#fff;cursor:pointer;transition:background .2s,color .2s}
+.ct-copy svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ct-copy .done{display:none}
+.ct-copy.copied{background:#fff;color:#000}
+.ct-copy.copied .done{display:block}
+.ct-copy.copied .cp{display:none}
+.ct-meta{display:flex;align-items:center;gap:12px;margin-top:14px;padding:0 14px;color:#d6d6d6;font-size:.92rem}
+.ct-meta svg{width:20px;height:20px;flex:none;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ct-hr{height:1px;background:rgba(255,255,255,.14);margin:22px 0 18px}
+.ct-label{color:#b5b5b5;font-size:.74rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.ct-h{display:flex;align-items:flex-start;gap:14px;width:calc(100% + 24px);margin:0 -12px;padding:12px;border:0;border-radius:14px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .2s}
+.ct-h:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.ct-h b{display:block;font-size:1rem}
+.ct-h span span{display:block;color:#b5b5b5;font-size:.9rem;line-height:1.45;margin-top:2px}
+.ct-band{padding-bottom:48px}
+.ct-band .final h2{max-width:none}
+
+@media(hover:hover) and (min-width:860px){
+  .ct-topic input:not(:checked):hover+.ct-tile{border-color:var(--ink);transform:translateY(-2px)}
+  .ct-send:hover svg{transform:translateX(3px)}
+  .ct-copy:not(.copied):hover{background:#fff;color:#000}
+  .ct-h:hover{background:rgba(255,255,255,.07)}
+}
+@media(min-width:640px){.ct-row{grid-template-columns:1fr 1fr}.ct-topics{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:860px){
+  .ct-hero{padding:72px 0 40px}
+  .ct-grid{grid-template-columns:1.3fr 1fr;gap:22px}
+  .ct-form{padding:40px}
+  .ct-side{padding:34px;position:sticky;top:88px}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="lg" viewBox="302 615 1195 569">
+    <path d="M302 615H455A136 136 0 0 0 727 615H879L690 1184H492Z"/>
+    <path d="M921 615H1074A136 136 0 0 0 1346 615H1497L1308 1184H1168A136 136 0 0 0 896 1184H732Z"/>
+  </symbol>
+  <symbol id="ic-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 6 8 7 8-7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-pen" viewBox="0 0 24 24"><path d="M12 20h9" stroke-linecap="round"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9v6l5-3Z" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-spark" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z" stroke-linejoin="round"/><path d="m19 16 .7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7Z" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.3A8 8 0 1 1 21 12Z"/></symbol>
+  <symbol id="ic-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16.5 14.6c2.7.2 4.5 2 4.5 4.4"/></symbol>
+  <symbol id="ic-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="ic-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path d="m5 13 4 4 10-10"/></symbol>
+</svg>
+
+<!-- Semicircle grids on the first screen only. Cards and the form sit above it. -->
+<div class="semi-bg" aria-hidden="true"></div>
+
+<header>
+  <div class="wrap bar">
+    <a href="index.html" aria-label="Vedhem home"><svg class="lg" role="img" aria-label="Vedhem"><use href="#lg"/></svg></a>
+    <nav class="links" aria-label="Main">
+      <a href="index.html#features">Features</a>
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#pricing-preview">Pricing</a>
+      <a href="index.html#faq">FAQ</a>
+      <a href="about.html">About</a>
+    </nav>
+    <div class="acts">
+      <a class="login" href="login.html">Log in</a>
+      <a class="btn sm" href="signup.html">Get started</a>
+      <button class="theme" aria-label="Switch theme" title="Switch theme"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" stroke-linejoin="round"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5" stroke-linecap="round"/></svg></button>
+      <button class="burger" aria-label="Menu" aria-expanded="false"><span></span></button>
+    </div>
+  </div>
+  <nav class="mnav" aria-label="Mobile">
+    <a href="index.html#features">Features</a>
+    <a href="index.html#how">How it works</a>
+    <a href="index.html#pricing-preview">Pricing</a>
+    <a href="index.html#faq">FAQ</a>
+    <a href="about.html">About</a>
+    <a href="login.html">Log in</a>
+    <a class="btn block" href="signup.html">Get started</a>
+  </nav>
+</header>
+
+<main>
+  <section class="sec ct-hero">
+    <div class="wrap ctr" style="max-width:720px;margin-inline:auto">
+      <span class="ct-pill"><i></i>Replies within 1–2 business days</span>
+      <h1>Let's talk about<br>what you're making.</h1>
+      <p class="lead">Questions about Vedhem, a plan for your team, or help from our designers and editors. Send us a note and we'll get back to you.</p>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:0">
+    <div class="wrap ct-grid">
+      <form class="ct-form" id="cform" action="mailto:vedhem.business@gmail.com" method="post" enctype="text/plain">
+        <div class="ct-step"><span class="ct-num">1</span><h2>What's this about?</h2></div>
+        <div class="ct-topics" role="radiogroup" aria-label="Topic">
+            <label class="ct-topic"><input type="radio" name="reason" value="General question" checked><span class="ct-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-chat"/></svg>General</span></label>
+            <label class="ct-topic"><input type="radio" name="reason" value="Graphic design"><span class="ct-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-pen"/></svg>Graphic design</span></label>
+            <label class="ct-topic"><input type="radio" name="reason" value="Video editing"><span class="ct-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-film"/></svg>Video editing</span></label>
+            <label class="ct-topic"><input type="radio" name="reason" value="Vedhem AI"><span class="ct-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-spark"/></svg>Vedhem AI</span></label>
+            <label class="ct-topic"><input type="radio" name="reason" value="Custom / team plan"><span class="ct-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-users"/></svg>Team plan</span></label>
+            <label class="ct-topic"><input type="radio" name="reason" value="Partnership"><span class="ct-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-link"/></svg>Partnership</span></label>
+        </div>
+
+        <div class="ct-step"><span class="ct-num">2</span><h2>Your details</h2></div>
+        <div class="ct-row">
+          <div class="ct-f"><label for="name">Name</label><input id="name" name="name" type="text" placeholder="Your name" autocomplete="name" required></div>
+          <div class="ct-f"><label for="email">Email</label><input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required></div>
+        </div>
+
+        <div class="ct-step"><span class="ct-num">3</span><h2>Your message</h2></div>
+        <div class="ct-f"><label for="message" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Message</label><textarea id="message" name="message" placeholder="Tell us a bit about what you need" required></textarea></div>
+
+        <button class="btn block ct-send" type="submit">Send message <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+        <p class="ct-note" id="cnote" role="status">This opens your email app with everything pre-filled.</p>
+      </form>
+
+      <aside class="ct-side" aria-label="Contact details">
+        <h2>Reach us directly</h2>
+        <p class="ct-sub">Prefer your own inbox? Write to us any time.</p>
+        <div class="ct-mail">
+          <span class="ct-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-mail"/></svg></span>
+          <div><small>Email</small><a href="mailto:vedhem.business@gmail.com">vedhem.business@gmail.com</a></div>
+          <button class="ct-copy" type="button" id="ccopy" aria-label="Copy email address" title="Copy email address"><svg class="cp" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg><svg class="done" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-check"/></svg></button>
+        </div>
+        <div class="ct-meta"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-clock"/></svg>We usually reply within 1–2 business days.</div>
+        <div class="ct-hr"></div>
+        <p class="ct-label">What we can help with</p>
+        <button class="ct-h" type="button" data-topic="Graphic design"><span class="ct-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-pen"/></svg></span><span><b>Graphic design</b><span>Logos, post templates, thumbnails and brand kits.</span></span></button>
+        <button class="ct-h" type="button" data-topic="Video editing"><span class="ct-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-film"/></svg></span><span><b>Video editing</b><span>Reels, shorts, captions and long-form cuts.</span></span></button>
+        <button class="ct-h" type="button" data-topic="Vedhem AI"><span class="ct-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-spark"/></svg></span><span><b>Vedhem AI</b><span>Post ideas, planning and getting set up.</span></span></button>
+      </aside>
+    </div>
+  </section>
+
+  <section class="wrap ct-band">
+    <div class="final reveal">
+      <h2>Looking for a custom plan?</h2>
+      <p>Tell us your team size and what you need, and we'll put together a plan that fits.</p>
+      <div class="row"><button class="btn ghost" type="button" id="cplan">Ask about a team plan</button></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div class="fbrand">
+        <a href="index.html" aria-label="Vedhem home"><svg class="lg" role="img" aria-label="Vedhem"><use href="#lg"/></svg></a>
+        <p>The all-in-one platform for planning, creating, and understanding your content.</p>
+      </div>
+      <div class="fcol">
+        <h4>Product</h4>
+        <a href="index.html#features">Features</a>
+        <a href="index.html#pricing-preview">Pricing</a>
+        <a href="index.html#how">How it works</a>
+      </div>
+      <div class="fcol">
+        <h4>Company</h4>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </div>
+      <div class="fcol">
+        <h4>Account</h4>
+        <a href="login.html">Log in</a>
+        <a href="signup.html">Sign up</a>
+      </div>
+    </div>
+    <p class="copy"><span>&copy; 2026 Vedhem. All rights reserved.</span></p>
+  </div>
+</footer>
+
+<script src="script.js" defer></script>
+<script>
+// Topic tiles, quick-pick buttons, copy-email and a clean pre-filled mailto on submit.
+(() => {
+  const EMAIL = 'vedhem.business@gmail.com';
+  const form = document.getElementById('cform'), note = document.getElementById('cnote'), msg = document.getElementById('message');
+  const radios = [...form.querySelectorAll('input[name=reason]')];
+  const fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
+  const pick = topic => { const r = radios.find(x => x.value === topic); if (r) r.checked = true; };
+  const goForm = () => {
+    if (innerWidth < 860) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (fine) msg.focus({ preventScroll: true });
+  };
+  document.querySelectorAll('.ct-h').forEach(b => b.addEventListener('click', () => { pick(b.dataset.topic); goForm(); }));
+  document.getElementById('cplan').addEventListener('click', () => {
+    pick('Custom / team plan');
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (fine) setTimeout(() => msg.focus({ preventScroll: true }), 450);
+  });
+  const copy = document.getElementById('ccopy');
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(EMAIL); copy.classList.add('copied'); setTimeout(() => copy.classList.remove('copied'), 1800); }
+    catch (e) { note.textContent = 'Copy failed. You can write to ' + EMAIL + ' directly.'; }
+  });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const d = new FormData(form), topic = d.get('reason') || 'General question';
+    const subject = topic + ' — ' + d.get('name');
+    const body = 'Name: ' + d.get('name') + '\nEmail: ' + d.get('email') + '\nTopic: ' + topic + '\n\n' + d.get('message');
+    note.textContent = 'Opening your email app… if nothing opens, write to ' + EMAIL + '.';
+    note.classList.add('ok');
+    location.href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  });
+})();
+</script>
+</body>
+</html>
