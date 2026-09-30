@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Log in | Vedhem</title>
+<meta name="description" content="Log in to your Vedhem account to plan content, track performance and create with AI.">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vedhem">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="auth.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="lg" viewBox="302 615 1195 569">
+    <path d="M302 615H455A136 136 0 0 0 727 615H879L690 1184H492Z"/>
+    <path d="M921 615H1074A136 136 0 0 0 1346 615H1497L1308 1184H1168A136 136 0 0 0 896 1184H732Z"/>
+  </symbol>
+  <symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="ic-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="ic-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="ic-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="ic-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="ic-spark" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z" stroke-linejoin="round"/><path d="m19 16 .7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7Z" stroke-linejoin="round"/></symbol>
+</svg>
+
+<!-- Semicircle grids on the first screen only. The card and panel sit above it. -->
+<div class="semi-bg" aria-hidden="true"></div>
+
+<header>
+  <div class="wrap bar">
+    <a href="index.html" aria-label="Vedhem home"><svg class="lg" role="img" aria-label="Vedhem"><use href="#lg"/></svg></a>
+    <nav class="links" aria-label="Main">
+      <a href="index.html#features">Features</a>
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#pricing-preview">Pricing</a>
+      <a href="index.html#faq">FAQ</a>
+      <a href="about.html">About</a>
+    </nav>
+    <div class="acts">
+      <a class="login" href="login.html">Log in</a>
+      <a class="btn sm" href="signup.html">Get started</a>
+      <button class="theme" aria-label="Switch theme" title="Switch theme"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" stroke-linejoin="round"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5" stroke-linecap="round"/></svg></button>
+      <button class="burger" aria-label="Menu" aria-expanded="false"><span></span></button>
+    </div>
+  </div>
+  <nav class="mnav" aria-label="Mobile">
+    <a href="index.html#features">Features</a>
+    <a href="index.html#how">How it works</a>
+    <a href="index.html#pricing-preview">Pricing</a>
+    <a href="index.html#faq">FAQ</a>
+    <a href="about.html">About</a>
+    <a href="login.html">Log in</a>
+    <a class="btn block" href="signup.html">Get started</a>
+  </nav>
+</header>
+
+<main class="au">
+  <section class="sec" style="padding-top:0;padding-bottom:0">
+    <div class="wrap au-grid">
+      <form class="au-card au-form" data-kind="login" novalidate>
+        <h1>Welcome back</h1>
+        <p class="au-sub">Log in to see your plan, your numbers and your drafts.</p>
+        <div class="au-f"><div class="au-lab"><label for="email">Email</label></div><input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" aria-describedby="email-err" aria-invalid="false" required><p class="au-err" id="email-err" hidden></p></div>
+        <div class="au-f"><div class="au-lab"><label for="password">Password</label><a href="forgot.html">Forgot password?</a></div><div class="au-pw"><input id="password" name="password" type="password" placeholder="Your password" autocomplete="current-password" aria-describedby="password-err" aria-invalid="false" required><button class="au-eye" type="button" data-for="password" aria-label="Show password" aria-pressed="false"><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-eye"/></svg><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-eyeoff"/></svg></button></div><p class="au-err" id="password-err" hidden></p></div>
+
+        <button class="btn block au-submit" type="submit">Log in <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+        <p class="au-note" role="status" aria-live="polite"></p>
+        <p class="au-switch">New to Vedhem? <a href="signup.html">Create an account</a></p>
+      </form>
+
+      <aside class="au-side" aria-label="What you get with Vedhem">
+        <h2>Everything in one place</h2>
+        <p class="au-sub">Pick up where you left off.</p>
+        <ul class="au-list">
+          <li><span class="au-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-cal"/></svg></span><div><b>Plan</b><p>Schedule your posts across channels in one calendar.</p></div></li>
+          <li><span class="au-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-chart"/></svg></span><div><b>Understand</b><p>See what is working with clear performance numbers.</p></div></li>
+          <li><span class="au-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-spark"/></svg></span><div><b>Create</b><p>Draft ideas and captions with Vedhem AI.</p></div></li>
+        </ul>
+        <p class="au-help">Cannot get in? <a href="contact.html">Contact us</a>.</p>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div class="fbrand">
+        <a href="index.html" aria-label="Vedhem home"><svg class="lg" role="img" aria-label="Vedhem"><use href="#lg"/></svg></a>
+        <p>The all-in-one platform for planning, creating, and understanding your content.</p>
+      </div>
+      <div class="fcol">
+        <h4>Product</h4>
+        <a href="index.html#features">Features</a>
+        <a href="index.html#pricing-preview">Pricing</a>
+        <a href="index.html#how">How it works</a>
+      </div>
+      <div class="fcol">
+        <h4>Company</h4>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </div>
+      <div class="fcol">
+        <h4>Account</h4>
+        <a href="login.html">Log in</a>
+        <a href="signup.html">Sign up</a>
+      </div>
+    </div>
+    <p class="copy"><span>&copy; 2026 Vedhem. All rights reserved.</span></p>
+  </div>
+</footer>
+
+<script src="script.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
+<script src="session.js" defer></script>
+<script src="auth.js" defer></script>
+</body>
+</html>
