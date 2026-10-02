@@ -1,0 +1,3 @@
+/* Dashboard: analytics section. Loaded on first visit by dashboard.js. */
+.sg{display:grid;gap:10px}
+.sg li{padding:12px 14px;border-radius:12px;background:var(--g1);font-size:.92rem}
