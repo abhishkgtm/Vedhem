@@ -1,0 +1,13 @@
+/* Dashboard: calendar section. Loaded on first visit by dashboard.js. */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal>b{font-size:.78rem;color:var(--g6);text-align:center}
+.cd{min-height:52px;padding:6px;border:1px solid var(--g2);border-radius:10px;font-size:.78rem;overflow:hidden}
+.cd.free{background:var(--g1)}
+.cd.some{border-color:var(--g4)}
+.cd.busy{background:var(--ink);color:var(--paper)}
+.cd.now{outline:2px solid var(--ink);outline-offset:2px}
+.cd em{display:none}
+@media(min-width:860px){
+  .cd{min-height:92px}
+  .cd em{display:block;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;opacity:.85}
+}

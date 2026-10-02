@@ -1,0 +1,13 @@
+/* Dashboard: planner section. Loaded on first visit by dashboard.js. */
+.pl{display:grid;gap:14px}
+.pl-add{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.pl-add input{flex:1;min-width:180px}
+.pl-col h3{display:flex;justify-content:space-between;margin-bottom:6px}
+.pl-col h3 small{color:var(--g6);font:500 .85rem var(--body)}
+.pl-item{display:grid;gap:4px;padding:12px;margin-top:8px;border:1px solid var(--g2);border-radius:12px;background:var(--g1)}
+.pl-item b{font-size:.92rem}
+.pl-item em{font-style:normal;color:var(--g6);font-size:.78rem}
+.pl-item span{display:flex;gap:6px;justify-self:end}
+.pl-item button{width:30px;height:28px;border:1px solid var(--g3);border-radius:8px;background:var(--paper);color:var(--ink);cursor:pointer}
+.pl-item button:disabled{opacity:.35;cursor:default}
+@media(min-width:860px){.pl{grid-template-columns:repeat(3,1fr);align-items:start}}
