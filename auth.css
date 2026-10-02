@@ -1,0 +1,68 @@
+/* Login + signup pages. Loaded after style.css. Greys only, same tokens as the rest of the site. */
+.au{padding:36px 0 72px}
+.au p{text-align:left;hyphens:none;-webkit-hyphens:none;text-align-last:auto}
+.au-grid{display:grid;gap:18px;align-items:stretch;max-width:1000px;margin:0 auto}
+
+/* form card */
+.au-card{background:var(--paper);border:1.5px solid var(--g3);border-radius:26px;padding:26px;box-shadow:0 34px 64px -38px rgba(0,0,0,.35);animation:rise .8s var(--ease) backwards}
+[data-theme=dark] .au-card{background:#111;border-color:#2a2a2a}
+.au-card h1{font-size:clamp(1.9rem,6vw,2.6rem);max-width:none;margin:0 0 8px}
+.au .au-sub{color:var(--g6);margin-bottom:26px;max-width:38ch}
+
+.au-f{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
+.au-lab{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.au-f label{font-size:.85rem;font-weight:600;color:var(--g7)}
+.au-lab a{font-size:.85rem;font-weight:500;color:var(--g6);text-decoration:underline;text-underline-offset:3px}
+.au-lab a:hover{color:var(--ink)}
+.au-f input{font:inherit;font-size:1rem;color:var(--ink);background:var(--g1);border:1.5px solid transparent;border-radius:14px;padding:0 16px;min-height:54px;width:100%;transition:border-color .2s,background .2s,box-shadow .2s}
+.au-f input::placeholder{color:var(--g5)}
+.au-f input:focus{outline:none;background:var(--paper);border-color:var(--ink);box-shadow:0 0 0 4px var(--g2)}
+.au-f input[aria-invalid=true]{border-color:var(--ink);background:var(--paper)}
+.au .au-err{display:flex;align-items:center;gap:7px;font-size:.84rem;font-weight:600;color:var(--ink)}
+.au .au-err::before{content:"!";flex:none;width:16px;height:16px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:.7rem;font-weight:700;line-height:1}
+.au .au-err[hidden]{display:none}
+
+.au-pw{position:relative}
+.au-pw input{padding-right:54px}
+.au-eye{position:absolute;top:7px;right:7px;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--g6);cursor:pointer;transition:background .2s,color .2s}
+.au-eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.au-eye .off,.au-eye[aria-pressed=true] .on{display:none}
+.au-eye[aria-pressed=true] .off{display:block}
+.au-eye:hover{background:var(--g2);color:var(--ink)}
+
+.au-meter{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:2px}
+.au-meter i{height:4px;border-radius:99px;background:var(--g2);transition:background .25s}
+.au-meter[data-s="1"] i:nth-child(-n+1),.au-meter[data-s="2"] i:nth-child(-n+2),.au-meter[data-s="3"] i{background:var(--ink)}
+.au .au-hint{color:var(--g6);font-size:.84rem}
+
+.au-submit{margin-top:8px;min-height:56px;font-size:1rem}
+.au-submit svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s var(--ease)}
+.au-submit[aria-busy=true]{pointer-events:none;opacity:.7}
+.au .au-note{color:var(--g6);font-size:.88rem;margin-top:14px;text-align:center;min-height:1.4em}
+.au .au-note.bad{color:var(--ink);font-weight:600}
+.au .au-switch{margin-top:20px;padding-top:20px;border-top:1px solid var(--g2);text-align:center;color:var(--g6)}
+.au-switch a{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+/* dark side panel */
+.au-side{background:#0a0a0a;color:#fff;border:1px solid #0a0a0a;border-radius:26px;padding:26px;box-shadow:0 34px 64px -38px rgba(0,0,0,.5);animation:rise .8s var(--ease) .12s backwards}
+[data-theme=dark] .au-side{background:#161616;border-color:#2a2a2a}
+.au-side ::selection{background:#fff;color:#000;-webkit-text-fill-color:#000}
+.au-side h2{font-size:1.35rem;max-width:none;color:#fff}
+.au .au-side .au-sub{color:#b5b5b5;margin:6px 0 22px;font-size:.94rem}
+.au-list{display:grid;gap:6px}
+.au-list li{display:flex;gap:14px;align-items:flex-start;padding:12px 0}
+.au-list li+li{border-top:1px solid rgba(255,255,255,.12)}
+.au-ico{width:42px;height:42px;flex:none;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.au-ico svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.au-list b{display:block;font-size:1rem}
+.au .au-list p{color:#b5b5b5;font-size:.9rem;line-height:1.45;margin-top:2px}
+.au .au-help{margin-top:18px;color:#b5b5b5;font-size:.9rem}
+.au-side .au-help a{color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+@media(hover:hover) and (min-width:860px){.au-submit:hover svg{transform:translateX(3px)}}
+@media(min-width:860px){
+  .au{padding:64px 0 96px}
+  .au-grid{grid-template-columns:1.05fr .95fr;gap:22px}
+  .au-card{padding:44px}
+  .au-side{padding:40px;display:flex;flex-direction:column;justify-content:center}
+}
