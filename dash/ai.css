@@ -1,0 +1,5 @@
+/* Dashboard: ai section. Loaded on first visit by dashboard.js. */
+.lock{text-align:center;max-width:520px;margin:32px auto;padding:34px 24px}
+.lock .btn{margin-top:4px}
+.dx-key{display:flex;flex-wrap:wrap;gap:8px}
+.dx-key input{flex:1;min-width:180px}
