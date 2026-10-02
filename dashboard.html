@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dashboard | Vedhem</title>
+<meta name="description" content="Your Vedhem dashboard.">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vedhem">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light";if(localStorage.getItem("vedhem-sb")==="min")document.documentElement.dataset.sb="min"}catch(e){document.documentElement.dataset.theme="light"}</script>
+<link rel="stylesheet" href="style.css">
+<style>
+/* Dashboard shell: persistent sidebar + top bar. Same tokens as the rest of the site. */
+[hidden]{display:none!important}
+.dx{display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh;min-height:100dvh}
+.dx-side{position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:20px;padding:16px 14px;background:var(--paper);border-right:1px solid var(--g2);z-index:70;overflow:hidden}
+[data-theme=dark] .dx-side{background:#0f0f0f}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dx-brand{display:flex;align-items:center;justify-content:space-between;min-height:42px;padding:0 6px}
+.dx-ico{display:grid;place-items:center;width:40px;height:40px;border:1.5px solid var(--g2);border-radius:10px;background:none;color:var(--ink);cursor:pointer;transition:background .2s}
+.dx-ico:hover{background:var(--g1)}
+.dx-nav{display:grid;gap:4px}
+.dx-nav a,.dx-out{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:12px;color:var(--g7);font-weight:500;transition:background .2s,color .2s}
+.dx-nav a:hover,.dx-out:hover{background:var(--g1);color:var(--ink)}
+.dx-nav a[aria-current=page]{background:var(--ink);color:var(--paper)}
+.dx-foot{margin-top:auto;display:grid;gap:8px}
+.dx-out{width:100%;border:0;background:none;cursor:pointer;text-align:left}
+.dx-user{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--g2);border-radius:14px;min-width:0}
+.dx-av{width:38px;height:38px;flex:none;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font:700 .95rem var(--head);text-transform:uppercase}
+.dx-user div{min-width:0}
+.dx-user b,.dx-user small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dx-user b{font-size:.92rem}.dx-user small{color:var(--g6);font-size:.78rem}
+.dx-main{min-width:0;display:flex;flex-direction:column}
+.dx-top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;height:64px;padding:0 28px;background:rgba(255,255,255,.8);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--g2)}
+[data-theme=dark] .dx-top{background:rgba(11,11,11,.8)}
+.dx-top h1{font-size:1.25rem;max-width:none;margin:0 auto 0 0}
+.dx-burger{display:none}
+.dx-scrim{display:none}
+.dx-body{width:100%;max-width:1280px;margin:0 auto;padding:28px 28px 72px}
+.dx-body p{text-align:left;hyphens:none;-webkit-hyphens:none}
+.dx-view h2{font-size:clamp(1.7rem,4vw,2.3rem);max-width:none;margin-bottom:6px}
+.db-sub{color:var(--g6);margin-bottom:24px}
+.db-grid{display:grid;gap:16px}
+.db-card{background:var(--paper);border:1.5px solid var(--g3);border-radius:22px;padding:22px;box-shadow:0 30px 60px -40px rgba(0,0,0,.3)}
+[data-theme=dark] .db-card{background:#111;border-color:#2a2a2a}
+.db-card h3{font-size:1.15rem;margin-bottom:4px}
+.db-card .db-sub{font-size:.9rem;margin-bottom:18px}
+.db-stats{grid-template-columns:1fr 1fr}
+.db-stat small{display:block;color:var(--g6);font-size:.82rem;font-weight:600}
+.db-stat b{display:block;font:600 clamp(1.6rem,4vw,2.2rem)/1.1 var(--head);letter-spacing:-.03em;margin:8px 0 6px}
+.db-stat em,.dx-day em{font-style:normal;font-size:.78rem;color:var(--g6);background:var(--g1);border-radius:6px;padding:3px 8px}
+[data-theme=dark] .db-stat em,[data-theme=dark] .dx-day em{background:#1d1d1d}
+.db-main{margin-top:16px}
+.db-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;align-items:end;height:200px}
+.db-bars li{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;height:100%;font-size:.78rem;color:var(--g6)}
+.db-bars i{display:block;width:100%;height:var(--h);background:var(--g2);border-radius:8px 8px 4px 4px;transition:background .2s}
+.db-bars li:hover i,.db-bars li.top i{background:var(--ink)}
+[data-theme=dark] .db-bars i{background:#2a2a2a}
+[data-theme=dark] .db-bars li:hover i,[data-theme=dark] .db-bars li.top i{background:#fff}
+.dx-days{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.dx-day{padding:18px}
+.dx-day .rows li{flex-direction:column;align-items:flex-start;gap:6px}
+.dx-day .rows .none{color:var(--g5);font-size:.88rem;border-top:1px solid var(--g1)}
+.dx-meter{display:grid;gap:16px}
+.dx-meter span{display:flex;justify-content:space-between;font-weight:600;font-size:.92rem;margin-bottom:6px}
+.dx-meter i{display:block;height:8px;border-radius:99px;background:var(--g2);overflow:hidden}
+.dx-meter i::after{content:"";display:block;height:100%;width:var(--w);background:var(--ink);border-radius:inherit}
+.dx-dl{display:grid;gap:0}
+.dx-dl div{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-top:1px solid var(--g1)}
+.dx-dl dt{color:var(--g6)}.dx-dl dd{font-weight:600;word-break:break-all;text-align:right}
+.dx-card-btn{margin-top:6px}
+.db-note{margin-top:18px;color:var(--g5);font-size:.84rem}
+@media(min-width:860px){
+  .db-stats{grid-template-columns:repeat(4,1fr)}
+  .db-card{padding:26px}
+  html[data-sb=min] .dx{grid-template-columns:80px minmax(0,1fr)}
+  html[data-sb=min] .dx-lab,html[data-sb=min] .dx-user div,html[data-sb=min] .dx-brand a{display:none}
+  html[data-sb=min] .dx-brand{justify-content:center}
+  html[data-sb=min] .dx-nav a,html[data-sb=min] .dx-out{justify-content:center;padding:0}
+  html[data-sb=min] .dx-user{justify-content:center;padding:8px;border-color:transparent}
+  html[data-sb=min] #dx-col .i{transform:scaleX(-1)}
+}
+@media(min-width:1100px){.db-main{grid-template-columns:1.3fr 1fr}}
+@media(max-width:859px){
+  .dx{display:block}
+  .dx-side{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);transform:translateX(-102%);transition:transform .3s var(--ease)}
+  .dx.open .dx-side{transform:none;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+  .dx.open .dx-scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.45)}
+  .dx-burger{display:grid}
+  #dx-col{display:none}
+  .dx-top{padding:0 16px}
+  .dx-body{padding:22px 16px 64px}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="lg" viewBox="302 615 1195 569">
+    <path d="M302 615H455A136 136 0 0 0 727 615H879L690 1184H492Z"/>
+    <path d="M921 615H1074A136 136 0 0 0 1346 615H1497L1308 1184H1168A136 136 0 0 0 896 1184H732Z"/>
+  </symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+
+<div class="dx" hidden>
+  <aside class="dx-side" id="dx-side" aria-label="Dashboard">
+    <div class="dx-brand">
+      <a href="index.html" aria-label="Vedhem home"><svg class="lg" role="img" aria-label="Vedhem"><use href="#lg"/></svg></a>
+      <button class="dx-ico" id="dx-col" type="button" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button>
+    </div>
+    <nav class="dx-nav" aria-label="Dashboard sections">
+      <a href="#overview" data-v="overview" title="Overview"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="dx-lab">Overview</span></a>
+      <a href="#calendar" data-v="calendar" title="Calendar"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg><span class="dx-lab">Calendar</span></a>
+      <a href="#analytics" data-v="analytics" title="Analytics"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="dx-lab">Analytics</span></a>
+      <a href="#settings" data-v="settings" title="Settings"><svg class="i" aria-hidden="true"><use href="#i-set"/></svg><span class="dx-lab">Settings</span></a>
+    </nav>
+    <div class="dx-foot">
+      <div class="dx-user"><span class="dx-av" data-av>V</span><div><b data-name>there</b><small data-email></small></div></div>
+      <button class="dx-out js-out" type="button" title="Log out"><svg class="i" aria-hidden="true"><use href="#i-out"/></svg><span class="dx-lab">Log out</span></button>
+    </div>
+  </aside>
+  <div class="dx-scrim" id="dx-scrim"></div>
+
+  <div class="dx-main">
+    <div class="dx-top">
+      <button class="dx-ico dx-burger" id="dx-burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="dx-side"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <h1 id="dx-title">Overview</h1>
+      <button class="theme" aria-label="Switch theme" title="Switch theme"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" stroke-linejoin="round"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5" stroke-linecap="round"/></svg></button>
+    </div>
+
+    <main class="dx-body">
+      <section class="dx-view" id="v-overview" aria-label="Overview">
+        <h2>Welcome, <span data-name>there</span></h2>
+        <p class="db-sub">Here is your week at a glance. The numbers below are sample data until your channels are connected.</p>
+        <div class="db-grid db-stats">
+          <div class="db-card db-stat"><small>Reach</small><b>48.2K</b><em>+12.4% vs last week</em></div>
+          <div class="db-card db-stat"><small>Engagement</small><b>6.8%</b><em>+0.9 pts</em></div>
+          <div class="db-card db-stat"><small>Scheduled posts</small><b>14</b><em>3 need review</em></div>
+          <div class="db-card db-stat"><small>Followers</small><b>3,904</b><em>+212 this week</em></div>
+        </div>
+        <div class="db-grid db-main">
+          <section class="db-card" aria-labelledby="perf">
+            <h3 id="perf">Reach this week</h3>
+            <p class="db-sub">Friday was your strongest day.</p>
+            <ul class="db-bars" aria-label="Reach by day, Monday to Sunday">
+              <li style="--h:42%"><i></i>Mon</li><li style="--h:58%"><i></i>Tue</li><li style="--h:36%"><i></i>Wed</li><li style="--h:71%"><i></i>Thu</li><li class="top" style="--h:88%"><i></i>Fri</li><li style="--h:64%"><i></i>Sat</li><li style="--h:52%"><i></i>Sun</li>
+            </ul>
+          </section>
+          <section class="db-card" aria-labelledby="up">
+            <h3 id="up">Up next</h3>
+            <p class="db-sub">Your next scheduled posts.</p>
+            <ul class="rows">
+              <li><time>09:00</time><span>Behind the scenes: launch week</span><em>Instagram</em></li>
+              <li><time>12:30</time><span>5 caption ideas that got replies</span><em>LinkedIn</em></li>
+              <li><time>15:00</time><span>Customer story: from 0 to 10K</span><em>YouTube</em></li>
+              <li><time>18:45</time><span>Poll: what should we build next?</span><em>X</em></li>
+            </ul>
+          </section>
+        </div>
+      </section>
+
+      <section class="dx-view" id="v-calendar" aria-label="Calendar" hidden>
+        <h2>This week</h2>
+        <p class="db-sub">Sample schedule across your channels.</p>
+        <div class="dx-days" id="dx-days"></div>
+      </section>
+
+      <section class="dx-view" id="v-analytics" aria-label="Analytics" hidden>
+        <h2>Analytics</h2>
+        <p class="db-sub">Sample numbers for the last 7 days.</p>
+        <div class="db-grid db-stats">
+          <div class="db-card db-stat"><small>Impressions</small><b>112K</b><em>+9.1%</em></div>
+          <div class="db-card db-stat"><small>Clicks</small><b>2,940</b><em>+4.7%</em></div>
+          <div class="db-card db-stat"><small>Saves</small><b>688</b><em>+18%</em></div>
+          <div class="db-card db-stat"><small>Shares</small><b>341</b><em>+6.2%</em></div>
+        </div>
+        <div class="db-grid db-main">
+          <section class="db-card" aria-labelledby="ch">
+            <h3 id="ch">Reach by channel</h3>
+            <p class="db-sub">Where your audience finds you.</p>
+            <div class="dx-meter">
+              <div><span>Instagram <b>54%</b></span><i style="--w:54%"></i></div>
+              <div><span>YouTube <b>28%</b></span><i style="--w:28%"></i></div>
+              <div><span>LinkedIn <b>18%</b></span><i style="--w:18%"></i></div>
+            </div>
+          </section>
+          <section class="db-card" aria-labelledby="tp">
+            <h3 id="tp">Top posts</h3>
+            <p class="db-sub">Best performers this week.</p>
+            <ul class="rows">
+              <li><span>Carousel: 5 hooks</span><em>2.1x avg. reach</em></li>
+              <li><span>Reel: behind the scenes</span><em>1.7x avg. reach</em></li>
+              <li><span>Customer story: 0 to 10K</span><em>1.4x avg. reach</em></li>
+            </ul>
+          </section>
+        </div>
+      </section>
+
+      <section class="dx-view" id="v-settings" aria-label="Settings" hidden>
+        <h2>Settings</h2>
+        <p class="db-sub">Your account details.</p>
+        <div class="db-grid" style="max-width:640px">
+          <section class="db-card" aria-labelledby="pf">
+            <h3 id="pf">Profile</h3>
+            <dl class="dx-dl" style="margin-top:14px">
+              <div><dt>Name</dt><dd data-name>there</dd></div>
+              <div><dt>Email</dt><dd data-email></dd></div>
+            </dl>
+          </section>
+          <section class="db-card" aria-labelledby="ss">
+            <h3 id="ss">Session</h3>
+            <p class="db-sub">Log out on this device. You can log back in any time.</p>
+            <button class="btn line js-out dx-card-btn" type="button">Log out</button>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="script.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
+<script src="session.js" defer></script>
+<script src="dashboard.js" defer></script>
+</body>
+</html>
