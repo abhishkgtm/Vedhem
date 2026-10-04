@@ -2,7 +2,7 @@
 // Profile, plan and session cards are plain HTML in dashboard.html. Everything is saved on the user
 // (user_metadata), the same place onboarding saves it.
 (() => {
-  const LOOKUP_URL = 'https://backend-vedhem-gu4cw1i2l-abhishekgautam.vercel.app/api/lookup'; // same backend URL as in onboarding.js, e.g. https://your-backend.vercel.app/api/lookup
+  const LOOKUP_URL = 'https://backend-vedhem.vercel.app/api/lookup'; // same backend URL as in onboarding.js, e.g. https://your-backend.vercel.app/api/lookup
 
   const { $, $$, esc } = dx;
   const sb = window.vedhemSb;
