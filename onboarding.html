@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Welcome | Vedhem</title>
+<meta name="description" content="Set up your Vedhem account.">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="onboarding.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="lg" viewBox="302 615 1195 569">
+    <path d="M302 615H455A136 136 0 0 0 727 615H879L690 1184H492Z"/>
+    <path d="M921 615H1074A136 136 0 0 0 1346 615H1497L1308 1184H1168A136 136 0 0 0 896 1184H732Z"/>
+  </symbol>
+</svg>
+
+<div class="ob" hidden>
+  <header class="ob-top">
+    <a href="index.html" aria-label="Vedhem home"><svg class="lg" role="img" aria-label="Vedhem"><use href="#lg"/></svg></a>
+    <ol class="ob-dots" aria-hidden="true"><li></li><li></li><li></li></ol>
+  </header>
+
+  <main class="ob-stage">
+    <!-- 1. Welcome -->
+    <section class="ob-step ob-center" data-step="welcome" aria-label="Welcome">
+      <h1 data-h tabindex="-1">Thanks for joining Vedhem, <span data-name>there</span>.</h1>
+      <p class="ob-sub">Let's get your workspace ready. It takes about a minute.</p>
+      <button class="btn" type="button" data-next>Welcome</button>
+    </section>
+
+    <!-- 2. Plans -->
+    <section class="ob-step" data-step="plans" aria-label="Choose a plan" hidden>
+      <h2 data-h tabindex="-1">Choose how you want to start</h2>
+      <p class="ob-sub">You can change your plan any time.</p>
+      <div class="ob-plans">
+        <section class="ob-plan">
+          <h3>Free</h3>
+          <ul><li>Planner and content map</li><li>Calendar</li><li>Basic analytics</li></ul>
+          <button class="btn" type="button" data-next>Continue with free plan</button>
+        </section>
+        <section class="ob-plan pro">
+          <h3>Pro</h3>
+          <ul><li>Everything in Free</li><li>Vedhem AI with your OpenAI or Grok key</li></ul>
+          <button class="btn line" type="button" id="ob-paid">Dive into paid plan</button>
+          <p class="ob-note" id="ob-paynote" role="status" hidden>Payments are not live yet. Please continue with the free plan for now.</p>
+        </section>
+      </div>
+    </section>
+
+    <!-- 3. Connect accounts -->
+    <section class="ob-step" data-step="connect" aria-label="Connect your accounts" hidden>
+      <h2 data-h tabindex="-1">Connect your accounts</h2>
+      <p class="ob-sub">We never ask for passwords. Just search your username and connect.</p>
+      <div class="ob-plats">
+        <button class="ob-plat" type="button" data-p="youtube" aria-pressed="false"><b>YouTube</b><small>Not connected</small></button>
+      </div>
+      <div class="ob-search" id="ob-panel" hidden>
+        <label for="ob-q" id="ob-lab">Search your username</label>
+        <input id="ob-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <ul class="ob-res" id="ob-res" aria-live="polite"></ul>
+      </div>
+      <p class="ob-note" id="ob-err" role="alert" hidden>Something went wrong while saving. Please try again.</p>
+      <div class="ob-act">
+        <button class="btn" type="button" id="ob-open" disabled>Open dashboard</button>
+        <button class="ob-skip" type="button" id="ob-skip">Skip for now</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="script.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
+<script src="session.js" defer></script>
+<script src="onboarding.js" defer></script>
+</body>
+</html>
