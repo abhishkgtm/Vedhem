@@ -3,7 +3,7 @@
 (() => {
   // ---- Configuration ----
   const PAYMENT_URL = ''; // payment gateway checkout URL. Empty = shows a "not live yet" notice.
-  const LOOKUP_URL = 'https://backend-vedhem-gu4cw1i2l-abhishekgautam.vercel.app/api/lookup';  // your backend endpoint: GET /api/lookup?platform=youtube&q=<text>
+  const LOOKUP_URL = 'https://backend-vedhem.vercel.app/api/lookup';  // your backend endpoint: GET /api/lookup?platform=youtube&q=<text>
   // Returns JSON array: [{ handle, name, avatar (https url), url, subscribers (number) }]
   // Set this once your backend is ready.
   // ----------------------
