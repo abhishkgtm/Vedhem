@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dashboard | Vedhem</title>
+<meta name="description" content="Your Vedhem dashboard.">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vedhem">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light";if(localStorage.getItem("vedhem-sb")==="min")document.documentElement.dataset.sb="min"}catch(e){document.documentElement.dataset.theme="light"}</script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="lg" viewBox="302 615 1195 569">
+    <path d="M302 615H455A136 136 0 0 0 727 615H879L690 1184H492Z"/>
+    <path d="M921 615H1074A136 136 0 0 0 1346 615H1497L1308 1184H1168A136 136 0 0 0 896 1184H732Z"/>
+  </symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M12 3v18M12 7h7M12 12H5M12 17h7"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/></symbol>
+</svg>
+
+<div class="dx" hidden>
+  <aside class="dx-side" id="dx-side" aria-label="Dashboard">
+    <div class="dx-brand">
+      <a href="index.html" aria-label="Vedhem home"><svg class="lg" role="img" aria-label="Vedhem"><use href="#lg"/></svg></a>
+      <button class="dx-ico" id="dx-col" type="button" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button>
+    </div>
+    <nav class="dx-nav" aria-label="Dashboard sections">
+      <a href="#overview" data-v="overview" title="Overview"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="dx-lab">Overview</span></a>
+      <a href="#planner" data-v="planner" title="Planner"><svg class="i" aria-hidden="true"><use href="#i-plan"/></svg><span class="dx-lab">Planner</span></a>
+      <a href="#map" data-v="map" title="Content map"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span class="dx-lab">Content map</span></a>
+      <a href="#ai" data-v="ai" title="Vedhem AI"><svg class="i" aria-hidden="true"><use href="#i-ai"/></svg><span class="dx-lab">Vedhem AI<em class="tag">Pro</em></span></a>
+      <a href="#calendar" data-v="calendar" title="Calendar"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg><span class="dx-lab">Calendar</span></a>
+      <a href="#analytics" data-v="analytics" title="Analytics"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="dx-lab">Analytics</span></a>
+      <a href="#settings" data-v="settings" title="Settings"><svg class="i" aria-hidden="true"><use href="#i-set"/></svg><span class="dx-lab">Settings</span></a>
+    </nav>
+    <div class="dx-foot">
+      <div class="dx-user"><span class="dx-av" data-av>V</span><div><b data-name>there</b><small data-email></small></div></div>
+      <button class="dx-out js-out" type="button" title="Log out"><svg class="i" aria-hidden="true"><use href="#i-out"/></svg><span class="dx-lab">Log out</span></button>
+    </div>
+  </aside>
+  <div class="dx-scrim" id="dx-scrim"></div>
+
+  <div class="dx-main">
+    <div class="dx-top">
+      <button class="dx-ico dx-burger" id="dx-burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="dx-side"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <h1 id="dx-title">Overview</h1>
+      <button class="theme" aria-label="Switch theme" title="Switch theme"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" stroke-linejoin="round"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5" stroke-linecap="round"/></svg></button>
+    </div>
+
+    <main class="dx-body">
+      <section class="dx-view" id="v-overview" aria-label="Overview">
+        <h2>Welcome, <span data-name>there</span></h2>
+        <p class="db-sub">Your month at a glance. Sample data until your channels are connected.</p>
+        <div class="db-grid db-stats" data-stats="ov"></div>
+        <div class="db-grid db-main">
+          <section class="db-card"><h3>Views this week</h3><p class="db-sub">Friday was your strongest day.</p><ul class="db-bars"></ul></section>
+          <section class="db-card" id="top-proj"></section>
+        </div>
+        <section class="db-card db-main"><h3>Up next</h3><p class="db-sub">Scheduled in your planner.</p><ul class="rows" id="up"></ul></section>
+      </section>
+
+      <section class="dx-view" id="v-planner" aria-label="Planner" hidden>
+        <h2>Planner</h2>
+        <p class="db-sub">Capture ideas, move them forward, and see only what matters now.</p>
+        <form class="pl-add" id="pl-add"><input id="pl-t" placeholder="New idea, e.g. Studio tour reel" aria-label="New idea" required><select id="pl-c" aria-label="Channel"><option>Instagram</option><option>YouTube</option><option>LinkedIn</option><option>X</option></select><button class="btn sm" type="submit">Add idea</button></form>
+        <div class="pl" id="pl"></div>
+      </section>
+
+      <section class="dx-view" id="v-map" aria-label="Content map" hidden>
+        <h2>Content map</h2>
+        <p class="db-sub">Everything you published this month, newest first.</p>
+        <ol class="tl" id="tl"></ol>
+      </section>
+
+      <section class="dx-view" id="v-ai" aria-label="Vedhem AI" hidden>
+        <h2>Vedhem AI</h2>
+        <div class="db-card lock" id="ai-lock">
+          <h3>Vedhem AI is a Pro feature</h3>
+          <p class="db-sub">Connect your own OpenAI or Grok API key to draft ideas, captions and scripts right inside Vedhem.</p>
+          <button class="btn" type="button" data-plan>See plans</button>
+        </div>
+        <div class="db-card" id="ai-pro" hidden>
+          <h3>Connect your AI</h3><p class="db-sub">Choose a provider and paste your API key.</p>
+          <div class="dx-key"><select aria-label="Provider"><option>OpenAI</option><option>Grok</option></select><input type="password" placeholder="API key" aria-label="API key"><button class="btn sm" type="button">Save key</button></div>
+        </div>
+      </section>
+
+      <section class="dx-view" id="v-calendar" aria-label="Calendar" hidden>
+        <h2 id="cal-h">Calendar</h2>
+        <p class="db-sub" id="cal-sum"></p>
+        <div class="cal" id="cal"></div>
+      </section>
+
+      <section class="dx-view" id="v-analytics" aria-label="Analytics" hidden>
+        <h2>Analytics</h2>
+        <p class="db-sub">Sample numbers for the last 30 days.</p>
+        <div class="db-grid db-stats" data-stats="an"></div>
+        <div class="db-grid db-main">
+          <section class="db-card"><h3>Views by day</h3><p class="db-sub">Last 7 days.</p><ul class="db-bars"></ul></section>
+          <section class="db-card"><h3>Reach by channel</h3><p class="db-sub">Where your audience finds you.</p><div class="dx-meter" id="an-ch"></div></section>
+        </div>
+        <div class="db-grid db-main">
+          <section class="db-card"><h3>Top posts</h3><p class="db-sub">Best performers this month.</p><ul class="rows" id="an-top"></ul></section>
+          <section class="db-card"><h3>Free AI suggestions</h3><p class="db-sub">Based on the sample data.</p><ul class="sg" id="an-sg"></ul>
+            <p class="db-note">Assumption: trends continue at the current weekly pace. Real data will replace these numbers once a channel is connected.</p></section>
+        </div>
+      </section>
+
+      <section class="dx-view" id="v-settings" aria-label="Settings" hidden>
+        <h2>Settings</h2>
+        <p class="db-sub">Your account, plan and preferences.</p>
+        <div class="db-grid" style="max-width:640px">
+          <section class="db-card"><h3>Profile</h3>
+            <dl class="dx-dl" style="margin-top:14px"><div><dt>Name</dt><dd data-name>there</dd></div><div><dt>Email</dt><dd data-email></dd></div></dl></section>
+          <section class="db-card"><h3>Plan</h3><p class="db-sub">You are on the Free plan.</p><button class="btn line dx-card-btn" type="button" data-plan>Upgrade to Pro</button></section>
+          <section class="db-card"><h3>Connected channels</h3><ul class="set-list" id="set-ch"></ul></section>
+          <section class="db-card"><h3>Notifications</h3>
+            <label class="sw">Weekly report email<input type="checkbox" checked></label>
+            <label class="sw">Reminders for scheduled posts<input type="checkbox" checked></label>
+            <label class="sw">Product updates<input type="checkbox"></label></section>
+          <section class="db-card"><h3>Session</h3><p class="db-sub">Log out on this device. You can log back in any time.</p><button class="btn line js-out dx-card-btn" type="button">Log out</button></section>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog id="dx-plan" aria-labelledby="pp-t">
+  <h3 id="pp-t">Upgrade to Pro</h3>
+  <p class="db-sub">Sample plans for now. No payment is taken yet.</p>
+  <div class="pp"><section><h4>Free</h4><ul><li>Planner and content map</li><li>Calendar</li><li>Basic analytics</li></ul></section><section class="pro"><h4>Pro</h4><ul><li>Everything in Free</li><li>Vedhem AI with your OpenAI or Grok key</li></ul></section></div>
+  <div class="pp-act"><button class="btn line" type="button" data-close>Not now</button><button class="btn" type="button" data-close>Choose Pro</button></div>
+</dialog>
+
+<script src="script.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
+<script src="session.js" defer></script>
+<script src="dash/data.js" defer></script>
+<script src="dashboard.js" defer></script>
+</body>
+</html>
