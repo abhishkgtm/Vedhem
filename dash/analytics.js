@@ -1,11 +1,19 @@
-// Analytics: numbers, chart, channels, top posts, free AI suggestions.
 (() => {
-  const { $, esc, k, posts } = dx;
-  dx.views.analytics = { draw() {
-    dx.stats($('[data-stats=an]'), [['Impressions', '248K', '+9.1%'], ['Clicks', '2,940', '+4.7%'], ['Saves', '688', '+18%'], ['Shares', '341', '+6.2%']]);
-    dx.bars($('#v-analytics .db-bars'));
-    $('#an-ch').innerHTML = [['Instagram', 54], ['YouTube', 28], ['LinkedIn', 18]].map(([c, p]) => `<div><span>${c} <b>${p}%</b></span><i style="--w:${p}%"></i></div>`).join('');
-    $('#an-top').innerHTML = [...posts].sort((a, b) => b.v - a.v).slice(0, 3).map(p => `<li><span>${esc(p.t)}</span><em>${k(p.v)} views</em></li>`).join('');
-    $('#an-sg').innerHTML = ['Your Reels get about 2x the reach of other formats. Plan one more per week.', 'Friday posts perform best. Move one scheduled post there.', 'Posts with a question in the first line get more comments.'].map(s => `<li>${s}</li>`).join('');
-  } };
+  dx.views.analytics={draw(){
+    const {$,esc,k}=dx,posts=dx.posts,live=dx.live;
+    $('#analytics-notice').innerHTML=dx.liveError?`<p class="data-error">${esc(dx.liveError)} ${live?'Showing the previous snapshot.':''}</p>`:!live?'<p class="connect-prompt">No channel statistics yet. <a href="#settings">Link your YouTube channel</a>, then refresh.</p>':'';
+    const sum=key=>{const values=posts.map(p=>p[key]).filter(v=>v!=null);return values.length?values.reduce((a,b)=>a+b,0):null;};
+    const views=sum('v'),likes=sum('l'),comments=sum('c'),rate=views>0&&likes!=null&&comments!=null?(likes+comments)/views*100:null;
+    dx.stats($('[data-stats=an]'),[['Recent upload views',k(views),posts.length+' uploads · cumulative'],['Public likes',k(likes),'Available counts only'],['Public comments',k(comments),'Available counts only'],['Interactions / view',rate==null?'—':rate.toFixed(2)+'%','Likes + comments / views']]);
+    const ranked=[...posts].filter(p=>p.v!=null).sort((a,b)=>b.v-a.v),max=Math.max(1,...ranked.map(p=>p.v));
+    $('#an-ch').innerHTML=ranked.slice(0,5).map(p=>`<div><span><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.t)}</a><b>${k(p.v)}</b></span><i style="--w:${p.v/max*100}%"></i></div>`).join('')||'<p class="db-sub">No upload performance available yet.</p>';
+    $('#an-top').innerHTML=ranked.slice(0,5).map(p=>`<li><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.t)}</a><em>${k(p.v)} views</em></li>`).join('')||'<li class="none">Your recent uploads will appear here.</li>';
+    const suggestions=[];
+    if(ranked.length){suggestions.push('“'+ranked[0].t+'” leads your recent uploads with '+k(ranked[0].v)+' cumulative views. Consider a follow-up on the same topic.');}
+    if(posts.length&&views!=null)suggestions.push('Your '+posts.length+' recent uploads average '+k(Math.round(views/posts.filter(p=>p.v!=null).length))+' cumulative views each. Older uploads have had more time to reach people.');
+    if(posts.some(p=>p.l==null||p.c==null))suggestions.push('Some public counts are unavailable. Totals include available counts only.');
+    if(live?.hasMore)suggestions.push('This view covers your latest 25 public uploads, not your complete channel history.');
+    if(!dx.items.some(i=>i.s==='scheduled'))suggestions.push('You have no scheduled posts. Give your next idea a date to build a consistent plan.');
+    $('#an-sg').innerHTML=suggestions.map(t=>`<li>${esc(t)}</li>`).join('')||'<li>Connect a channel to get observations based on your own uploads.</li>';
+  }};
 })();

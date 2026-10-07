@@ -2,8 +2,7 @@
 // New accounts land here first: dashboard.js sends anyone without user_metadata.onboarded back to this page.
 (() => {
   // ---- Configuration ----
-  const PAYMENT_URL = ''; // payment gateway checkout URL. Empty = shows a "not live yet" notice.
-  const LOOKUP_URL = 'https://backend-vedhem.vercel.app/api/lookup';  // your backend endpoint: GET /api/lookup?platform=youtube&q=<text>
+  const LOOKUP_URL = window.vedhemConfig.apiBase + '/api/lookup';  // your backend endpoint: GET /api/lookup?platform=youtube&q=<text>
   // Returns JSON array: [{ handle, name, avatar (https url), url, subscribers (number) }]
   // Set this once your backend is ready.
   // ----------------------
@@ -20,21 +19,20 @@
   const show = n => {
     at = n;
     $$('.ob-step').forEach(s => { s.hidden = s.dataset.step !== steps[n]; });
-    dots.forEach((d, j) => d.classList.toggle('on', j <= n));
+    dots.forEach((d, j) => { d.classList.toggle('on', j <= n); j === n ? d.setAttribute('aria-current', 'step') : d.removeAttribute('aria-current'); });
+    $('#ob-back').hidden = n === 0;
+    $('#ob-progress-text').textContent = 'Step ' + (n + 1) + ' of 3';
     const h = $(`[data-step="${steps[n]}"] [data-h]`);
     if (h) h.focus({ preventScroll: true });
     scrollTo({ top: 0, behavior: 'instant' });
   };
   $$('[data-next]').forEach(b => b.addEventListener('click', () => show(at + 1)));
-  $('#ob-paid').addEventListener('click', () => {
-    if (PAYMENT_URL) location.href = PAYMENT_URL;
-    else $('#ob-paynote').hidden = false;
-  });
+  $('#ob-back').addEventListener('click', () => show(Math.max(0, at - 1)));
 
   // YouTube profile lookup
   const lookup = async (q) => {
     if (!LOOKUP_URL) throw new Error('Backend not configured');
-    const r = await fetch(`${LOOKUP_URL}?platform=youtube&q=${encodeURIComponent(q)}`);
+    const r = await fetch(`${LOOKUP_URL}?platform=youtube&q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error('lookup failed');
     return r.json();
   };
@@ -49,7 +47,7 @@
   const paint = () => {
     const b = $('.ob-plat');
     b.classList.toggle('done', !!conn.youtube);
-    b.setAttribute('aria-pressed', 'true');
+    b.setAttribute('aria-pressed', String(!!conn.youtube));
     $('small', b).textContent = conn.youtube ? '@' + String(conn.youtube.handle || '').replace(/^@/, '') + ' connected' : 'Not connected';
     openBtn.disabled = !conn.youtube;
   };
@@ -85,6 +83,7 @@
   list.addEventListener('click', e => {
     const b = e.target.closest('[data-j]');
     if (!b) return;
+    if (!found[b.dataset.j]) return;
     conn.youtube = { ...found[b.dataset.j], handle: String(found[b.dataset.j].handle || '').replace(/^@/, ''), connectedAt: new Date().toISOString() };
     seq++;
     panel.hidden = true; list.innerHTML = '';

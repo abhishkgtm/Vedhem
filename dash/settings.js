@@ -2,7 +2,7 @@
 // Profile, plan and session cards are plain HTML in dashboard.html. Everything is saved on the user
 // (user_metadata), the same place onboarding saves it.
 (() => {
-  const LOOKUP_URL = 'https://backend-vedhem.vercel.app/api/lookup'; // same backend URL as in onboarding.js, e.g. https://your-backend.vercel.app/api/lookup
+  const LOOKUP_URL = window.vedhemConfig.apiBase + '/api/lookup'; // same backend URL as in onboarding.js, e.g. https://your-backend.vercel.app/api/lookup
 
   const { $, $$, esc } = dx;
   const sb = window.vedhemSb;
@@ -16,6 +16,7 @@
     const { error } = await sb.auth.updateUser({ data: { connections: next } });
     if (error) throw error;
     dx.connections = next;
+    dx.connectionChanged();
   };
 
   // ---- YouTube channel ----
@@ -129,9 +130,26 @@
       const { error } = await sb.rpc('delete_my_account');
       if (error) throw error;
       try { await sb.auth.signOut({ scope: 'local' }); } catch (x) {}
+      localStorage.removeItem('vedhem-workspace-v1:' + dx.user.id);
       location.href = 'index.html';
     } catch (x) { err.hidden = false; go.disabled = conf.value.trim() !== 'DELETE'; }
   });
 
-  dx.views.settings = { draw };
+  $('#set-export').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), posts: dx.items }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob), link = document.createElement('a');
+    link.href = url; link.download = 'vedhem-planner-' + dx.day() + '.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    dx.notice('Planner exported.');
+  });
+  $('#set-sync').addEventListener('click', async e => {
+    e.target.disabled = true; await dx.sync(); e.target.disabled = false;
+    $('#set-storage').textContent = $('#storage-status').textContent;
+  });
+  $('#set-theme').addEventListener('click', () => document.querySelector('.dx-top .theme').click());
+  $('#set-account-copy').addEventListener('click', async e => {
+    if (!confirm('Replace this device’s planner with the saved account copy? Export any device-only changes first.')) return;
+    e.target.disabled = true; await dx.useAccountCopy(); e.target.disabled = false;
+    $('#set-storage').textContent = $('#storage-status').textContent;
+  });
+  dx.views.settings = { draw() { draw(); $('#set-storage').textContent = $('#storage-status').textContent + '. Export a copy whenever you need it.'; } };
 })();
