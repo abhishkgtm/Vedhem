@@ -3,6 +3,7 @@
 .dx{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100dvh}
 .dx ul,.dx ol{list-style:none;padding:0;margin:0}
 .dx-side{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;padding:24px 14px 16px;gap:32px;border-right:1px solid var(--g2);background:var(--paper);z-index:70;overflow-y:auto}
+.dx-side{scrollbar-width:none;overscroll-behavior:contain;gap:24px}.dx-side::-webkit-scrollbar{display:none}
 .dx-brand{display:flex;align-items:center;justify-content:space-between;padding:0 10px;gap:8px}
 .dx-brand .lg{width:54px;height:28px;fill:currentColor}
 .i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -16,6 +17,7 @@
 .dx-user div{min-width:0}.dx-user b,.dx-user small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dx-user b{font-size:.88rem}.dx-user small{font-size:.75rem;color:var(--g6)}
 .dx-av{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--g1);color:var(--ink);font-weight:600}
+.dx-av{overflow:hidden}.dx-av img{display:block;width:100%;height:100%;object-fit:cover}
 .dx-out{border:0;background:none;width:100%;cursor:pointer}
 .dx-main{min-width:0;background:var(--g1)}
 .dx-top{position:sticky;top:0;z-index:50;height:72px;display:flex;align-items:center;gap:12px;padding:0 32px;background:var(--paper);border-bottom:1px solid var(--g2)}
@@ -95,3 +97,21 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog .studio-form{width:100%}dialog
  dialog{padding:20px}.calendar-controls .btn{min-height:44px}.workspace-meta #data-status{margin-left:0}
 }
 @media(prefers-reduced-motion:reduce){.dx *{transition:none!important;animation:none!important}}
+
+/* A quiet visual hierarchy with inexpensive color and transform transitions. */
+.dx-nav a{transition:background-color 130ms ease,color 130ms ease}
+.dx-nav a[aria-current=page]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.dx-nav a[aria-current=page] .i{stroke-width:1.9}
+.dx-top{height:64px}.dx-body{padding-top:28px}.dx-user{border-radius:0}
+.dx-view .eyebrow{color:var(--accent);letter-spacing:.14em;font-weight:600}
+#v-overview>.section-heading{border-bottom:1px solid var(--g2);padding-bottom:16px;margin-bottom:24px}
+.section-heading h2{font-weight:650}.db-card{border-radius:14px}
+.db-stat:first-child{background:linear-gradient(135deg,var(--paper),var(--accent-soft));border-color:var(--g3)}
+.db-stat small{font-weight:500}.db-stat b{letter-spacing:-.04em;font-weight:650}
+.db-stat em{line-height:1.4}.db-bars i{background:var(--accent);opacity:.65}
+.db-bars li b{color:var(--accent)}.db-card .big{color:var(--accent)}
+.workspace-meta{margin-bottom:20px}.workspace-meta #storage-status{background:var(--paper);border:1px solid var(--g2);border-radius:99px;padding:3px 10px}
+.workspace-meta .btn{border-color:var(--g2);font-weight:500}.workspace-meta #storage-status::before{background:var(--accent)}
+.pl-item{transition:border-color 120ms ease,background-color 120ms ease}.pl-item:hover{background:var(--accent-soft);border-color:var(--g4)}
+.dx-nav a,.btn,.pl-item{-webkit-user-select:none;user-select:none}
+@media(max-width:480px){.dx-body{padding-top:20px}.section-heading>.btn{margin-bottom:4px}.section-heading .db-sub{margin-bottom:12px}.workspace-meta{gap:8px;margin-bottom:20px}}

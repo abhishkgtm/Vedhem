@@ -13,12 +13,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vedhem">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light";if(localStorage.getItem("vedhem-sb")==="min")document.documentElement.dataset.sb="min"}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="dashboard-app.css">
 </head>
 <body>
 
@@ -50,7 +46,7 @@
       <a href="#overview" data-v="overview" title="Overview"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="dx-lab">Overview</span></a>
       <a href="#planner" data-v="planner" title="Planner"><svg class="i" aria-hidden="true"><use href="#i-plan"/></svg><span class="dx-lab">Planner</span></a>
       <a href="#map" data-v="map" title="Content map"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span class="dx-lab">Content map</span></a>
-      <a href="#ai" data-v="ai" title="Writing studio"><svg class="i" aria-hidden="true"><use href="#i-ai"/></svg><span class="dx-lab">Writing studio</span></a>
+      <a href="#ai" data-v="ai" title="Vedhem AI"><svg class="i" aria-hidden="true"><use href="#i-ai"/></svg><span class="dx-lab">Vedhem AI</span></a>
       <a href="#calendar" data-v="calendar" title="Calendar"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg><span class="dx-lab">Calendar</span></a>
       <a href="#analytics" data-v="analytics" title="Analytics"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="dx-lab">Analytics</span></a>
       <a href="#settings" data-v="settings" title="Settings"><svg class="i" aria-hidden="true"><use href="#i-set"/></svg><span class="dx-lab">Settings</span></a>
@@ -94,8 +90,8 @@
         <input class="content-search" id="map-search" type="search" placeholder="Search your published content…" aria-label="Search published content">
         <ol class="tl" id="tl"></ol>
       </section>
-      <section class="dx-view" id="v-ai" aria-label="Writing studio" hidden>
-        <p class="eyebrow">Make space for ideas</p><h2>Writing studio</h2><p class="db-sub">Turn a brief into hooks, captions or a script. Review the result, then save it to your planner.</p>
+      <section class="dx-view" id="v-ai" aria-label="Vedhem AI" hidden>
+        <p class="eyebrow">Make space for ideas</p><h2>Vedhem AI</h2><p class="db-sub">Turn a brief into hooks, captions or a script. Review the result, then save it to your planner.</p>
         <form class="db-card studio-form" id="ai-form">
           <div class="form-grid"><label>Provider<select id="ai-provider"><option value="openai">OpenAI</option><option value="xai">Grok</option></select></label><label>API key<input type="password" id="ai-key" autocomplete="off" placeholder="Your provider API key" required></label></div>
           <p class="db-note">Your key stays in this tab’s memory and is sent directly to your chosen provider. It is never saved in your account. Provider usage charges apply.</p>
@@ -119,7 +115,7 @@
       <section class="dx-view" id="v-settings" aria-label="Settings" hidden>
         <p class="eyebrow">Make it yours</p><h2>Settings</h2><p class="db-sub">Your profile, channel and workspace.</p>
         <div class="db-grid settings-grid">
-          <section class="db-card"><h3>Profile</h3><dl class="dx-dl"><div><dt>Name</dt><dd><span class="set-nm"><b data-name>there</b><button class="btn line sm" type="button" id="set-name-edit">Edit</button></span><form class="set-nf" id="set-name-form" hidden><input id="set-name-in" maxlength="60" aria-label="Your name" required><button class="btn sm" type="submit">Save</button><button class="btn line sm" type="button" id="set-name-x">Cancel</button></form><small id="set-name-err" hidden>Could not save. Please try again.</small></dd></div><div><dt>Email</dt><dd data-email></dd></div></dl></section>
+          <section class="db-card"><h3>Profile</h3><p class="db-sub" id="identity-hint"></p><dl class="dx-dl"><div><dt>Name</dt><dd><span class="set-nm"><b data-name>there</b><button class="btn line sm" type="button" id="set-name-edit">Edit</button></span><form class="set-nf" id="set-name-form" hidden><input id="set-name-in" maxlength="60" aria-label="Your name" required><button class="btn sm" type="submit">Save</button><button class="btn line sm" type="button" id="set-name-x">Cancel</button></form><small id="set-name-err" hidden>Could not save. Please try again.</small></dd></div><div><dt>Account name</dt><dd data-account-name></dd></div><div><dt>Email</dt><dd data-email></dd></div></dl></section>
           <section class="db-card"><h3>YouTube channel</h3><p class="db-sub">Link public channel statistics. This does not grant permission to publish or access private analytics.</p><ul class="set-list" id="set-ch"></ul></section>
           <section class="db-card"><h3>Your workspace data</h3><p class="db-sub" id="set-storage">Planner changes are kept on this device and synced to your account when account storage is available.</p><div class="studio-actions"><button class="btn line sm" type="button" id="set-export">Export planner</button><button class="btn line sm" type="button" id="set-sync">Retry account sync</button><button class="btn line sm" type="button" id="set-account-copy">Use account copy</button></div></section>
           <section class="db-card"><h3>Appearance</h3><p class="db-sub">Choose the theme that feels right for you.</p><button class="btn line sm" type="button" id="set-theme">Switch theme</button></section>
@@ -148,11 +144,7 @@
   <div class="pp-act"><button class="btn line" type="button" data-close>Cancel</button><button class="btn" type="button" id="dx-del-go" disabled>Delete forever</button></div>
 </dialog>
 
-<script src="script.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
-<script src="session.js" defer></script>
-<script src="config.js" defer></script>
-<script src="dash/data.js" defer></script>
-<script src="dashboard.js" defer></script>
+<script src="vendor/supabase-2.45.4.js" defer></script>
+<script src="dashboard-app.js" defer></script>
 </body>
 </html>

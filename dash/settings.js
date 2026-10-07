@@ -93,12 +93,11 @@
   const nm = $('.set-nm'), nf = $('#set-name-form'), ni = $('#set-name-in'), ne = $('#set-name-err');
   const closeName = () => { nf.hidden = true; nm.hidden = false; ne.hidden = true; };
   const applyName = full => { // same rules as the session code in dashboard.js
-    const first = full.split(' ')[0];
-    $$('[data-name]').forEach(e => { e.textContent = e.closest('.dx-view') && e.tagName === 'SPAN' ? first : full; });
-    $$('[data-av]').forEach(e => { e.textContent = full.charAt(0); });
+    dx.user.user_metadata = { ...dx.user.user_metadata, name: full, full_name: full };
+    dx.paintIdentity();
   };
   $('#set-name-edit').addEventListener('click', () => {
-    ni.value = q1('[data-name]', nm).textContent;
+    ni.value = dx.user.user_metadata?.name || dx.user.user_metadata?.full_name || '';
     nm.hidden = true; nf.hidden = false; ne.hidden = true;
     ni.focus(); ni.select();
   });
@@ -151,5 +150,6 @@
     e.target.disabled = true; await dx.useAccountCopy(); e.target.disabled = false;
     $('#set-storage').textContent = $('#storage-status').textContent;
   });
-  dx.views.settings = { draw() { draw(); $('#set-storage').textContent = $('#storage-status').textContent + '. Export a copy whenever you need it.'; } };
+  let drawnConnections;
+  dx.views.settings = { draw() { const signature = JSON.stringify(dx.connections); if (signature !== drawnConnections) { drawnConnections = signature; draw(); } $('#set-storage').textContent = $('#storage-status').textContent + '. Export a copy whenever you need it.'; } };
 })();

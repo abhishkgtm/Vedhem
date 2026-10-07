@@ -2,8 +2,8 @@
 // In the page it runs the site scripts; registered as a service worker it makes the site work offline.
 if (typeof window === 'undefined') {
   /* ---------- service worker ---------- */
-  const CACHE = 'vedhem-v18'; // bump (v2, v3...) after editing any file so installed apps update
-  const SHELL = ['./', 'index.html', 'contact.html', 'about.html', 'login.html', 'signup.html', 'forgot.html', 'reset.html', 'privacy.html', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'dash/data.js', 'dash/overview.js', 'dash/overview.css', 'dash/planner.js', 'dash/planner.css', 'dash/map.js', 'dash/map.css', 'dash/ai.js', 'dash/ai.css', 'dash/calendar.js', 'dash/calendar.css', 'dash/analytics.js', 'dash/analytics.css', 'dash/settings.js', 'dash/settings.css', 'auth.css', 'legal.css', 'auth.js', 'session.js', 'config.js', 'onboarding.html', 'onboarding.js', 'onboarding.css', 'founder.jpg', 'style.css', 'script.js', 'favicon.png'];
+  const CACHE = 'vedhem-v19'; // bump (v2, v3...) after editing any file so installed apps update
+  const SHELL = ['./', 'index.html', 'contact.html', 'about.html', 'login.html', 'signup.html', 'forgot.html', 'reset.html', 'privacy.html', 'dashboard.html', 'dashboard-app.js', 'dashboard-app.css', 'vendor/supabase-2.45.4.js', 'auth.css', 'legal.css', 'auth.js', 'session.js', 'config.js', 'onboarding.html', 'onboarding.js', 'onboarding.css', 'founder.jpg', 'style.css', 'script.js', 'favicon.png'];
   self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
   });
@@ -132,9 +132,7 @@ document.querySelector('.theme')?.addEventListener('click', () => {
   const root = document.documentElement;
   const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
   const apply = () => { root.dataset.theme = next; try { localStorage.setItem('vedhem-theme', next); } catch (e) {} };
-  if (reduced) return apply();
-  if (document.startViewTransition) document.startViewTransition(apply);
-  else { root.classList.add('theming'); apply(); setTimeout(() => root.classList.remove('theming'), 450); }
+  apply(); // Keep theme changes immediate; avoid full-page rendering snapshots.
 });
 
 // Keep the chosen theme across pages: other open tabs and back/forward navigation follow the saved choice

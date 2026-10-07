@@ -3,27 +3,25 @@
   const sb=window.vedhemSb, app=document.querySelector('.dx');
   if(!sb) { location.replace('login.html'); return; }
   const {$,$$}=dx;
-  const views={overview:'Overview',planner:'Planner',map:'Content map',ai:'Writing studio',calendar:'Calendar',analytics:'Analytics',settings:'Settings'};
-  const loaded={}, root=document.documentElement, side=$('#dx-side'), main=$('.dx-main'), burger=$('#dx-burger'), col=$('#dx-col');
+  const views={overview:'Overview',planner:'Planner',map:'Content map',ai:'Vedhem AI',calendar:'Calendar',analytics:'Analytics',settings:'Settings'};
+  const root=document.documentElement, side=$('#dx-side'), main=$('.dx-main'), burger=$('#dx-burger'), col=$('#dx-col');
   let shown=null, token=0, timer, leaving=false, initializing=false;
   const leave=()=>{if(leaving)return;leaving=true;clearInterval(timer);location.replace('login.html');};
-  const load=n=>{
-    if(loaded[n])return loaded[n];
-    const script=document.createElement('script');script.src='dash/'+n+'.js?v=4';
-    const css=document.createElement('link');css.rel='stylesheet';css.href='dash/'+n+'.css?v=4';document.head.append(css);
-    loaded[n]=new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=()=>{delete loaded[n];script.remove();reject(Error('This section could not load. Check your connection and try again.'));};document.head.append(script);});
-    return loaded[n];
-  };
+  const load=n=>Promise.resolve();
   const route=async()=>{
     const v=views[location.hash.slice(1)]?location.hash.slice(1):'overview', t=++token;
     try{await load(v);if(t!==token)return;
-      shown=v;$$('.dx-view').forEach(el=>{el.hidden=el.id!=='v-'+v;});
+      const previous=shown; shown=v;$$('.dx-view').forEach(el=>{el.hidden=el.id!=='v-'+v;});
       $$('.dx-nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
       $('#dx-title').textContent=views[v];document.title=views[v]+' | Vedhem';dx.views[v].draw();
+      if(previous!==v&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#v-'+v).animate([{opacity:.5,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:140,easing:'ease-out'});
     }catch(e){dx.notice(e.message,true);}
   };
   addEventListener('hashchange',()=>{route();scrollTo({top:0,behavior:'instant'});});
-  document.addEventListener('workspacechange',()=>{if(shown)dx.views[shown]?.draw();});
+  document.addEventListener('workspacechange',e=>{
+    const relevant=e.detail?.kind==='channel'?['overview','analytics','map','calendar']:['overview','planner','map','calendar'];
+    if(relevant.includes(shown))dx.views[shown]?.draw();
+  });
   const isMobile=()=>innerWidth<860;
   const drawer=open=>{
     app.classList.toggle('open',open);burger.setAttribute('aria-expanded',open);
@@ -47,20 +45,35 @@
   col.addEventListener('click',()=>min(root.dataset.sb!=='min'));min(root.dataset.sb==='min');
   const adapt=()=>{if(!isMobile()){app.classList.remove('open');main.inert=false;document.body.style.overflow='';burger.setAttribute('aria-expanded','false');}side.inert=isMobile()&&!app.classList.contains('open');side.setAttribute('aria-hidden',String(side.inert));};
   addEventListener('resize',adapt);adapt();
+  dx.paintIdentity=()=>{
+    const user=dx.user;if(!user)return;
+    const meta=user.user_metadata||{},link=dx.connections.youtube;
+    const live=dx.live?.channel.id===link?.channelId?dx.live?.channel:null;
+    const full=(link?(live?.name||link.name):null)||meta.name||meta.full_name||user.email?.split('@')[0]||'Creator';
+    const avatar=link?(live?.avatar||link.avatar):meta.avatar_url;
+    $$('[data-name]').forEach(e=>{if(e.textContent!==full)e.textContent=full;});
+    $$('[data-account-name]').forEach(e=>e.textContent=meta.name||meta.full_name||full);
+    $$('[data-email]').forEach(e=>e.textContent=user.email||'');
+    $$('[data-av]').forEach(e=>{
+      const signature=full+'|'+(avatar||'');if(e.dataset.identity===signature)return;e.dataset.identity=signature;
+      e.textContent=full.charAt(0);
+      if(typeof avatar==='string'&&/^https:\/\//.test(avatar)){
+        const img=document.createElement('img');img.src=avatar;img.alt=full;img.width=36;img.height=36;img.decoding='async';img.referrerPolicy='no-referrer';
+        img.onerror=()=>{e.textContent=full.charAt(0);};e.replaceChildren(img);
+      }
+    });
+    const hint=$('#identity-hint');if(hint)hint.textContent=link?'Your workspace uses your channel name and photo. Your account name is used when no channel is linked.':'Your workspace uses your account name and photo until you link a channel.';
+  };
   const profile=user=>{
-    const meta=user.user_metadata||{};
-    const full=(meta.name||meta.full_name||user.email?.split('@')[0]||'Creator').trim();
-    $$('[data-name]').forEach(e=>e.textContent=e.closest('.dx-view')&&e.tagName==='SPAN'?full.split(' ')[0]:full);
-    $$('[data-email]').forEach(e=>e.textContent=user.email||'');$$('[data-av]').forEach(e=>e.textContent=full.charAt(0));
-    const next=meta.connections||{},changed=JSON.stringify(next)!==JSON.stringify(dx.connections);
-    dx.connections=next;if(changed)dx.connectionChanged();
+    dx.user=user;const next=user.user_metadata?.connections||{},changed=JSON.stringify(next)!==JSON.stringify(dx.connections);
+    dx.connections=next;dx.paintIdentity();if(changed)dx.connectionChanged();
   };
   const start=async session=>{
     if(initializing)return;initializing=true;
     if(!session.user.user_metadata?.onboarded){location.replace('onboarding.html');return;}
     dx.connections=session.user.user_metadata?.connections||{};
     profile(session.user);app.hidden=false;
-    await dx.init(session.user);await route();dx.refresh(true);
+    dx.init(session.user);await route();dx.refresh(true);
     timer=setInterval(async()=>{
       if(document.hidden)return;
       dx.refresh();dx.sync();

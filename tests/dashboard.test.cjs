@@ -23,7 +23,7 @@ test.before(async()=>{
   browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),args:['--no-sandbox']});
 });
 test.after(async()=>{await browser?.close();if(server)await new Promise(r=>server.close(r));});
-async function setup(t,{width=390,cloud=true,account=user,channelError=false}={}) {
+async function setup(t,{width=390,cloud=true,account=user,channelError=false,syncDelay=0,insertDelay=0}={}) {
   const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
   t.after(()=>context.close());
   const state={row:null,channelError,requests:0,profile:structuredClone(account),writes:0,aiCalls:0};
@@ -31,6 +31,7 @@ async function setup(t,{width=390,cloud=true,account=user,channelError=false}={}
   await context.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url());
     if(url.origin===base)return route.continue();
+    if(url.hostname==='example.test')return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"><rect width="36" height="36" fill="green"/></svg>'});
     if(url.hostname==='cdn.jsdelivr.net')return route.fulfill({path:require.resolve('@supabase/supabase-js/dist/umd/supabase.js'),contentType:'application/javascript'});
     if(url.hostname==='fonts.googleapis.com'||url.hostname==='fonts.gstatic.com')return route.fulfill({body:'',contentType:'text/css'});
     if(url.hostname==='czkmhptdwjspmjwbyhoc.supabase.co') {
@@ -41,9 +42,9 @@ async function setup(t,{width=390,cloud=true,account=user,channelError=false}={}
       }
       if(url.pathname.includes('/creator_workspaces')) {
         if(!cloud)return json(route,{code:'PGRST205',message:'Fixture: account storage not installed'},404);
-        if(req.method()==='GET')return json(route,state.row?[state.row]:[]);
+        if(req.method()==='GET'){if(syncDelay)await new Promise(r=>setTimeout(r,syncDelay));return json(route,state.row?[state.row]:[]);}
         const body=req.postDataJSON();state.writes++;
-        if(req.method()==='POST'){state.row={payload:body.payload,revision:body.revision};return json(route,state.row,201);}
+        if(req.method()==='POST'){if(insertDelay)await new Promise(r=>setTimeout(r,insertDelay));state.row={payload:body.payload,revision:body.revision};return json(route,state.row,201);}
         const expected=Number(url.searchParams.get('revision')?.replace('eq.',''));
         if(expected!==state.row.revision)return json(route,{code:'PGRST116',details:'The result contains 0 rows',message:'No rows matched'},406);
         state.row={payload:body.payload,revision:body.revision};return json(route,state.row);
@@ -119,7 +120,7 @@ test('device fallback survives reload without claiming account sync',async t=>{
   assert.match(await page.locator('#storage-status').innerText(),/Device only/);
   assert.deepEqual(errors,[]);
 });
-test('writing studio makes a provider request and saves the reviewed draft, without persisting a key',async t=>{
+test('Vedhem AI makes a provider request and saves the reviewed draft, without persisting a key',async t=>{
   const {page,state,errors}=await setup(t);await open(page,'ai');
   await page.locator('#ai-key').fill('fixture-key');await page.locator('#ai-brief').fill('A launch video for independent creators');
   await page.locator('#ai-generate').click();await page.locator('#ai-result').waitFor({state:'visible'});
@@ -172,4 +173,40 @@ test('desktop layouts and all dashboard sections fit without horizontal scrollin
   await page.waitForFunction(()=>Boolean(window.dx.live));
   for(const section of ['overview','planner','map','ai','calendar','analytics','settings']){await navigate(page,section);await noOverflow(page);}
   await navigate(page,'overview');await page.screenshot({path:path.join(__dirname,'artifacts/desktop-overview.png'),fullPage:true});assert.deepEqual(errors,[]);
+});
+
+// A slow account service must not block navigation or lose edits during creation.
+test('dashboard is interactive before slow sync completes and preserves an early edit',async t=>{
+  const {page,state,errors}=await setup(t,{syncDelay:1800,insertDelay:1200});
+  const started=Date.now();await open(page,'planner');
+  assert.ok(Date.now()-started<1500,'Cached sign-in must render without waiting for cloud sync');
+  assert.equal(state.row,null);
+  await page.locator('#pl-t').fill('An early idea');await page.locator('#pl-add [type=submit]').click();
+  await page.waitForFunction(()=>window.dx.items[0]?.t==='An early idea');
+  await navigate(page,'settings');await navigate(page,'ai');
+  await page.locator('#ai-brief').fill('Keep this unfinished brief');
+  await page.waitForFunction(()=>document.querySelector('#storage-status').textContent==='Synced to your account');
+  assert.equal(state.row.payload.items[0].t,'An early idea');
+  assert.equal(await page.locator('#ai-brief').inputValue(),'Keep this unfinished brief');
+  assert.equal(await page.locator('#dx-title').innerText(),'Vedhem AI');
+  assert.deepEqual(errors,[]);
+});
+test('an edit made while the first account row is being inserted is synced afterward',async t=>{
+  const {page,state}=await setup(t,{insertDelay:1200});await open(page,'planner');
+  await page.waitForFunction(()=>document.querySelector('#storage-status').textContent==='Saved on this device');
+  await page.waitForTimeout(150);
+  await page.locator('#pl-t').fill('During account creation');await page.locator('#pl-add [type=submit]').click();
+  await page.waitForFunction(()=>document.querySelector('#storage-status').textContent==='Synced to your account');
+  assert.equal(state.row.payload.items[0].t,'During account creation');
+  assert.ok(state.writes>=2,'The early edit must be persisted after the initial insert');
+});
+test('connected channel identity takes priority and unconnected accounts retain their own name',async t=>{
+  const {page}=await setup(t);await open(page,'settings');
+  await page.waitForFunction(()=>window.dx.live);
+  assert.equal(await page.locator('[data-name]').first().innerText(),'Creator channel');
+  await page.evaluate(()=>{dx.connections.youtube.avatar='https://example.test/channel.jpg';dx.paintIdentity();});
+  assert.equal(await page.locator('[data-av] img').first().getAttribute('src'),'https://example.test/channel.jpg');
+  await page.evaluate(()=>{dx.connections={};dx.paintIdentity();});
+  assert.equal(await page.locator('[data-name]').first().innerText(),'Creator');
+  assert.equal(await page.locator('[data-av] img').count(),0);
 });
