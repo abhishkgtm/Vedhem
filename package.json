@@ -1,0 +1,12 @@
+{
+  "name": "vedhem-web",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test tests/dashboard.test.cjs"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "2.45.4",
+    "playwright": "1.62.1"
+  }
+}
