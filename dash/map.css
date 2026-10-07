@@ -1,7 +1,5 @@
-/* Dashboard: map section. Loaded on first visit by dashboard.js. */
-.tl small{font-style:normal;color:var(--g6);font-size:.78rem}
-.tl{display:grid;gap:12px}
-.tl li{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;padding:14px}
-.th{display:block;aspect-ratio:16/10;border-radius:10px;background:linear-gradient(135deg,hsl(var(--h) 25% 40%),hsl(calc(var(--h) + 40) 30% 22%))}
-.tl h3{font-size:1rem}
-@media(min-width:860px){.tl li{grid-template-columns:150px 1fr;gap:20px}}
+.tl{display:grid;gap:12px}.tl li{display:grid;grid-template-columns:140px minmax(0,1fr);gap:20px;align-items:center}
+.th{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--g1)}
+.content-placeholder{display:grid;place-items:center;color:var(--g5);font-size:2rem}
+.tl h3{font-size:1rem;overflow-wrap:anywhere}.tl small{font-size:.72rem;color:var(--g6)}.tl .empty-state{display:block}
+@media(max-width:540px){.tl li{grid-template-columns:88px minmax(0,1fr);gap:12px}.tl h3{font-size:.88rem}.tl .mt{font-size:.68rem;gap:6px}.tl .db-note{margin:8px 0}}

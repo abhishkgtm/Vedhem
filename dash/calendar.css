@@ -1,13 +1,7 @@
-/* Dashboard: calendar section. Loaded on first visit by dashboard.js. */
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.cal>b{font-size:.78rem;color:var(--g6);text-align:center}
-.cd{min-height:52px;padding:6px;border:1px solid var(--g2);border-radius:10px;font-size:.78rem;overflow:hidden}
-.cd.free{background:var(--g1)}
-.cd.some{border-color:var(--g4)}
-.cd.busy{background:var(--ink);color:var(--paper)}
-.cd.now{outline:2px solid var(--ink);outline-offset:2px}
-.cd em{display:none}
-@media(min-width:860px){
-  .cd{min-height:92px}
-  .cd em{display:block;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;opacity:.85}
-}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;background:var(--paper);border:1px solid var(--g2);border-radius:16px;padding:16px}
+.cal>b{text-align:center;font-size:.72rem;font-weight:500;color:var(--g6);padding:8px 0}
+.cd{display:block;text-align:left;position:relative;min-height:88px;padding:8px;border:1px solid var(--g2);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;cursor:pointer;min-width:0;overflow:hidden}
+.cd span{font-size:.85rem}.cd em{display:block;font-style:normal;font-size:.65rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:6px;color:var(--g6)}
+.cd small{position:absolute;right:6px;top:8px;width:16px;height:16px;border-radius:50%;font-size:.6rem;text-align:center;background:var(--ink);color:var(--paper)}
+.cd[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}.cd.now span{font-weight:700;text-decoration:underline}.cd.some{background:var(--g1)}
+@media(max-width:639px){.cal{gap:4px;padding:8px}.cd{min-height:56px;padding:6px}.cd em{display:none}.cd small{position:static;display:block;width:5px;height:5px;font-size:0;margin-top:6px}.cd span{font-size:.8rem}}
