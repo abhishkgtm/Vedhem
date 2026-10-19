@@ -4,7 +4,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
-const root=path.resolve(__dirname,'..'),id='UC'+'a'.repeat(22);
+const root=path.resolve(__dirname,'../public'),id='UC'+'a'.repeat(22);
 const user={id:'11111111-1111-4111-8111-111111111111',email:'creator@example.test',aud:'authenticated',role:'authenticated',user_metadata:{name:'Creator',onboarded:true,connections:{youtube:{channelId:id,handle:'creator',name:'Creator channel'}}}};
 const snapshot={channel:{id,name:'Creator channel',subscribers:42,totalViews:12345,videoCount:2},videos:[
   {id:'a'.repeat(11),t:'First real upload',ch:'YouTube',date:'2026-10-07T08:00:00Z',v:100,l:5,c:2,thumbnail:'',url:'https://www.youtube.com/watch?v='+'a'.repeat(11)},

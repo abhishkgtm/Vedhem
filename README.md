@@ -2,11 +2,17 @@
 
 A static creator workspace at vedhem.com. Serve the checkout with a static HTTP server; the generated dashboard bundles are checked in for static deployment.
 
+## Vercel deployment
+
+`vercel.json` sets the framework to Other, runs `npm run build`, and deploys `public/`. The build generates the dashboard bundles, then copies the pages and their runtime assets into that directory. This fixes Vercel's “No Output Directory named public found” error. Generated deployment output is ignored by Git; application source remains in the repository root. Tests serve `public/` so they exercise the actual deployment output.
+
+Connect this frontend project to `abhishkgtm/Vedhem`, production branch `main`, with the repository root as its Root Directory. A successful push triggers a fresh deployment; redeploying an older commit will keep its older source.
+
 ## Development
 
 Use Node 24.5+ and Python 3 in the cloud environment. Run `npm ci` for browser-test dependencies, then run `npm run build` after editing dashboard sources. The build combines local dashboard scripts and styles into `dashboard-app.js` and `dashboard-app.css`; commit the updated bundles and HTML with their sources. The build adds content hashes to asset URLs so cached dashboard code cannot mask interface updates. Then:
 
-1. In this repository: `python3 -m http.server 8000 --bind 127.0.0.1`.
+1. In this repository: `python3 -m http.server 8000 --bind 127.0.0.1 --directory public`.
 2. In Backend-Vedhem: `npm ci`, then `NODE_USE_ENV_PROXY=1 PORT=3001 npm start`. Set the YouTube Data API v3 key securely in that service's environment.
 
 `config.js` selects the local API on loopback hosts and the production Vercel API elsewhere. To use another deployment, set `window.VEDHEM_API_BASE` before loading config.js. Never put a YouTube API key or Supabase service-role key in frontend code.

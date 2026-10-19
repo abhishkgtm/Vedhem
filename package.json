@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "scripts": {
     "test": "npm run build && node --test tests/dashboard.test.cjs",
-    "build": "node scripts/build-dashboard.cjs"
+    "build": "node scripts/build-site.cjs"
   },
   "devDependencies": {
     "@supabase/supabase-js": "2.45.4",
