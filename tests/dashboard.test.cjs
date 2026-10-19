@@ -381,3 +381,27 @@ test('legacy posts remain editable while new posts and controls are YouTube only
   await page.waitForFunction(()=>dx.items.length===2&&document.querySelector('#storage-status').textContent==='Synced to your account');assert.equal(state.row.payload.items[1].ch,'YouTube');
   assert.deepEqual(errors,[]);
 });
+
+test('homepage positions YouTube explicitly while custom plans stay usable',async t=>{
+  const account=structuredClone(user);account.user_metadata.connections={};
+  const {page,state,errors}=await setup(t,{account});
+  await page.goto(base+'/index.html');assert.match(await page.locator('h1').innerText(),/YouTube content/);
+  assert.match(await page.locator('#features h2').innerText(),/Your YouTube workflow/);
+  await page.locator('summary').filter({hasText:'Can I use Vedhem for custom ideas?'}).click();
+  assert.match(await page.locator('details[open]').innerText(),/do not need to link a channel/);
+  await open(page,'planner');await page.locator('#pl-new').click();await page.locator('#post-title').fill('A custom creative project');
+  await page.locator('#post-format').selectOption({label:'Custom'});await page.locator('#post-notes').fill('A reusable idea and a practical checklist.');
+  await page.locator('#post-form [type=submit]').click();await page.locator('#post-editor').waitFor({state:'hidden'});
+  assert.equal(state.row.payload.items[0].format,'Other');assert.match(await page.locator('.pl-open').innerText(),/Custom/);
+  await page.reload();await page.locator('.pl-open').filter({hasText:'A custom creative project'}).waitFor();
+  await navigate(page,'ai');assert.equal(await page.locator('#ai-brief').isEnabled(),true);assert.deepEqual(errors,[]);
+});
+test('production copy guard rejects other brands, metadata and multi-platform promises',t=>{
+  const {checkSiteCopy}=require('../scripts/check-site-copy.cjs');
+  const temporary=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'vedhem-copy-'));t.after(()=>fs.rmSync(temporary,{recursive:true,force:true}));
+  for(const text of ['<p>Instagram</p>','<meta content="LinkedIn">','<a href="https://x.com/example">Visit</a>','<h2>All social media platforms under one roof</h2>','<p>Every major platform</p>']){
+    fs.writeFileSync(path.join(temporary,'page.html'),text);assert.throws(()=>checkSiteCopy(temporary),/YouTube-only copy check failed/);
+  }
+  fs.writeFileSync(path.join(temporary,'page.html'),'<h1>YouTube videos and Shorts</h1><p>Custom ideas welcome.</p>');
+  assert.equal(checkSiteCopy(temporary),1);assert.ok(checkSiteCopy(root)>10);
+});

@@ -1,6 +1,7 @@
 // The same workspace drives board, list, calendar and overview. Old posts need no migration.
 (() => {
   const {$,esc,date,day}=dx;
+  const formatLabel=value=>value==='Other'?'Custom':value||'Video';
   const states=[['idea','Ideas'],['draft','In progress'],['scheduled','Scheduled'],['published','Published']];
   let view=matchMedia('(max-width:640px)').matches?'list':'board', tasks=[], baseline='', original='', deleted=null, dragging='';
   const endOfWeek=()=>{const d=new Date();d.setDate(d.getDate()+6);return day(d);};
@@ -39,7 +40,7 @@
   };
   const card=i=>{
     const checklist=i.tasks||[],done=checklist.filter(t=>t.done).length;
-    return `<article class="pl-item" data-id="${esc(i.id)}" draggable="${view==='board'}"><button class="pl-open" type="button" data-edit="${esc(i.id)}"><span class="pl-card-meta"><span>${esc(i.format||'Video')}</span>${i.priority==='high'?'<span class="priority-tag">High priority</span>':''}</span><b>${esc(i.t)}</b>${i.notes?`<p>${esc(i.notes.slice(0,110))}</p>`:''}<span class="pl-card-details"><time class="${overdue(i)?'is-overdue':''}" ${i.date?`datetime="${esc(i.date)}"`:''}>${overdue(i)?'Overdue · ':''}${i.date?date(i.date):'No date yet'}${i.time?' · '+esc(i.time):''}</time>${checklist.length?`<span class="task-progress" aria-label="${done} of ${checklist.length} tasks completed">✓ ${done}/${checklist.length}</span>`:''}</span></button><div class="pl-card-actions"><label class="sr-only" for="status-${esc(i.id)}">Status for ${esc(i.t)}</label><select id="status-${esc(i.id)}" data-status="${esc(i.id)}">${states.map(([s,l])=>`<option value="${s}" ${i.s===s?'selected':''}>${l}</option>`).join('')}</select><button class="pl-edit" type="button" data-edit="${esc(i.id)}" aria-label="Edit details for ${esc(i.t)}">→</button></div></article>`;
+    return `<article class="pl-item" data-id="${esc(i.id)}" draggable="${view==='board'}"><button class="pl-open" type="button" data-edit="${esc(i.id)}"><span class="pl-card-meta"><span>${esc(formatLabel(i.format))}</span>${i.priority==='high'?'<span class="priority-tag">High priority</span>':''}</span><b>${esc(i.t)}</b>${i.notes?`<p>${esc(i.notes.slice(0,110))}</p>`:''}<span class="pl-card-details"><time class="${overdue(i)?'is-overdue':''}" ${i.date?`datetime="${esc(i.date)}"`:''}>${overdue(i)?'Overdue · ':''}${i.date?date(i.date):'No date yet'}${i.time?' · '+esc(i.time):''}</time>${checklist.length?`<span class="task-progress" aria-label="${done} of ${checklist.length} tasks completed">✓ ${done}/${checklist.length}</span>`:''}</span></button><div class="pl-card-actions"><label class="sr-only" for="status-${esc(i.id)}">Status for ${esc(i.t)}</label><select id="status-${esc(i.id)}" data-status="${esc(i.id)}">${states.map(([s,l])=>`<option value="${s}" ${i.s===s?'selected':''}>${l}</option>`).join('')}</select><button class="pl-edit" type="button" data-edit="${esc(i.id)}" aria-label="Edit details for ${esc(i.t)}">→</button></div></article>`;
   };
   const draw=()=>{
     const active=document.activeElement?.id,items=filtered(),status=$('#pl-status').value;

@@ -79,7 +79,7 @@
         <section class="db-card db-main"><div class="card-heading"><h3>Up next</h3><a href="#calendar">View calendar →</a></div><p class="db-sub">Planning reminders. Publishing is managed on your channel.</p><ul class="rows" id="up"></ul></section>
       </section>
       <section class="dx-view" id="v-planner" aria-label="Planner" hidden>
-        <div class="section-heading planner-heading"><div><p class="eyebrow">A little structure. More room to create.</p><h2>Content planner</h2><p class="db-sub">Capture the idea. Shape the story. Make it happen.</p></div><button class="btn sm" id="pl-new" type="button">＋ New post</button></div>
+        <div class="section-heading planner-heading"><div><p class="eyebrow">A little structure. More room to create.</p><h2>Content planner</h2><p class="db-sub">Plan YouTube content or shape a custom idea.</p></div><button class="btn sm" id="pl-new" type="button">＋ New post</button></div>
         <div class="planner-summary" id="pl-summary" aria-label="Your planning overview"></div>
         <form class="pl-add" id="pl-add"><label class="sr-only" for="pl-t">New post title</label><span class="capture-icon" aria-hidden="true">＋</span><input id="pl-t" placeholder="Catch an idea before it gets away…" maxlength="160" required><span class="pl-youtube">YouTube</span><button class="btn sm" type="submit">Add idea</button></form>
         <div class="planner-toolbar">
@@ -97,7 +97,7 @@
         <div class="planner-results"><p id="pl-count" role="status"></p><a href="#calendar">View calendar →</a></div>
         <div class="planner-undo" id="pl-undo" role="status" hidden><span id="pl-undo-text"></span><button class="btn line sm" id="pl-undo-go" type="button">Undo delete</button></div>
         <div class="pl" id="pl" data-view="board"></div>
-        <p class="db-note planner-footnote">Your creative plan, at your pace. Dates are reminders; publishing happens on YouTube.</p>
+        <p class="db-note planner-footnote">Plan YouTube content and custom projects at your pace. Dates are reminders; Vedhem does not publish for you.</p>
       </section>
       <section class="dx-view" id="v-map" aria-label="Content map" hidden>
         <p class="eyebrow">Your content library</p><h2>Content map</h2><p class="db-sub">Recent public YouTube uploads alongside the posts you mark published.</p>
@@ -144,7 +144,7 @@
 <dialog id="post-editor" aria-labelledby="editor-title">
   <form id="post-form" class="post-form"><div class="card-heading"><div><p class="eyebrow">Make room for your next post</p><h3 id="editor-title">Edit post</h3></div><button class="dx-ico" type="button" id="editor-close" aria-label="Close post editor">×</button></div>
     <input type="hidden" id="post-id"><label class="post-title-label">Post title<input id="post-title" maxlength="160" placeholder="Give your idea a working title" required></label>
-    <label>Format<select id="post-format"><option>Video</option><option>Short</option><option>Carousel</option><option>Image</option><option>Text</option><option>Other</option></select></label>
+    <label>Format<select id="post-format"><option>Video</option><option>Short</option><option>Carousel</option><option>Image</option><option>Text</option><option value="Other">Custom</option></select></label>
     <div class="form-grid"><label>Status<select id="post-state"><option value="idea">Idea</option><option value="draft">In progress</option><option value="scheduled">Scheduled</option><option value="published">Published</option></select></label><label>Priority<select id="post-priority"><option value="normal">Normal</option><option value="high">High priority</option></select></label></div>
     <div class="form-grid"><label>Planned / published date<input type="date" id="post-date"></label><label>Time <span class="field-optional">optional · your local time</span><input type="time" id="post-time"></label></div>
     <p class="editor-date-hint" id="post-date-hint">A date is required for scheduled posts. Dates are planning reminders.</p>
@@ -164,6 +164,6 @@
 </dialog>
 
 <script src="vendor/supabase-2.45.4.js" defer></script>
-<script src="dashboard-app.js?v=760349ff6709" defer></script>
+<script src="dashboard-app.js?v=5b9816680823" defer></script>
 </body>
 </html>

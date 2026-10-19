@@ -6,6 +6,8 @@ A static creator workspace at vedhem.com. Serve the checkout with a static HTTP 
 
 `vercel.json` sets the framework to Other, runs `npm run build`, and deploys `public/`. The build generates the dashboard bundles, then copies the pages and their runtime assets into that directory. This fixes Vercel's “No Output Directory named public found” error. Generated deployment output is ignored by Git; application source remains in the repository root. Tests serve `public/` so they exercise the actual deployment output.
 
+The build also checks first-party pages, scripts and styles for other social platform names and all-platform marketing claims. A violation stops deployment. YouTube is the site's only promoted social integration; custom creative briefs and plans remain supported without linking a channel.
+
 Connect this frontend project to `abhishkgtm/Vedhem`, production branch `main`, with the repository root as its Root Directory. A successful push triggers a fresh deployment; redeploying an older commit will keep its older source.
 
 ## Development

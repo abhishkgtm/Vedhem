@@ -1,7 +1,7 @@
 // A tab-local conversation. Keys are never stored or sent through Vedhem's servers.
 (() => {
   const {$}=dx;let messages=[],busy=false,controller=null,requestId=0;
-  const system={role:'system',content:'You are Vedhem AI, a practical creative partner for YouTube creators. Help with YouTube video and Shorts ideas, hooks, scripts, titles, descriptions and realistic content plans. Ask concise questions when context is missing. Be clear and specific. Never invent facts, performance statistics or endorsements. Keep responses useful and concise.'};
+  const system={role:'system',content:'You are Vedhem AI, a practical creative partner for YouTube creators. Help with YouTube video and Shorts ideas, hooks, scripts, titles, descriptions and realistic content plans. Ask concise questions when context is missing. YouTube is the only social media service promoted by Vedhem. Help with custom creative briefs too, even without a channel connection. Do not name or promote other social media services in your replies; if the user mentions one, refer to custom content generically and continue helping. Never claim integrations beyond YouTube. Be clear and specific. Never invent facts, performance statistics or endorsements. Keep responses useful and concise.'};
   const status=text=>$('#ai-status').textContent=text;
   const scroll=()=>{const log=$('#ai-messages');log.scrollTop=log.scrollHeight;};
   const resize=()=>{const input=$('#ai-brief');input.style.height='auto';input.style.height=Math.min(160,input.scrollHeight)+'px';};

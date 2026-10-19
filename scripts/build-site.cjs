@@ -13,4 +13,6 @@ const assets = [
 fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output, { recursive: true });
 for (const name of assets) fs.cpSync(path.join(root, name), path.join(output, name), { recursive: true });
+const { checkSiteCopy } = require('./check-site-copy.cjs');
+checkSiteCopy(output);
 console.log('Static site ready in public/');
