@@ -11,6 +11,11 @@ window.dx = (() => {
   let workspace = { items: [] }, key, revision = 0, cloud = false, dirty = false, queue = Promise.resolve(), syncing = false, fetching = false, refreshToken = 0, pendingWrites = 0;
   const api = {
     $, $$, esc, k, date, day, empty, views: {}, connections: {}, live: null, liveError: '', user: null,
+    normalizeConnections(connections = {}) {
+      const link = connections.youtube;
+      if (!link || typeof link !== 'object') return connections;
+      return { ...connections, youtube: { ...link, channelId: link.channelId || link.id || '', name: link.name || link.title || '', avatar: link.avatar || link.avatar_url || '' } };
+    },
     get items() { return workspace.items; },
     get posts() { return api.live?.videos || []; },
     stats(el, rows) { el.innerHTML = rows.map(([l,v,n]) => `<div class="db-card db-stat"><small>${esc(l)}</small><b>${esc(v)}</b><em>${esc(n)}</em></div>`).join(''); },
@@ -49,7 +54,7 @@ window.dx = (() => {
           const changed = JSON.stringify(next) !== JSON.stringify(workspace);
           workspace = next; revision = data.revision; if (changed) api.changed();
         }
-        cloud = true; api.cache(); api.storageStatus('Synced to your account');
+        cloud = true; api.cache(); api.storageStatus(dirty ? 'Syncing device changes…' : 'Synced to your account');
       } catch { cloud = false; api.storageStatus('Device only · account sync unavailable'); }
       finally { syncing = false; }
       if (cloud && dirty) await api.persist();
@@ -67,24 +72,34 @@ window.dx = (() => {
       dirty = true; const cached = api.cache(); api.changed();
       if (!cloud) {
         if (!cached) { api.storageStatus('Not saved · device storage unavailable'); return Promise.reject(Error('Changes are only in this tab. Export your planner before closing it.')); }
-        api.notice('Saved on this device. Account sync is unavailable.'); return Promise.resolve();
+        api.notice(syncing ? 'Saved on this device. Syncing in the background…' : 'Saved on this device. Account sync is unavailable.'); return Promise.resolve();
       }
       pendingWrites++;
+      api.storageStatus('Saving changes…');
       queue = queue.then(async () => {
         if (!cloud) return;
         const payload = JSON.parse(JSON.stringify(workspace));
         const { data, error } = await window.vedhemSb.from('creator_workspaces').update({ payload, revision: revision + 1 }).eq('user_id', api.user.id).eq('revision', revision).select('revision').abortSignal(AbortSignal.timeout(8000)).maybeSingle();
         if (error || !data || !Number.isSafeInteger(data.revision)) { cloud = false; api.storageStatus('Device only · sync needs attention'); api.notice('Saved on this device. Account sync failed; your changes are kept here.', true); return; }
-        revision = data.revision; dirty = JSON.stringify(payload) !== JSON.stringify(workspace); api.cache(); api.storageStatus('Synced to your account'); api.notice('Changes saved.');
+        revision = data.revision; dirty = JSON.stringify(payload) !== JSON.stringify(workspace); api.cache(); api.storageStatus(dirty || pendingWrites > 1 ? 'Saving changes…' : 'Synced to your account'); api.notice('Changes saved.');
       }).catch(() => { cloud = false; api.storageStatus('Device only · sync unavailable'); api.notice('Account sync is unavailable. Your device copy is kept.', true); }).finally(() => { pendingWrites--; });
       return queue;
     },
     async saveItem(item) {
-      if (!item.t.trim()) throw Error('Give your post a title.');
+      if (typeof item.t !== 'string' || !item.t.trim()) throw Error('Give your post a title.');
       const at = workspace.items.findIndex(i => i.id === item.id);
+      const previous = at < 0 ? {} : workspace.items[at], input = { ...previous, ...item };
       if (at < 0 && workspace.items.length >= 100) throw Error('Your planner holds 100 posts. Export and remove finished posts to make room.');
-      if (item.s === 'scheduled' && !item.date) throw Error('Choose a date before scheduling.');
-      const next = { id: item.id || crypto.randomUUID(), t: item.t.trim().slice(0,160), ch: item.ch, s: item.s, date: item.date || '', notes: (item.notes || '').slice(0,2000), updatedAt: new Date().toISOString() };
+      if (!['idea','draft','scheduled','published'].includes(input.s)) throw Error('Choose a valid status.');
+      if (input.s === 'scheduled' && !input.date) throw Error('Choose a date before scheduling.');
+      if (input.date && (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || Number.isNaN(Date.parse(input.date)) || new Date(input.date).toISOString().slice(0,10) !== input.date)) throw Error('Choose a valid date.');
+      if (input.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) throw Error('Choose a valid time.');
+      const url = (input.url || '').trim();
+      if (url) { try { const parsed = new URL(url); if (parsed.protocol !== 'https:') throw Error(); } catch { throw Error('Use a full https:// link for your content or assets.'); } }
+      const next = { id: item.id || crypto.randomUUID(), t: item.t.trim().slice(0,160), ch: ['YouTube','Instagram','LinkedIn','X','Other'].includes(input.ch) ? input.ch : 'YouTube', s: input.s, date: input.date || '', notes: (input.notes || '').slice(0,8000),
+        format: ['Video','Short','Carousel','Image','Text','Other'].includes(input.format) ? input.format : 'Video', priority: ['normal','high'].includes(input.priority) ? input.priority : 'normal', time: input.time || '', url: url.slice(0,1000),
+        tasks: (Array.isArray(input.tasks) ? input.tasks : []).slice(0,8).map(t => ({ text: String(t.text || '').trim().slice(0,120), done: !!t.done })).filter(t => t.text),
+        createdAt: previous.createdAt || input.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() };
       const candidate = workspace.items.map(i => i.id === next.id ? next : i);
       if (at < 0) candidate.push(next);
       if (new TextEncoder().encode(JSON.stringify({ items: candidate })).length > 240000) throw Error('Your workspace is full. Export and remove older posts to make room.');

@@ -4,7 +4,7 @@ A static creator workspace at vedhem.com. Serve the checkout with a static HTTP 
 
 ## Development
 
-Use Node 24.5+ and Python 3 in the cloud environment. Run `npm ci` for browser-test dependencies, then run `npm run build` after editing dashboard sources. The build combines local dashboard scripts and styles into `dashboard-app.js` and `dashboard-app.css`; commit the updated bundles with their sources. Then:
+Use Node 24.5+ and Python 3 in the cloud environment. Run `npm ci` for browser-test dependencies, then run `npm run build` after editing dashboard sources. The build combines local dashboard scripts and styles into `dashboard-app.js` and `dashboard-app.css`; commit the updated bundles and HTML with their sources. The build adds content hashes to asset URLs so cached dashboard code cannot mask interface updates. Then:
 
 1. In this repository: `python3 -m http.server 8000 --bind 127.0.0.1`.
 2. In Backend-Vedhem: `npm ci`, then `NODE_USE_ENV_PROXY=1 PORT=3001 npm start`. Set the YouTube Data API v3 key securely in that service's environment.
@@ -13,10 +13,10 @@ Use Node 24.5+ and Python 3 in the cloud environment. Run `npm ci` for browser-t
 
 ## Data and product behavior
 
-- Overview and Analytics refresh current public YouTube totals and the latest 25 public uploads every minute while the tab is active. Upstream data may be cached for one minute. Counts are cumulative; they are not daily views or historical growth. Missing/hidden counts stay unavailable.
-- Planner starts empty. Add, edit, search, date, move and delete posts. Calendar supports any month and shows a selected-day agenda. Dates are planning reminders; Vedhem does not automatically publish.
+- Overview and Analytics refresh current public YouTube totals and the latest 25 public uploads every minute while the tab is active. Upstream data may be cached for one minute. Counts are cumulative; they are not daily views or historical growth. Most viewed uploads sorts the latest 25 public uploads by each video’s own exact view count, descending; it never uses channel totals for a video row. Missing/hidden counts stay unavailable.
+- Planner starts empty, with board and list views, quick idea capture, date/platform/status/priority filters, sorting and draggable status columns. Each post supports a format, priority, local date/time, an 8-task checklist, an 8,000-character brief and an HTTPS content/asset link. Duplicate a post or undo the most recent deletion during the current session. The editor protects unsaved changes and detects concurrent edits to the same post. Calendar supports any month, creation on a selected day and editing from the agenda. Dates are planning reminders; Vedhem does not automatically publish. Existing posts continue to work without a new database migration.
 - Content map combines recent YouTube uploads and posts you manually mark published. Other platforms can be planned but are not connected for live metrics.
-- Vedhem AI calls OpenAI or Grok directly using a key held only in the current tab, then lets you review and save the draft. Provider charges and browser access policies apply. Keys are not persisted.
+- Vedhem AI provides a chat interface with follow-up context, stop/retry controls, copying and an Add to planner action that opens a draft for review. Optional connection settings accept an OpenAI or Grok key. Conversations and keys stay in tab memory; messages go directly to the provider. Provider charges and browser access policies apply. Keys and conversations are not persisted.
 - Account settings edit your profile, link/unlink a public channel, export the planner, retry sync, change theme, and log out. Account deletion requires the database RPC below.
 
 The dashboard renders cached account data immediately and syncs in the background. Public channel metrics arrive separately. Connected accounts use their channel name and photo; unconnected accounts use their account profile. Sidebar scrolling remains accessible with its scrollbar hidden, and motion respects reduced-motion preferences.

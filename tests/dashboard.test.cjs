@@ -23,10 +23,10 @@ test.before(async()=>{
   browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),args:['--no-sandbox']});
 });
 test.after(async()=>{await browser?.close();if(server)await new Promise(r=>server.close(r));});
-async function setup(t,{width=390,cloud=true,account=user,channelError=false,syncDelay=0,insertDelay=0}={}) {
-  const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+async function setup(t,{width=390,cloud=true,account=user,channelError=false,syncDelay=0,insertDelay=0,serviceWorkers='block'}={}) {
+  const context=await browser.newContext({viewport:{width,height:844},serviceWorkers,reducedMotion:'reduce'});
   t.after(()=>context.close());
-  const state={row:null,channelError,requests:0,profile:structuredClone(account),writes:0,aiCalls:0};
+  const state={row:null,channelError,requests:0,profile:structuredClone(account),writes:0,aiCalls:0,aiMessages:[],aiDelay:0,aiError:false,snapshot:structuredClone(snapshot)};
   const json=(route,body,status=200)=>route.fulfill({status,headers:{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'},body:JSON.stringify(body)});
   await context.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url());
@@ -52,12 +52,12 @@ async function setup(t,{width=390,cloud=true,account=user,channelError=false,syn
       return json(route,{});
     }
     if(url.hostname==='127.0.0.1'&&url.port==='3001'){
-      if(url.pathname==='/api/channel'){state.requests++;return state.channelError?json(route,{error:'Temporary quota failure'},503):json(route,snapshot);}
+      if(url.pathname==='/api/channel'){state.requests++;return state.channelError?json(route,{error:'Temporary quota failure'},503):json(route,state.snapshot);}
       if(url.pathname==='/api/lookup')return json(route,[{channelId:id,handle:'creator',name:'Creator channel',avatar:'',subscribers:42}]);
     }
     if(url.hostname==='api.openai.com'){
       assert.equal(req.headers().authorization,'Bearer fixture-key');
-      state.aiCalls++;return json(route,{choices:[{message:{content:'A clear, useful draft from the provider.'}}]});
+      state.aiCalls++;state.aiMessages.push(req.postDataJSON().messages);if(state.aiDelay)await new Promise(r=>setTimeout(r,state.aiDelay));try{return state.aiError?json(route,{error:'Fixture failure'},429):json(route,{choices:[{message:{content:'A clear, useful draft from the provider.'}}]});}catch{return;}
     }
     return route.abort();
   });
@@ -90,14 +90,14 @@ test('live dashboard uses API values, shares persistent planner state, and fits 
   assert.match(await page.locator('[data-stats=ov]').innerText(),/42/);
   assert.doesNotMatch(await page.locator('main').innerText(),/3,904|112K|Sample numbers/);
   await navigate(page,'planner');await page.locator('#pl-t').fill('A product launch');await page.locator('#pl-add [type=submit]').click();
-  await page.getByRole('button',{name:/A product launch/}).click();
+  await page.locator('.pl-open').filter({hasText:/A product launch/}).click();
   await page.locator('#post-state').selectOption('scheduled');
   await page.locator('#post-form [type=submit]').click();
   assert.match(await page.locator('#post-error').innerText(),/Choose a date/);
   await page.locator('#post-date').fill(plannedDate);await page.locator('#post-notes').fill('A useful behind-the-scenes story.');
   await page.locator('#post-form [type=submit]').click();await page.locator('#post-editor').waitFor({state:'hidden'});
   assert.equal(state.row.payload.items[0].date,plannedDate);
-  await page.reload();await page.getByRole('button',{name:/A product launch/}).waitFor();
+  await page.reload();await page.locator('.pl-open').filter({hasText:/A product launch/}).waitFor();
   for(const section of ['overview','planner','calendar','map','analytics','ai','settings']){
     await navigate(page,section);await noOverflow(page);
   }
@@ -116,22 +116,23 @@ test('live dashboard uses API values, shares persistent planner state, and fits 
 test('device fallback survives reload without claiming account sync',async t=>{
   const {page,errors}=await setup(t,{cloud:false});await open(page,'planner');
   await page.locator('#pl-t').fill('Offline idea');await page.locator('#pl-add [type=submit]').click();
-  await page.reload();await page.getByRole('button',{name:/Offline idea/}).waitFor();
+  await page.reload();await page.locator('.pl-open').filter({hasText:/Offline idea/}).waitFor();
+  await page.waitForFunction(()=>document.querySelector('#storage-status').textContent.includes('Device only'));
   assert.match(await page.locator('#storage-status').innerText(),/Device only/);
   assert.deepEqual(errors,[]);
 });
 test('Vedhem AI makes a provider request and saves the reviewed draft, without persisting a key',async t=>{
   const {page,state,errors}=await setup(t);await open(page,'ai');
-  await page.locator('#ai-key').fill('fixture-key');await page.locator('#ai-brief').fill('A launch video for independent creators');
-  await page.locator('#ai-generate').click();await page.locator('#ai-result').waitFor({state:'visible'});
-  await page.locator('#ai-save').click();await page.waitForFunction(()=>window.dx.items.length===1);
-  await page.waitForFunction(()=>document.querySelector('#ai-status').textContent==='Saved to your planner.');
+  await page.locator('#ai-settings').evaluate(el=>el.open=true);await page.locator('#ai-key').fill('fixture-key');await page.locator('#ai-brief').fill('A launch video for independent creators');
+  await page.locator('#ai-generate').click();await page.locator('.ai-assistant').waitFor();
+  await page.locator('.ai-assistant [data-action=save]').click();await page.locator('#post-form [type=submit]').click();await page.waitForFunction(()=>window.dx.items.length===1);await page.locator('#post-editor').waitFor({state:'hidden'});
   assert.equal(state.aiCalls,1);assert.equal(state.row.payload.items[0].s,'draft');
   assert.equal((await page.evaluate(()=>JSON.stringify(localStorage))).includes('fixture-key'),false);
   assert.deepEqual(errors,[]);
 });
 test('sync conflicts keep device edits and do not overwrite a newer account workspace',async t=>{
   const {page,state}=await setup(t);await open(page,'planner');
+  await page.waitForFunction(()=>document.querySelector('#storage-status').textContent==='Synced to your account');
   state.row={payload:{items:[{id:'remote',t:'Saved elsewhere',ch:'YouTube',s:'idea',date:'',notes:''}]},revision:2};
   await page.locator('#pl-t').fill('My device edit');await page.locator('#pl-add [type=submit]').click();
   await page.waitForFunction(()=>document.querySelector('#storage-status').textContent.includes('sync needs attention'));
@@ -139,10 +140,10 @@ test('sync conflicts keep device edits and do not overwrite a newer account work
   await navigate(page,'settings');await page.locator('#set-sync').click();
   await page.waitForFunction(()=>document.querySelector('#storage-status').textContent.includes('Sync conflict'));
   assert.match(await page.locator('#workspace-status').innerText(),/Export/);
-  await navigate(page,'planner');assert.ok(await page.getByRole('button',{name:/My device edit/}).isVisible());
+  await navigate(page,'planner');assert.ok(await page.locator('.pl-open').filter({hasText:/My device edit/}).isVisible());
   await navigate(page,'settings');page.once('dialog',dialog=>dialog.accept());await page.locator('#set-account-copy').click();
   await page.waitForFunction(()=>window.dx.items[0]?.t==='Saved elsewhere');
-  await navigate(page,'planner');assert.ok(await page.getByRole('button',{name:/Saved elsewhere/}).isVisible());
+  await navigate(page,'planner');assert.ok(await page.locator('.pl-open').filter({hasText:/Saved elsewhere/}).isVisible());
 });
 test('fresh accounts start empty and another account’s device data is not loaded',async t=>{
   const account=structuredClone(user);account.id='22222222-2222-4222-8222-222222222222';account.user_metadata.connections={};
@@ -209,4 +210,138 @@ test('connected channel identity takes priority and unconnected accounts retain 
   await page.evaluate(()=>{dx.connections={};dx.paintIdentity();});
   assert.equal(await page.locator('[data-name]').first().innerText(),'Creator');
   assert.equal(await page.locator('[data-av] img').count(),0);
+});
+
+
+test('overview uses refreshed channel identity, including older profile field names',async t=>{
+  const account=structuredClone(user);account.user_metadata.name='Personal Name';account.user_metadata.connections.youtube={id,title:'Stored channel',handle:'stored'};
+  const {page,state,errors}=await setup(t,{account});state.snapshot.channel.name='The actual channel';
+  await open(page);await page.waitForFunction(()=>dx.live);
+  assert.equal(await page.locator('#v-overview [data-name]').innerText(),'The actual channel');
+  assert.equal(await page.locator('.dx-user [data-name]').innerText(),'The actual channel');
+  await page.evaluate(()=>dx.paintIdentity());assert.equal(await page.locator('#v-overview [data-name]').innerText(),'The actual channel');
+  assert.deepEqual(errors,[]);
+});
+test('initial account revalidation replaces a stale cached profile without waiting a minute',async t=>{
+  const account=structuredClone(user);account.user_metadata.connections={};
+  const {page,state}=await setup(t,{account});state.profile.user_metadata.connections=user.user_metadata.connections;
+  await open(page);await page.waitForFunction(()=>dx.live);
+  assert.equal(await page.locator('#v-overview [data-name]').innerText(),'Creator channel');
+});
+test('most viewed uploads rank each video by its own exact view count, including zero',async t=>{
+  const {page,state,errors}=await setup(t);
+  state.snapshot.channel.totalViews=9999999;
+  state.snapshot.videos=[{...snapshot.videos[0],v:7},{...snapshot.videos[1],v:12567},{...snapshot.videos[0],id:'c'.repeat(11),t:'New video with no views',v:0},{...snapshot.videos[0],id:'d'.repeat(11),v:null}];
+  await open(page,'analytics');await page.waitForFunction(()=>document.querySelectorAll('#an-top [data-video-views]').length===3);
+  assert.deepEqual(await page.locator('#an-top [data-video-views]').evaluateAll(els=>els.map(e=>e.dataset.videoViews)),['12567','7','0']);
+  assert.match(await page.locator('#an-top li').first().innerText(),/Second real upload/);
+  assert.match(await page.locator('#an-top li').first().innerText(),/12,567/);
+  assert.doesNotMatch(await page.locator('#an-top').innerText(),/9999999|9,999,999/);
+  await page.screenshot({path:path.join(__dirname,'artifacts/mobile-analytics.png'),fullPage:true});
+  assert.deepEqual(errors,[]);
+});
+test('planner supports a complete brief, checklist, scheduling, filters, duplication and undo',async t=>{
+  const {page,state,errors}=await setup(t,{width:1440});await open(page,'planner');
+  const date=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+2);return dx.day(d);});
+  await page.locator('#pl-new').click();await page.locator('#post-title').fill('A useful tutorial');
+  await page.locator('#post-notes').fill('Teach one small skill, then invite a practical next step.');
+  await page.locator('#post-format').selectOption('Short');await page.locator('#post-priority').selectOption('high');
+  await page.locator('#post-task-template').click();await page.locator('#post-tasks [type=checkbox]').first().check();
+  await page.locator('#post-state').selectOption('scheduled');await page.locator('#post-form [type=submit]').click();
+  assert.match(await page.locator('#post-error').innerText(),/Choose a date/);
+  await page.locator('#post-date').fill(date);await page.locator('#post-time').fill('15:30');
+  await page.locator('#post-url').fill('https://example.test/assets');await page.locator('#post-form [type=submit]').click();
+  await page.locator('#post-editor').waitFor({state:'hidden'});
+  assert.equal(state.row.payload.items[0].tasks.filter(t=>t.done).length,1);
+  assert.equal(state.row.payload.items[0].format,'Short');assert.equal(state.row.payload.items[0].time,'15:30');
+  await page.locator('[data-pl-view=list]').click();await page.locator('#pl-search').fill('Outline the story');
+  assert.equal(await page.locator('.pl-item').count(),1);
+  await page.locator('#pl-search').fill('Not here');assert.equal(await page.locator('.pl-item').count(),0);
+  await page.locator('[data-clear]').click();await page.locator('[data-summary=week]').click();assert.equal(await page.locator('.pl-item').count(),1);
+  await page.locator('.pl-open').click();await page.locator('#post-duplicate').click();
+  await page.locator('#post-editor').waitFor({state:'hidden'});assert.equal(state.row.payload.items.length,2);
+  const copy=state.row.payload.items.find(i=>i.t.includes('(copy)'));assert.equal(copy.s,'idea');assert.equal(copy.date,'');assert.equal(copy.tasks.some(t=>t.done),false);
+  await page.locator('#pl-search').fill('(copy)');await page.locator('.pl-open').click();await page.locator('#post-delete').click();
+  await page.locator('#pl-undo-go').click();await page.waitForFunction(()=>dx.items.length===2);
+  await page.reload();await page.waitForFunction(()=>dx.items.length===2);
+  assert.equal(await page.locator('.pl-item').count(),2);
+  await page.screenshot({path:path.join(__dirname,'artifacts/desktop-planner.png'),fullPage:true});
+  await page.setViewportSize({width:390,height:844});await noOverflow(page);
+  await page.locator('[data-pl-view=list]').click();await page.screenshot({path:path.join(__dirname,'artifacts/mobile-planner.png'),fullPage:true});
+  await page.locator('.pl-open').first().click();await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/mobile-post-editor.png'),fullPage:true});
+  assert.deepEqual(errors,[]);
+});
+test('planner status controls request a date and drag moves preserve the brief',async t=>{
+  const {page,state}=await setup(t,{width:1440});await open(page,'planner');
+  await page.locator('#pl-t').fill('Move this idea');await page.locator('#pl-add [type=submit]').click();
+  await page.locator('.pl-item [data-status]').selectOption('scheduled');await page.locator('#post-editor').waitFor({state:'visible'});
+  assert.equal(await page.locator('#post-state').inputValue(),'scheduled');
+  assert.equal(state.row.payload.items[0].s,'idea');await page.locator('#post-date').fill('2027-01-04');
+  await page.locator('#post-form [type=submit]').click();await page.locator('#post-editor').waitFor({state:'hidden'});
+  await page.locator('.pl-item').dragTo(page.locator('[data-drop=draft]'));
+  await page.waitForFunction(()=>dx.items[0].s==='draft');assert.equal(state.row.payload.items[0].date,'2027-01-04');
+});
+test('Vedhem AI carries conversation context and keeps the chat safe and tab-local',async t=>{
+  const {page,state,errors}=await setup(t);await open(page,'ai');
+  await page.locator('#ai-brief').fill('Help with a launch');await page.locator('#ai-generate').click();
+  assert.equal(await page.locator('#ai-brief').inputValue(),'Help with a launch');assert.equal(state.aiCalls,0);
+  await page.locator('#ai-key').fill('fixture-key');await page.locator('#ai-settings').evaluate(el=>el.open=false);
+  await page.locator('#ai-generate').click();await page.locator('.ai-assistant').waitFor();
+  await page.locator('#ai-brief').fill('Now make it shorter');await page.locator('#ai-brief').press('Enter');
+  await page.waitForFunction(()=>document.querySelectorAll('.ai-assistant').length===2);
+  assert.deepEqual(state.aiMessages[1].map(m=>m.role),['system','user','assistant','user']);
+  assert.match(state.aiMessages[1][2].content,/useful draft/);
+  assert.equal((await page.evaluate(()=>JSON.stringify(localStorage))).includes('fixture-key'),false);
+  await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/mobile-ai-chat.png'),fullPage:true});
+  page.once('dialog',dialog=>dialog.accept());await page.locator('#ai-new').click();assert.equal(await page.locator('.ai-message').count(),0);
+  await page.screenshot({path:path.join(__dirname,'artifacts/mobile-ai-welcome.png'),fullPage:true});
+  assert.deepEqual(errors,[]);
+});
+test('AI provider errors can be retried without duplicating the user message',async t=>{
+  const {page,state}=await setup(t);state.aiError=true;await open(page,'ai');
+  await page.locator('#ai-settings').evaluate(el=>el.open=true);await page.locator('#ai-key').fill('fixture-key');
+  await page.locator('#ai-brief').fill('Try an idea');await page.locator('#ai-generate').click();await page.locator('#ai-retry').waitFor();
+  assert.match(await page.locator('#ai-status').innerText(),/quota/);state.aiError=false;await page.locator('#ai-retry').click();await page.locator('.ai-assistant').waitFor();
+  assert.equal(await page.locator('.ai-user').count(),1);assert.equal(state.aiCalls,2);
+});
+
+test('calendar creates dated posts and opens their existing checklist',async t=>{
+  const {page,state}=await setup(t);await open(page,'calendar');await page.locator('#cal-add').click();
+  assert.ok(await page.locator('#post-date').inputValue());await page.locator('#post-title').fill('Create from the calendar');
+  await page.locator('#post-task-template').click();await page.locator('#post-form [type=submit]').click();await page.locator('#post-editor').waitFor({state:'hidden'});
+  await page.locator('#cal-agenda [data-edit]').click();assert.equal(await page.locator('#post-tasks .task-row').count(),4);
+  assert.equal(state.row.payload.items[0].t,'Create from the calendar');
+});
+test('post editor protects unsaved changes and detects a newer edit',async t=>{
+  const {page}=await setup(t);await open(page,'planner');await page.locator('#pl-t').fill('Original post');await page.locator('#pl-add [type=submit]').click();
+  await page.locator('.pl-open').click();await page.locator('#post-notes').fill('My unsaved notes');
+  page.once('dialog',dialog=>dialog.dismiss());await page.locator('#editor-close').click();assert.equal(await page.locator('#post-editor').evaluate(el=>el.open),true);
+  await page.evaluate(async()=>dx.saveItem({...dx.items[0],notes:'A newer account edit'}));
+  await page.locator('#post-form [type=submit]').click();assert.match(await page.locator('#post-error').innerText(),/changed while you were editing/);
+  assert.equal(await page.evaluate(()=>dx.items[0].notes),'A newer account edit');assert.equal(await page.locator('#post-notes').inputValue(),'My unsaved notes');
+});
+test('AI reply can be stopped and retried',async t=>{
+  const {page,state,errors}=await setup(t);state.aiDelay=2000;await open(page,'ai');
+  await page.locator('#ai-settings').evaluate(el=>el.open=true);await page.locator('#ai-key').fill('fixture-key');
+  await page.locator('#ai-brief').fill('Find a good angle');await page.locator('#ai-generate').click();
+  await page.locator('#ai-stop').click();await page.locator('#ai-retry').waitFor();assert.match(await page.locator('#ai-status').innerText(),/stopped/);
+  state.aiDelay=0;await page.locator('#ai-retry').click();await page.locator('.ai-assistant').waitFor();
+  assert.equal(await page.locator('.ai-user').count(),1);assert.deepEqual(errors,[]);
+});
+test('versioned dashboard assets and account-local posts remain available offline',async t=>{
+  const {page,context,errors}=await setup(t,{serviceWorkers:'allow',cloud:false});await open(page,'planner');
+  await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  await page.locator('#pl-t').fill('An offline idea');await page.locator('#pl-add [type=submit]').click();
+  await context.setOffline(true);await page.reload();await page.locator('.pl-open').filter({hasText:'An offline idea'}).waitFor();
+  assert.equal(await page.locator('#pl-count').innerText(),'1 post in your workspace');await noOverflow(page);assert.deepEqual(errors,[]);
+});
+
+test('planner filters and full post editor fit narrow phones in dark mode',async t=>{
+  const {page,errors}=await setup(t,{width:320});await open(page,'planner');
+  await page.locator('.dx-top .theme').click();await page.locator('#pl-filters-toggle').click();await noOverflow(page);
+  await page.locator('#pl-new').click();await page.locator('#post-title').fill('A narrow phone workflow');
+  await page.locator('#post-task-template').click();await page.locator('#post-notes').fill('A full brief');await noOverflow(page);
+  assert.ok(await page.locator('#post-form [type=submit]').isEnabled());
+  const save=await page.locator('#post-form [type=submit]').boundingBox();assert.ok(save.y>=0&&save.y+save.height<=844,'Save action stays in view while editing a long post');
+  await page.screenshot({path:path.join(__dirname,'artifacts/narrow-dark-editor.png'),fullPage:true});assert.deepEqual(errors,[]);
 });

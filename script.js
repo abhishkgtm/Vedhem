@@ -2,8 +2,8 @@
 // In the page it runs the site scripts; registered as a service worker it makes the site work offline.
 if (typeof window === 'undefined') {
   /* ---------- service worker ---------- */
-  const CACHE = 'vedhem-v20'; // bump (v2, v3...) after editing any file so installed apps update
-  const SHELL = ['./', 'index.html', 'contact.html', 'about.html', 'login.html', 'signup.html', 'forgot.html', 'reset.html', 'privacy.html', 'dashboard.html', 'dashboard-app.js', 'dashboard-app.css', 'vendor/supabase-2.45.4.js', 'auth.css', 'legal.css', 'auth.js', 'session.js', 'config.js', 'onboarding.html', 'onboarding.js', 'onboarding.css', 'founder.jpg', 'style.css', 'script.js', 'favicon.png'];
+  const CACHE = 'vedhem-v21-28c8780e8df1b3608de2409d'; // bump (v2, v3...) after editing any file so installed apps update
+  const SHELL = ['./', 'index.html', 'contact.html', 'about.html', 'login.html', 'signup.html', 'forgot.html', 'reset.html', 'privacy.html', 'dashboard.html', 'dashboard-app.js?v=28c8780e8df1', 'dashboard-app.css?v=b3608de2409d', 'vendor/supabase-2.45.4.js', 'auth.css', 'legal.css', 'auth.js', 'session.js', 'config.js', 'onboarding.html', 'onboarding.js', 'onboarding.css', 'founder.jpg', 'style.css', 'script.js', 'favicon.png'];
   self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
   });
@@ -18,10 +18,9 @@ if (typeof window === 'undefined') {
         .catch(() => caches.match(req).then(r => r || caches.match('index.html'))));
       return;
     }
-    e.respondWith(caches.match(req).then(cached => { // files: cache first, refresh in background
-      const net = fetch(req).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(k => k.put(req, c)); } return res; }).catch(() => cached);
-      return cached || net;
-    }));
+    const refresh = fetch(req).then(async res => { if (res.ok) { const c = res.clone(); await caches.open(CACHE).then(k => k.put(req, c)); } return res; });
+    e.waitUntil(refresh.then(() => {}, () => {}));
+    e.respondWith(caches.match(req).then(cached => cached || refresh));
   });
 } else {
 /* ---------- page script ---------- */

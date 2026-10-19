@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Vedhem">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light";if(localStorage.getItem("vedhem-sb")==="min")document.documentElement.dataset.sb="min"}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="dashboard-app.css">
+<link rel="stylesheet" href="dashboard-app.css?v=b3608de2409d">
 </head>
 <body>
 
@@ -79,11 +79,26 @@
         <section class="db-card db-main"><div class="card-heading"><h3>Up next</h3><a href="#calendar">View calendar →</a></div><p class="db-sub">Planning reminders. Publishing is managed on your channel.</p><ul class="rows" id="up"></ul></section>
       </section>
       <section class="dx-view" id="v-planner" aria-label="Planner" hidden>
-        <p class="eyebrow">From idea to published</p><h2>Content planner</h2><p class="db-sub">Keep your ideas, notes and publishing dates in one place.</p>
-        <form class="pl-add" id="pl-add"><input id="pl-t" placeholder="What will you create next?" aria-label="New post title" maxlength="160" required><select id="pl-c" aria-label="Platform"><option>YouTube</option><option>Instagram</option><option>LinkedIn</option><option>X</option><option>Other</option></select><button class="btn sm" type="submit">Add idea</button></form>
-        <div class="planner-toolbar"><input type="search" id="pl-search" placeholder="Find a post…" aria-label="Find a planned post"><select id="pl-filter" aria-label="Filter platform"><option value="">All platforms</option><option>YouTube</option><option>Instagram</option><option>LinkedIn</option><option>X</option><option>Other</option></select></div>
-        <div class="pl" id="pl"></div>
-        <p class="db-note">Dates are planning reminders, not automatic publishing. Open a card to edit its notes, date or status.</p>
+        <div class="section-heading planner-heading"><div><p class="eyebrow">A little structure. More room to create.</p><h2>Content planner</h2><p class="db-sub">Capture the idea. Shape the story. Make it happen.</p></div><button class="btn sm" id="pl-new" type="button">＋ New post</button></div>
+        <div class="planner-summary" id="pl-summary" aria-label="Your planning overview"></div>
+        <form class="pl-add" id="pl-add"><label class="sr-only" for="pl-t">New post title</label><span class="capture-icon" aria-hidden="true">＋</span><input id="pl-t" placeholder="Catch an idea before it gets away…" maxlength="160" required><select id="pl-c" aria-label="Platform"><option>YouTube</option><option>Instagram</option><option>LinkedIn</option><option>X</option><option>Other</option></select><button class="btn sm" type="submit">Add idea</button></form>
+        <div class="planner-toolbar">
+          <input type="search" id="pl-search" placeholder="Search titles, notes, tasks…" aria-label="Find a planned post">
+          <div class="planner-views" role="group" aria-label="Planner view"><button type="button" data-pl-view="board" aria-pressed="true">Board</button><button type="button" data-pl-view="list" aria-pressed="false">List</button></div>
+          <button class="btn line sm" type="button" id="pl-filters-toggle" aria-expanded="false" aria-controls="pl-filters">Filters</button>
+          <select id="pl-sort" aria-label="Sort posts"><option value="date">Date: soonest first</option><option value="updated">Recently edited</option><option value="priority">Priority first</option><option value="title">Title: A–Z</option></select>
+        </div>
+        <div class="planner-filters" id="pl-filters" hidden>
+          <label>Platform<select id="pl-filter"><option value="">All platforms</option><option>YouTube</option><option>Instagram</option><option>LinkedIn</option><option>X</option><option>Other</option></select></label>
+          <label>Status<select id="pl-status"><option value="">All statuses</option><option value="idea">Ideas</option><option value="draft">In progress</option><option value="scheduled">Scheduled</option><option value="published">Published</option></select></label>
+          <label>When<select id="pl-when"><option value="">Any date</option><option value="week">Next 7 days</option><option value="overdue">Overdue</option><option value="undated">No date yet</option></select></label>
+          <label>Priority<select id="pl-priority"><option value="">Any priority</option><option value="high">High priority</option></select></label>
+          <button class="btn line sm" type="button" id="pl-reset">Clear filters</button>
+        </div>
+        <div class="planner-results"><p id="pl-count" role="status"></p><a href="#calendar">View calendar →</a></div>
+        <div class="planner-undo" id="pl-undo" role="status" hidden><span id="pl-undo-text"></span><button class="btn line sm" id="pl-undo-go" type="button">Undo delete</button></div>
+        <div class="pl" id="pl" data-view="board"></div>
+        <p class="db-note planner-footnote">Your creative plan, at your pace. Dates are reminders; publishing happens on your platform.</p>
       </section>
       <section class="dx-view" id="v-map" aria-label="Content map" hidden>
         <p class="eyebrow">Your content library</p><h2>Content map</h2><p class="db-sub">Recent public YouTube uploads alongside the posts you mark published.</p>
@@ -91,25 +106,25 @@
         <ol class="tl" id="tl"></ol>
       </section>
       <section class="dx-view" id="v-ai" aria-label="Vedhem AI" hidden>
-        <p class="eyebrow">Make space for ideas</p><h2>Vedhem AI</h2><p class="db-sub">Turn a brief into hooks, captions or a script. Review the result, then save it to your planner.</p>
-        <form class="db-card studio-form" id="ai-form">
-          <div class="form-grid"><label>Provider<select id="ai-provider"><option value="openai">OpenAI</option><option value="xai">Grok</option></select></label><label>API key<input type="password" id="ai-key" autocomplete="off" placeholder="Your provider API key" required></label></div>
-          <p class="db-note">Your key stays in this tab’s memory and is sent directly to your chosen provider. It is never saved in your account. Provider usage charges apply.</p>
-          <div class="form-grid"><label>Format<select id="ai-format"><option>Video hooks</option><option>Social caption</option><option>YouTube script outline</option><option>Content ideas</option></select></label><label>Tone<select id="ai-tone"><option>Clear and conversational</option><option>Practical and educational</option><option>Warm and personal</option></select></label></div>
-          <label>Your brief<textarea id="ai-brief" rows="4" maxlength="3000" placeholder="Audience, topic, what you want to say…" required></textarea></label>
-          <button class="btn sm" id="ai-generate" type="submit">Generate draft</button><p id="ai-status" role="status"></p>
-        </form>
-        <section class="db-card db-main" id="ai-result" hidden><h3>Your draft</h3><label class="sr-only" for="ai-output">Generated draft</label><textarea id="ai-output" rows="12"></textarea><div class="studio-actions"><button class="btn sm" id="ai-save" type="button">Save to planner</button><button class="btn line sm" id="ai-copy" type="button">Copy text</button></div></section>
+        <div class="ai-heading"><div><p class="eyebrow">Your creative thinking partner</p><h2>Vedhem AI</h2></div><button class="btn line sm" id="ai-new" type="button">New chat</button></div>
+        <details class="ai-settings" id="ai-settings"><summary>AI connection <span id="ai-connection-state">Connect your provider</span></summary><div class="ai-settings-body"><div class="form-grid"><label>Provider<select id="ai-provider"><option value="openai">OpenAI</option><option value="xai">Grok</option></select></label><label>API key<input type="password" id="ai-key" autocomplete="off" placeholder="Your provider API key"></label></div><p class="db-note">Your key and conversation stay in this tab. Messages go directly to your provider. Provider charges apply.</p></div></details>
+        <div class="ai-chat">
+          <div class="ai-welcome" id="ai-welcome"><span class="ai-mark" aria-hidden="true"><svg class="i"><use href="#i-ai"/></svg></span><h3>What are we creating today?</h3><p>A fresh angle, a stronger hook, or a plan for what’s next.</p><div class="ai-prompts"><button type="button" data-prompt="Help me brainstorm five original video ideas for my audience. Ask about my niche first.">Find my next idea →</button><button type="button" data-prompt="Help me write a stronger opening hook for a video. Ask me what the video is about.">Make the first line count →</button><button type="button" data-prompt="Help me plan a realistic week of content. Ask about my goals and available time.">Plan a creative week →</button></div></div>
+          <div class="ai-messages" id="ai-messages" role="log" aria-label="Conversation with Vedhem AI" aria-live="polite"></div>
+          <form id="ai-form" class="ai-composer"><label class="sr-only" for="ai-brief">Message Vedhem AI</label><textarea id="ai-brief" rows="2" maxlength="3000" placeholder="Ask Vedhem AI anything about your content…" required></textarea><div class="ai-composer-actions"><span>Enter to send · Shift + Enter for a new line</span><button class="btn line sm" id="ai-stop" type="button" hidden>Stop</button><button class="btn sm" id="ai-generate" type="submit" aria-label="Send message">Send ↑</button></div></form>
+          <div class="ai-feedback"><p id="ai-status" role="status"></p><button class="btn line sm" id="ai-retry" type="button" hidden>Retry reply</button></div>
+          <p class="db-note ai-note">A thinking partner, with you in control. Review AI responses before publishing.</p>
+        </div>
       </section>
       <section class="dx-view" id="v-calendar" aria-label="Calendar" hidden>
         <p class="eyebrow">A little room to create</p><div class="section-heading"><h2 id="cal-h">Calendar</h2><div class="calendar-controls"><button class="btn line sm" id="cal-prev" type="button" aria-label="Previous month">←</button><button class="btn line sm" id="cal-today" type="button">Today</button><button class="btn line sm" id="cal-next" type="button" aria-label="Next month">→</button></div></div>
         <p class="db-sub" id="cal-sum"></p><div class="cal" id="cal"></div>
-        <section class="db-card db-main"><div class="card-heading"><h3 id="agenda-title">Selected day</h3><a href="#planner">Add a post →</a></div><ul class="rows" id="cal-agenda"></ul></section>
+        <section class="db-card db-main"><div class="card-heading"><h3 id="agenda-title">Selected day</h3><button class="btn line sm" type="button" id="cal-add">Add a post →</button></div><ul class="rows" id="cal-agenda"></ul></section>
       </section>
       <section class="dx-view" id="v-analytics" aria-label="Analytics" hidden>
         <p class="eyebrow">Learn from what you publish</p><h2>Channel analytics</h2><p class="db-sub">Current public statistics for your recent YouTube uploads. Refreshes every minute while this tab is active.</p>
         <div id="analytics-notice"></div><div class="db-grid db-stats" data-stats="an"></div>
-        <div class="db-grid db-main"><section class="db-card"><h3>Recent upload performance</h3><p class="db-sub">Cumulative views, not daily views.</p><div id="an-ch" class="dx-meter"></div></section><section class="db-card"><h3>Most viewed uploads</h3><p class="db-sub">Among the latest 25 public uploads.</p><ul class="rows" id="an-top"></ul></section></div>
+        <div class="db-grid db-main"><section class="db-card"><h3>Recent upload performance</h3><p class="db-sub">Cumulative views, not daily views.</p><div id="an-ch" class="dx-meter"></div></section><section class="db-card"><h3>Most viewed uploads</h3><p class="db-sub">Ranked by each video’s own views, highest first. Latest 25 public uploads.</p><ol class="upload-ranking" id="an-top"></ol></section></div>
         <section class="db-card db-main"><h3>What the data tells you</h3><ul class="sg" id="an-sg"></ul><p class="db-note">Watch time, impressions, revenue and historical daily growth require a YouTube Analytics OAuth connection and are not shown here.</p></section>
       </section>
       <section class="dx-view" id="v-settings" aria-label="Settings" hidden>
@@ -128,11 +143,16 @@
 </div>
 
 <dialog id="post-editor" aria-labelledby="editor-title">
-  <form id="post-form" class="studio-form"><div class="card-heading"><h3 id="editor-title">Edit post</h3><button class="btn line sm" type="button" id="editor-close">Close</button></div>
-    <input type="hidden" id="post-id"><label>Title<input id="post-title" maxlength="160" required></label>
-    <div class="form-grid"><label>Platform<select id="post-channel"><option>YouTube</option><option>Instagram</option><option>LinkedIn</option><option>X</option><option>Other</option></select></label><label>Status<select id="post-state"><option value="idea">Idea</option><option value="draft">In progress</option><option value="scheduled">Scheduled</option><option value="published">Published</option></select></label></div>
-    <label>Planned / published date<input type="date" id="post-date"></label><label>Notes<textarea id="post-notes" rows="5" maxlength="2000"></textarea></label>
-    <p id="post-error" role="alert"></p><div class="studio-actions"><button class="btn sm" type="submit">Save changes</button><button class="btn line sm" type="button" id="post-delete">Delete post</button></div>
+  <form id="post-form" class="post-form"><div class="card-heading"><div><p class="eyebrow">Make room for your next post</p><h3 id="editor-title">Edit post</h3></div><button class="dx-ico" type="button" id="editor-close" aria-label="Close post editor">×</button></div>
+    <input type="hidden" id="post-id"><label class="post-title-label">Post title<input id="post-title" maxlength="160" placeholder="Give your idea a working title" required></label>
+    <div class="form-grid"><label>Platform<select id="post-channel"><option>YouTube</option><option>Instagram</option><option>LinkedIn</option><option>X</option><option>Other</option></select></label><label>Format<select id="post-format"><option>Video</option><option>Short</option><option>Carousel</option><option>Image</option><option>Text</option><option>Other</option></select></label></div>
+    <div class="form-grid"><label>Status<select id="post-state"><option value="idea">Idea</option><option value="draft">In progress</option><option value="scheduled">Scheduled</option><option value="published">Published</option></select></label><label>Priority<select id="post-priority"><option value="normal">Normal</option><option value="high">High priority</option></select></label></div>
+    <div class="form-grid"><label>Planned / published date<input type="date" id="post-date"></label><label>Time <span class="field-optional">optional · your local time</span><input type="time" id="post-time"></label></div>
+    <p class="editor-date-hint" id="post-date-hint">A date is required for scheduled posts. Dates are planning reminders.</p>
+    <label>Brief & notes<textarea id="post-notes" rows="5" maxlength="8000" placeholder="The angle, opening hook, key points, call to action…"></textarea></label>
+    <fieldset class="post-checklist"><legend>Production checklist <span id="post-task-count"></span></legend><div id="post-tasks"></div><button class="btn line sm" type="button" id="post-task-add">＋ Add a task</button><button class="btn line sm" type="button" id="post-task-template">Use starter checklist</button></fieldset>
+    <label>Content or asset link <span class="field-optional">optional</span><input id="post-url" type="url" maxlength="1000" placeholder="https://…"></label>
+    <p id="post-error" role="alert"></p><div class="post-footer"><button class="btn sm" type="submit">Save post</button><button class="btn line sm" type="button" id="post-duplicate">Duplicate</button><button class="post-delete" type="button" id="post-delete">Delete post</button></div>
   </form>
 </dialog>
 
@@ -145,6 +165,6 @@
 </dialog>
 
 <script src="vendor/supabase-2.45.4.js" defer></script>
-<script src="dashboard-app.js" defer></script>
+<script src="dashboard-app.js?v=28c8780e8df1" defer></script>
 </body>
 </html>

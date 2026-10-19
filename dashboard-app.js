@@ -70,6 +70,11 @@ window.dx = (() => {
   let workspace = { items: [] }, key, revision = 0, cloud = false, dirty = false, queue = Promise.resolve(), syncing = false, fetching = false, refreshToken = 0, pendingWrites = 0;
   const api = {
     $, $$, esc, k, date, day, empty, views: {}, connections: {}, live: null, liveError: '', user: null,
+    normalizeConnections(connections = {}) {
+      const link = connections.youtube;
+      if (!link || typeof link !== 'object') return connections;
+      return { ...connections, youtube: { ...link, channelId: link.channelId || link.id || '', name: link.name || link.title || '', avatar: link.avatar || link.avatar_url || '' } };
+    },
     get items() { return workspace.items; },
     get posts() { return api.live?.videos || []; },
     stats(el, rows) { el.innerHTML = rows.map(([l,v,n]) => `<div class="db-card db-stat"><small>${esc(l)}</small><b>${esc(v)}</b><em>${esc(n)}</em></div>`).join(''); },
@@ -108,7 +113,7 @@ window.dx = (() => {
           const changed = JSON.stringify(next) !== JSON.stringify(workspace);
           workspace = next; revision = data.revision; if (changed) api.changed();
         }
-        cloud = true; api.cache(); api.storageStatus('Synced to your account');
+        cloud = true; api.cache(); api.storageStatus(dirty ? 'Syncing device changes…' : 'Synced to your account');
       } catch { cloud = false; api.storageStatus('Device only · account sync unavailable'); }
       finally { syncing = false; }
       if (cloud && dirty) await api.persist();
@@ -126,24 +131,34 @@ window.dx = (() => {
       dirty = true; const cached = api.cache(); api.changed();
       if (!cloud) {
         if (!cached) { api.storageStatus('Not saved · device storage unavailable'); return Promise.reject(Error('Changes are only in this tab. Export your planner before closing it.')); }
-        api.notice('Saved on this device. Account sync is unavailable.'); return Promise.resolve();
+        api.notice(syncing ? 'Saved on this device. Syncing in the background…' : 'Saved on this device. Account sync is unavailable.'); return Promise.resolve();
       }
       pendingWrites++;
+      api.storageStatus('Saving changes…');
       queue = queue.then(async () => {
         if (!cloud) return;
         const payload = JSON.parse(JSON.stringify(workspace));
         const { data, error } = await window.vedhemSb.from('creator_workspaces').update({ payload, revision: revision + 1 }).eq('user_id', api.user.id).eq('revision', revision).select('revision').abortSignal(AbortSignal.timeout(8000)).maybeSingle();
         if (error || !data || !Number.isSafeInteger(data.revision)) { cloud = false; api.storageStatus('Device only · sync needs attention'); api.notice('Saved on this device. Account sync failed; your changes are kept here.', true); return; }
-        revision = data.revision; dirty = JSON.stringify(payload) !== JSON.stringify(workspace); api.cache(); api.storageStatus('Synced to your account'); api.notice('Changes saved.');
+        revision = data.revision; dirty = JSON.stringify(payload) !== JSON.stringify(workspace); api.cache(); api.storageStatus(dirty || pendingWrites > 1 ? 'Saving changes…' : 'Synced to your account'); api.notice('Changes saved.');
       }).catch(() => { cloud = false; api.storageStatus('Device only · sync unavailable'); api.notice('Account sync is unavailable. Your device copy is kept.', true); }).finally(() => { pendingWrites--; });
       return queue;
     },
     async saveItem(item) {
-      if (!item.t.trim()) throw Error('Give your post a title.');
+      if (typeof item.t !== 'string' || !item.t.trim()) throw Error('Give your post a title.');
       const at = workspace.items.findIndex(i => i.id === item.id);
+      const previous = at < 0 ? {} : workspace.items[at], input = { ...previous, ...item };
       if (at < 0 && workspace.items.length >= 100) throw Error('Your planner holds 100 posts. Export and remove finished posts to make room.');
-      if (item.s === 'scheduled' && !item.date) throw Error('Choose a date before scheduling.');
-      const next = { id: item.id || crypto.randomUUID(), t: item.t.trim().slice(0,160), ch: item.ch, s: item.s, date: item.date || '', notes: (item.notes || '').slice(0,2000), updatedAt: new Date().toISOString() };
+      if (!['idea','draft','scheduled','published'].includes(input.s)) throw Error('Choose a valid status.');
+      if (input.s === 'scheduled' && !input.date) throw Error('Choose a date before scheduling.');
+      if (input.date && (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || Number.isNaN(Date.parse(input.date)) || new Date(input.date).toISOString().slice(0,10) !== input.date)) throw Error('Choose a valid date.');
+      if (input.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) throw Error('Choose a valid time.');
+      const url = (input.url || '').trim();
+      if (url) { try { const parsed = new URL(url); if (parsed.protocol !== 'https:') throw Error(); } catch { throw Error('Use a full https:// link for your content or assets.'); } }
+      const next = { id: item.id || crypto.randomUUID(), t: item.t.trim().slice(0,160), ch: ['YouTube','Instagram','LinkedIn','X','Other'].includes(input.ch) ? input.ch : 'YouTube', s: input.s, date: input.date || '', notes: (input.notes || '').slice(0,8000),
+        format: ['Video','Short','Carousel','Image','Text','Other'].includes(input.format) ? input.format : 'Video', priority: ['normal','high'].includes(input.priority) ? input.priority : 'normal', time: input.time || '', url: url.slice(0,1000),
+        tasks: (Array.isArray(input.tasks) ? input.tasks : []).slice(0,8).map(t => ({ text: String(t.text || '').trim().slice(0,120), done: !!t.done })).filter(t => t.text),
+        createdAt: previous.createdAt || input.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() };
       const candidate = workspace.items.map(i => i.id === next.id ? next : i);
       if (at < 0) candidate.push(next);
       if (new TextEncoder().encode(JSON.stringify({ items: candidate })).length > 240000) throw Error('Your workspace is full. Export and remove older posts to make room.');
@@ -196,37 +211,110 @@ window.dx = (() => {
 })();
 
 ;
+// The same workspace drives board, list, calendar and overview. Old posts need no migration.
 (() => {
-  const {$,esc,date}=dx, states=[['idea','Ideas'],['draft','In progress'],['scheduled','Scheduled'],['published','Published']];
-  dx.editPost=id=>{
-    const item=dx.items.find(i=>i.id===id);if(!item)return;
-    $('#post-id').value=item.id;$('#post-title').value=item.t;$('#post-channel').value=item.ch;$('#post-state').value=item.s;$('#post-date').value=item.date;$('#post-notes').value=item.notes;
-    $('#post-error').textContent='';$('#post-editor').showModal();$('#post-title').focus();
+  const {$,esc,date,day}=dx;
+  const states=[['idea','Ideas'],['draft','In progress'],['scheduled','Scheduled'],['published','Published']];
+  let view=matchMedia('(max-width:640px)').matches?'list':'board', tasks=[], baseline='', original='', deleted=null, dragging='';
+  const endOfWeek=()=>{const d=new Date();d.setDate(d.getDate()+6);return day(d);};
+  const overdue=i=>i.s!=='published'&&i.date&&i.date<day();
+  const thisWeek=i=>i.s!=='published'&&i.date>=day()&&i.date<=endOfWeek();
+  const readTasks=()=>[...$('#post-tasks').children].map(row=>({text:row.querySelector('[data-task-text]').value,done:row.querySelector('[type=checkbox]').checked}));
+  const values=()=>({id:$('#post-id').value,t:$('#post-title').value,ch:$('#post-channel').value,s:$('#post-state').value,date:$('#post-date').value,time:$('#post-time').value,format:$('#post-format').value,priority:$('#post-priority').value,notes:$('#post-notes').value,url:$('#post-url').value,tasks:readTasks()});
+  const dirty=()=>JSON.stringify(values())!==baseline;
+  const drawTasks=()=>{
+    $('#post-tasks').innerHTML=tasks.map((task,n)=>`<div class="task-row"><input type="checkbox" aria-label="Complete task ${n+1}" ${task.done?'checked':''}><input data-task-text aria-label="Task ${n+1}" maxlength="120" placeholder="What needs to happen?" value="${esc(task.text)}"><button type="button" data-task-remove="${n}" aria-label="Remove task ${n+1}">×</button></div>`).join('');
+    $('#post-task-add').disabled=tasks.length>=8;$('#post-task-template').disabled=tasks.length>=8;
+    $('#post-task-count').textContent=tasks.length?tasks.filter(t=>t.done).length+'/'+tasks.length:'';
+  };
+  const dateHint=()=>{
+    const stamp=$('#post-date').value,status=$('#post-state').value;
+    $('#post-date-hint').textContent=stamp&&stamp<day()&&status!=='published'?'This date has passed. Choose a new date or mark the post as published.':status==='published'?'Marked published by you. This does not publish to your platform.':'A date is required for scheduled posts. Dates are planning reminders.';
+  };
+  const openEditor=(item={},overrides={})=>{
+    if($('#post-editor').open)return;
+    const next={...item,...overrides};original=item.id?JSON.stringify(item):'';
+    $('#post-id').value=next.id||'';$('#post-title').value=next.t||'';$('#post-channel').value=next.ch||$('#pl-c').value;
+    $('#post-state').value=next.s||'idea';$('#post-date').value=next.date||'';$('#post-notes').value=next.notes||'';
+    $('#post-time').value=next.time||'';$('#post-format').value=next.format||'Video';$('#post-priority').value=next.priority||'normal';$('#post-url').value=next.url||'';
+    tasks=structuredClone(next.tasks||[]);drawTasks();dateHint();$('#post-error').textContent='';
+    $('#editor-title').textContent=item.id?'Shape your post':'Create a post';$('#post-delete').hidden=!item.id;$('#post-duplicate').hidden=!item.id;
+    baseline=JSON.stringify(values());$('#post-editor').showModal();$('#post-title').focus();
+  };
+  dx.editPost=id=>{const item=dx.items.find(i=>i.id===id);if(item)openEditor(item);};
+  dx.newPost=options=>openEditor({},options);
+  const close=()=>{if(!dirty()||confirm('Discard unsaved changes to this post?'))$('#post-editor').close();};
+  const filtered=()=>{
+    const q=$('#pl-search').value.trim().toLowerCase(),ch=$('#pl-filter').value,status=$('#pl-status').value,when=$('#pl-when').value,priority=$('#pl-priority').value;
+    const items=dx.items.filter(i=>(!ch||ch===i.ch)&&(!status||i.s===status)&&(!priority||i.priority===priority)&&(!when||(when==='week'?thisWeek(i):when==='overdue'?overdue(i):!i.date))&&(!q||[i.t,i.notes,...(i.tasks||[]).map(t=>t.text)].join(' ').toLowerCase().includes(q)));
+    const sort=$('#pl-sort').value;
+    return items.sort((a,b)=>sort==='title'?a.t.localeCompare(b.t):sort==='updated'?(b.updatedAt||'').localeCompare(a.updatedAt||''):sort==='priority'?(Number(b.priority==='high')-Number(a.priority==='high')||(a.date||'9999').localeCompare(b.date||'9999')):(a.date||'9999').localeCompare(b.date||'9999')||(b.updatedAt||'').localeCompare(a.updatedAt||''));
+  };
+  const card=i=>{
+    const checklist=i.tasks||[],done=checklist.filter(t=>t.done).length;
+    return `<article class="pl-item" data-id="${esc(i.id)}" draggable="${view==='board'}"><button class="pl-open" type="button" data-edit="${esc(i.id)}"><span class="pl-card-meta"><span>${esc(i.ch)} <span aria-hidden="true">·</span> ${esc(i.format||'Video')}</span>${i.priority==='high'?'<span class="priority-tag">High priority</span>':''}</span><b>${esc(i.t)}</b>${i.notes?`<p>${esc(i.notes.slice(0,110))}</p>`:''}<span class="pl-card-details"><time class="${overdue(i)?'is-overdue':''}" ${i.date?`datetime="${esc(i.date)}"`:''}>${overdue(i)?'Overdue · ':''}${i.date?date(i.date):'No date yet'}${i.time?' · '+esc(i.time):''}</time>${checklist.length?`<span class="task-progress" aria-label="${done} of ${checklist.length} tasks completed">✓ ${done}/${checklist.length}</span>`:''}</span></button><div class="pl-card-actions"><label class="sr-only" for="status-${esc(i.id)}">Status for ${esc(i.t)}</label><select id="status-${esc(i.id)}" data-status="${esc(i.id)}">${states.map(([s,l])=>`<option value="${s}" ${i.s===s?'selected':''}>${l}</option>`).join('')}</select><button class="pl-edit" type="button" data-edit="${esc(i.id)}" aria-label="Edit details for ${esc(i.t)}">→</button></div></article>`;
   };
   const draw=()=>{
-    const q=$('#pl-search').value.toLowerCase(),ch=$('#pl-filter').value;
-    const filtered=dx.items.filter(i=>(!ch||ch===i.ch)&&(i.t+' '+i.notes).toLowerCase().includes(q));
-    $('#pl').innerHTML=states.map(([s,label])=>{
-      const items=filtered.filter(i=>i.s===s);
-      return `<section class="db-card pl-col"><h3>${label}<small>${items.length}</small></h3>${items.length?items.map(i=>`<button class="pl-item" data-edit="${esc(i.id)}" type="button"><b>${esc(i.t)}</b><em>${esc(i.ch)} · ${date(i.date)}</em>${i.notes?`<p>${esc(i.notes.slice(0,100))}</p>`:''}<span>Edit post →</span></button>`).join(''):'<p class="column-empty">No posts here yet.</p>'}</section>`;
+    const active=document.activeElement?.id,items=filtered(),status=$('#pl-status').value;
+    $('#pl-summary').innerHTML=[['','All posts',dx.items.length],['draft','In progress',dx.items.filter(i=>i.s==='draft').length],['week','Next 7 days',dx.items.filter(thisWeek).length],['overdue','Need a new date',dx.items.filter(overdue).length]].map(([filter,label,count])=>`<button type="button" data-summary="${filter}" aria-pressed="${filter==='draft'?status==='draft':filter?$('#pl-when').value===filter:!status&&!$('#pl-when').value}"><span>${label}</span><b>${count}</b></button>`).join('');
+    document.querySelectorAll('[data-pl-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.plView===view));$('#pl').dataset.view=view;
+    const filters=['pl-search','pl-filter','pl-status','pl-when','pl-priority'].some(id=>$('#'+id).value);
+    $('#pl-count').textContent=items.length+' '+(items.length===1?'post':'posts')+(filters?' matching your filters':' in your workspace');
+    $('#pl-filters-toggle').textContent=filters?'Filters · active':'Filters';
+    if(!items.length){$('#pl').innerHTML=`<div class="planner-empty"><span aria-hidden="true">✳</span><h3>${filters?'A little too quiet here':'Big things start with a small idea'}</h3><p>${filters?'Try a different search or clear your filters.':'Capture a thought above, or create a post with a brief, checklist and date.'}</p><button class="btn sm" type="button" ${filters?'data-clear':'data-add="idea"'}>${filters?'Clear filters':'Create your first post'}</button></div>`;return;}
+    $('#pl').innerHTML=view==='list'?`<div class="pl-list">${items.map(card).join('')}</div>`:states.filter(([s])=>!status||s===status).map(([s,label])=>{
+      const group=items.filter(i=>i.s===s);
+      return `<section class="pl-col" data-drop="${s}" aria-label="${label}"><div class="pl-col-heading"><h3><i data-state="${s}"></i>${label}<span>${group.length}</span></h3><button type="button" data-add="${s}" aria-label="Add post to ${label}">＋</button></div><div class="pl-column-posts">${group.map(card).join('')||'<p class="column-empty">A little space for what’s next.</p>'}</div><button class="pl-add-column" type="button" data-add="${s}">＋ Add post</button></section>`;
     }).join('');
+    if(active?.startsWith('status-'))document.getElementById(active)?.focus({preventScroll:true});
   };
-  $('#pl').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)dx.editPost(b.dataset.edit);});
-  $('#pl-search').addEventListener('input',draw);$('#pl-filter').addEventListener('change',draw);
+  const reset=()=>{['pl-search','pl-filter','pl-status','pl-when','pl-priority'].forEach(id=>$('#'+id).value='');draw();};
+  const move=async(id,status)=>{
+    const item=dx.items.find(i=>i.id===id);if(!item||item.s===status)return;
+    if(status==='scheduled'&&!item.date){openEditor(item,{s:status});$('#post-date').focus();draw();return;}
+    try{await dx.saveItem({...item,s:status});}catch(e){dx.notice(e.message,true);draw();}
+  };
+  $('#pl').addEventListener('click',e=>{const edit=e.target.closest('[data-edit]'),add=e.target.closest('[data-add]');if(edit)dx.editPost(edit.dataset.edit);else if(add)openEditor({},{s:add.dataset.add});else if(e.target.closest('[data-clear]'))reset();});
+  $('#pl').addEventListener('change',e=>{if(e.target.matches('[data-status]'))move(e.target.dataset.status,e.target.value);});
+  $('#pl').addEventListener('dragstart',e=>{const card=e.target.closest('[data-id]');if(!card||e.target.closest('select')){e.preventDefault();return;}dragging=card.dataset.id;e.dataTransfer.setData('text/plain',dragging);e.dataTransfer.effectAllowed='move';card.classList.add('is-dragging');});
+  $('#pl').addEventListener('dragover',e=>{const col=e.target.closest('[data-drop]');if(dragging&&col){e.preventDefault();e.dataTransfer.dropEffect='move';document.querySelectorAll('.is-drop-target').forEach(c=>c.classList.remove('is-drop-target'));col.classList.add('is-drop-target');}});
+  const clearDrag=()=>{dragging='';document.querySelectorAll('.is-dragging,.is-drop-target').forEach(c=>c.classList.remove('is-dragging','is-drop-target'));};
+  $('#pl').addEventListener('drop',e=>{const col=e.target.closest('[data-drop]');if(dragging&&col){e.preventDefault();move(dragging,col.dataset.drop);}clearDrag();});$('#pl').addEventListener('dragend',clearDrag);
+  $('#pl-search').addEventListener('input',draw);['pl-filter','pl-status','pl-when','pl-priority','pl-sort'].forEach(id=>$('#'+id).addEventListener('change',draw));
+  document.querySelectorAll('[data-pl-view]').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.plView;draw();}));
+  $('#pl-filters-toggle').addEventListener('click',e=>{const open=$('#pl-filters').hidden;$('#pl-filters').hidden=!open;e.currentTarget.setAttribute('aria-expanded',open);});$('#pl-reset').addEventListener('click',reset);
+  $('#pl-summary').addEventListener('click',e=>{const b=e.target.closest('[data-summary]');if(!b)return;reset();if(b.dataset.summary==='draft')$('#pl-status').value='draft';else $('#pl-when').value=b.dataset.summary;draw();});
+  $('#pl-new').addEventListener('click',()=>openEditor());
   $('#pl-add').addEventListener('submit',async e=>{
     e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
-    try{await dx.saveItem({t:$('#pl-t').value,ch:$('#pl-c').value,s:'idea',date:'',notes:''});e.target.reset();$('#pl-t').focus();}
+    try{await dx.saveItem({t:$('#pl-t').value,ch:$('#pl-c').value,s:'idea',date:'',notes:''});$('#pl-t').value='';$('#pl-t').focus();if(['pl-search','pl-filter','pl-status','pl-when','pl-priority'].some(id=>$('#'+id).value))reset();}
     catch(err){dx.notice(err.message,true);}finally{b.disabled=false;}
   });
-  $('#editor-close').addEventListener('click',()=>$('#post-editor').close());
+  $('#editor-close').addEventListener('click',close);$('#post-editor').addEventListener('cancel',e=>{e.preventDefault();close();});
+  addEventListener('beforeunload',e=>{if($('#post-editor').open&&dirty()){e.preventDefault();e.returnValue='';}});
+  $('#post-state').addEventListener('change',dateHint);$('#post-date').addEventListener('change',dateHint);
+  $('#post-task-add').addEventListener('click',()=>{tasks=readTasks();if(tasks.length>=8)return;tasks.push({text:'',done:false});drawTasks();$('#post-tasks').lastElementChild.querySelector('[data-task-text]').focus();});
+  $('#post-task-template').addEventListener('click',()=>{tasks=readTasks();for(const text of ['Outline the story','Create the content','Review & polish','Prepare to publish']){if(tasks.length<8&&!tasks.some(t=>t.text===text))tasks.push({text,done:false});}drawTasks();});
+  $('#post-tasks').addEventListener('click',e=>{const b=e.target.closest('[data-task-remove]');if(!b)return;tasks=readTasks();tasks.splice(Number(b.dataset.taskRemove),1);drawTasks();$('#post-task-add').focus();});
+  $('#post-tasks').addEventListener('change',()=>{tasks=readTasks();$('#post-task-count').textContent=tasks.length?tasks.filter(t=>t.done).length+'/'+tasks.length:'';});
   $('#post-form').addEventListener('submit',async e=>{
     e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
-    try{await dx.saveItem({id:$('#post-id').value,t:$('#post-title').value,ch:$('#post-channel').value,s:$('#post-state').value,date:$('#post-date').value,notes:$('#post-notes').value});$('#post-editor').close();}
+    try{const input=values();if(input.id&&JSON.stringify(dx.items.find(i=>i.id===input.id))!==original)throw Error('This post changed while you were editing. Copy your notes, then close and reopen it to see the latest version.');await dx.saveItem(input);$('#post-editor').close();}
     catch(err){$('#post-error').textContent=err.message;}finally{b.disabled=false;}
   });
+  $('#post-duplicate').addEventListener('click',async()=>{
+    const b=$('#post-duplicate');b.disabled=true;
+    try{const input=values();await dx.saveItem({...input,id:undefined,t:(input.t+' (copy)').slice(0,160),s:'idea',date:'',time:'',url:'',tasks:input.tasks.map(t=>({...t,done:false}))});$('#post-editor').close();reset();dx.notice('Copy added to Ideas.');}
+    catch(e){$('#post-error').textContent=e.message;}finally{b.disabled=false;}
+  });
   $('#post-delete').addEventListener('click',async()=>{
-    if(!confirm('Delete this planned post?'))return;
-    await dx.removeItem($('#post-id').value);$('#post-editor').close();
+    const item=dx.items.find(i=>i.id===$('#post-id').value);if(!item)return;
+    try{deleted=structuredClone(item);await dx.removeItem(item.id);$('#post-editor').close();$('#pl-undo-text').textContent='Deleted “'+item.t+'”.';$('#pl-undo').hidden=false;}
+    catch(e){$('#post-error').textContent=e.message;}
+  });
+  $('#pl-undo-go').addEventListener('click',async e=>{
+    if(!deleted)return;e.target.disabled=true;
+    try{if(!dx.items.some(i=>i.id===deleted.id))await dx.saveItem(deleted);deleted=null;$('#pl-undo').hidden=true;reset();dx.notice('Post restored.');}catch(err){dx.notice(err.message,true);}finally{e.target.disabled=false;}
   });
   dx.views.planner={draw};
 })();
@@ -245,11 +333,11 @@ window.dx = (() => {
 ;
 (() => {
   const {$,esc,day,date}=dx;let month=new Date(new Date().getFullYear(),new Date().getMonth(),1),selected=day();
-  const events=()=>[...dx.items.filter(i=>i.date).map(i=>({title:i.t,date:i.date,kind:i.s==='published'?'Marked published':i.s==='scheduled'?'Scheduled':i.s==='draft'?'Draft':'Idea'})),...dx.posts.map(p=>({title:p.t,date:day(new Date(p.date)),kind:'YouTube upload'}))];
+  const events=()=>[...dx.items.filter(i=>i.date).map(i=>({id:i.id,title:i.t,date:i.date,time:i.time,kind:i.s==='published'?'Marked published':i.s==='scheduled'?'Scheduled':i.s==='draft'?'Draft':'Idea'})),...dx.posts.map(p=>({title:p.t,date:day(new Date(p.date)),kind:'YouTube upload'}))];
   const agenda=()=>{
     $('#agenda-title').textContent=date(selected);
     const list=events().filter(i=>i.date===selected);
-    $('#cal-agenda').innerHTML=list.map(i=>`<li><span>${esc(i.title)}</span><em>${esc(i.kind)}</em></li>`).join('')||'<li class="none">Nothing planned for this day. Give your next idea a date in the planner.</li>';
+    $('#cal-agenda').innerHTML=list.sort((a,b)=>(a.time||'').localeCompare(b.time||'')).map(i=>`<li>${i.id?`<button class="agenda-post" type="button" data-edit="${esc(i.id)}">${esc(i.title)} →</button>`:`<span>${esc(i.title)}</span>`}<em>${i.time?esc(i.time)+' · ':''}${esc(i.kind)}</em></li>`).join('')||'<li class="none">Nothing planned for this day. Add a post to make space for your next idea.</li>';
   };
   const draw=()=>{
     const Y=month.getFullYear(),M=month.getMonth(),dim=new Date(Y,M+1,0).getDate(),all=events();
@@ -265,6 +353,8 @@ window.dx = (() => {
     agenda();
   };
   $('#cal').addEventListener('click',e=>{const b=e.target.closest('[data-date]');if(b){selected=b.dataset.date;draw();}});
+  $('#cal-add').addEventListener('click',()=>dx.newPost({date:selected}));
+  $('#cal-agenda').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)dx.editPost(b.dataset.edit);});
   $('#cal-prev').addEventListener('click',()=>{month.setMonth(month.getMonth()-1);draw();});
   $('#cal-next').addEventListener('click',()=>{month.setMonth(month.getMonth()+1);draw();});
   $('#cal-today').addEventListener('click',()=>{month=new Date(new Date().getFullYear(),new Date().getMonth(),1);selected=day();draw();});
@@ -279,9 +369,10 @@ window.dx = (() => {
     const sum=key=>{const values=posts.map(p=>p[key]).filter(v=>v!=null);return values.length?values.reduce((a,b)=>a+b,0):null;};
     const views=sum('v'),likes=sum('l'),comments=sum('c'),rate=views>0&&likes!=null&&comments!=null?(likes+comments)/views*100:null;
     dx.stats($('[data-stats=an]'),[['Recent upload views',k(views),posts.length+' uploads · cumulative'],['Public likes',k(likes),'Available counts only'],['Public comments',k(comments),'Available counts only'],['Interactions / view',rate==null?'—':rate.toFixed(2)+'%','Likes + comments / views']]);
-    const ranked=[...posts].filter(p=>p.v!=null).sort((a,b)=>b.v-a.v),max=Math.max(1,...ranked.map(p=>p.v));
+    const ranked=[...posts].filter(p=>p.v!=null&&Number.isFinite(Number(p.v))).sort((a,b)=>Number(b.v)-Number(a.v)),max=Math.max(1,...ranked.map(p=>Number(p.v)));
     $('#an-ch').innerHTML=ranked.slice(0,5).map(p=>`<div><span><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.t)}</a><b>${k(p.v)}</b></span><i style="--w:${p.v/max*100}%"></i></div>`).join('')||'<p class="db-sub">No upload performance available yet.</p>';
-    $('#an-top').innerHTML=ranked.slice(0,5).map(p=>`<li><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.t)}</a><em>${k(p.v)} views</em></li>`).join('')||'<li class="none">Your recent uploads will appear here.</li>';
+    const exact=new Intl.NumberFormat(undefined,{maximumFractionDigits:0});
+    $('#an-top').innerHTML=ranked.map((p,n)=>`<li data-video-id="${esc(p.id)}"><span class="upload-rank">${n+1}</span><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${p.thumbnail?`<img src="${esc(p.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span>${esc(p.t)}</span></a><strong data-video-views="${esc(p.v)}">${exact.format(Number(p.v))}<small>video views</small></strong></li>`).join('')||'<li class="none">Your recent uploads will appear here.</li>';
     const suggestions=[];
     if(ranked.length){suggestions.push('“'+ranked[0].t+'” leads your recent uploads with '+k(ranked[0].v)+' cumulative views. Consider a follow-up on the same topic.');}
     if(posts.length&&views!=null)suggestions.push('Your '+posts.length+' recent uploads average '+k(Math.round(views/posts.filter(p=>p.v!=null).length))+' cumulative views each. Older uploads have had more time to reach people.');
@@ -293,31 +384,73 @@ window.dx = (() => {
 })();
 
 ;
+// A tab-local conversation. Keys are never stored or sent through Vedhem's servers.
 (() => {
-  const {$}=dx;let busy=false;
-  $('#ai-form').addEventListener('submit',async e=>{
-    e.preventDefault();if(busy)return;busy=true;$('#ai-generate').disabled=true;$('#ai-status').textContent='Writing your draft…';
-    const provider=$('#ai-provider').value, key=$('#ai-key').value.trim();
-    const url=provider==='openai'?'https://api.openai.com/v1/chat/completions':'https://api.x.ai/v1/chat/completions';
+  const {$}=dx;let messages=[],busy=false,controller=null,requestId=0;
+  const system={role:'system',content:'You are Vedhem AI, a practical creative partner for content creators. Help with ideas, hooks, scripts, captions and realistic content plans. Ask concise questions when context is missing. Be clear and specific. Never invent facts, performance statistics or endorsements. Keep responses useful and concise.'};
+  const status=text=>$('#ai-status').textContent=text;
+  const scroll=()=>{const log=$('#ai-messages');log.scrollTop=log.scrollHeight;};
+  const resize=()=>{const input=$('#ai-brief');input.style.height='auto';input.style.height=Math.min(160,input.scrollHeight)+'px';};
+  const draw=()=>{
+    const log=$('#ai-messages');log.replaceChildren();$('#ai-welcome').hidden=messages.length>0;
+    for(let n=0;n<messages.length;n++){
+      const message=messages[n],article=document.createElement('article');article.className='ai-message ai-'+message.role;
+      const label=document.createElement('small');label.textContent=message.role==='user'?'You':'Vedhem AI';
+      const content=document.createElement('div');content.className='ai-message-text';content.textContent=message.content;article.append(label,content);
+      if(message.role==='assistant'){
+        const actions=document.createElement('div');actions.className='ai-message-actions';
+        for(const [action,text] of [['copy','Copy'],['save','Add to planner']]){const button=document.createElement('button');button.type='button';button.textContent=text;button.dataset.action=action;button.dataset.index=n;actions.append(button);}article.append(actions);
+      }
+      log.append(article);
+    }
+    if(busy){const pending=document.createElement('p');pending.className='ai-thinking';pending.textContent='Vedhem AI is thinking…';log.append(pending);}scroll();
+  };
+  const controls=()=>{
+    $('#ai-generate').disabled=busy;$('#ai-stop').hidden=!busy;$('#ai-provider').disabled=busy;
+    $('#ai-messages').setAttribute('aria-busy',String(busy));
+  };
+  const reply=async()=>{
+    if(busy)return;
+    const key=$('#ai-key').value.trim();if(!key){$('#ai-settings').open=true;$('#ai-key').focus();status('Connect your provider to start chatting.');return;}
+    const provider=$('#ai-provider').value,url=provider==='openai'?'https://api.openai.com/v1/chat/completions':'https://api.x.ai/v1/chat/completions';
+    const current=++requestId,activeController=new AbortController();busy=true;controller=activeController;const timeout=setTimeout(()=>activeController.abort('timeout'),60000);
+    controls();$('#ai-retry').hidden=true;status('');draw();
     try{
-      const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},signal:AbortSignal.timeout(60000),body:JSON.stringify({
-        model:provider==='openai'?'gpt-4o-mini':'grok-3-mini',max_tokens:1200,
-        messages:[{role:'system',content:'You are a helpful creator writing assistant. Write concrete, original copy. Do not invent facts, performance statistics or endorsements. Use the requested format and tone.'},{role:'user',content:'Format: '+$('#ai-format').value+'\nTone: '+$('#ai-tone').value+'\nBrief: '+$('#ai-brief').value}]
-      })});
-      if(!res.ok)throw Error(res.status===401?'Your provider key was rejected. Check it and try again.':res.status===429?'Your provider quota or rate limit was reached. Please try later.':'The provider could not generate this draft. Check your provider account and try again.');
+      const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},signal:activeController.signal,body:JSON.stringify({model:provider==='openai'?'gpt-4o-mini':'grok-3-mini',max_tokens:1200,messages:[system,...messages.slice(-16).map(({role,content})=>({role,content}))]})});
+      if(!res.ok)throw Error(res.status===401?'Your provider key was rejected. Check AI connection and try again.':res.status===429?'Your provider quota or rate limit was reached. Try again later.':'The provider could not reply. Check your provider account and try again.');
       const data=await res.json(),text=data.choices?.[0]?.message?.content;
-      if(typeof text!=='string'||!text.trim())throw Error('The provider returned an empty draft. Please try again.');
-      $('#ai-output').value=text;$('#ai-result').hidden=false;$('#ai-status').textContent='Draft ready. Review it before using it.';
-    }catch(err){$('#ai-status').textContent=err.name==='TypeError'?'Cannot reach the provider from this browser. Check your connection and the provider’s browser access policy.':err.name==='TimeoutError'?'Generation timed out. Please try again.':err.message;}
-    finally{busy=false;$('#ai-generate').disabled=false;}
+      if(typeof text!=='string'||!text.trim())throw Error('The provider returned an empty reply. Try again.');
+      if(current!==requestId)return;
+      messages.push({role:'assistant',content:text.trim().slice(0,20000)});status('');
+    }catch(err){
+      if(current!==requestId)return;
+      status(activeController.signal.aborted?(activeController.signal.reason==='timeout'?'The reply timed out. You can retry.':'Reply stopped. You can retry or send a new message.'):err.name==='TypeError'?'Cannot reach your provider. Check your connection and the provider’s browser access policy.':err.message);
+      $('#ai-retry').hidden=false;
+    }finally{clearTimeout(timeout);if(current===requestId){busy=false;controller=null;controls();draw();$('#ai-brief').focus({preventScroll:true});}}
+  };
+  $('#ai-form').addEventListener('submit',async e=>{
+    e.preventDefault();const input=$('#ai-brief'),text=input.value.trim();if(!text||busy)return;
+    if(!$('#ai-key').value.trim()){$('#ai-settings').open=true;$('#ai-key').focus();status('Connect your provider to start chatting. Your message is kept below.');return;}
+    if(messages.length>=80){status('Start a new chat to keep your conversation manageable. Copy any replies you want to keep first.');return;}
+    messages.push({role:'user',content:text});input.value='';resize();await reply();
   });
-  $('#ai-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#ai-output').value);$('#ai-status').textContent='Copied to clipboard.';}catch{$('#ai-status').textContent='Select the draft text to copy it.';}});
-  $('#ai-save').addEventListener('click',async()=>{
-    const notes=$('#ai-output').value.trim();if(!notes)return;
-    if(notes.length>2000){$('#ai-status').textContent='Shorten this draft to 2,000 characters before saving, or copy the full text.';return;}
-    try{await dx.saveItem({t:$('#ai-brief').value.trim().slice(0,100)||'Writing studio draft',ch:'YouTube',s:'draft',notes,date:''});$('#ai-status').textContent='Saved to your planner.';}catch(e){$('#ai-status').textContent=e.message;}
+  $('#ai-brief').addEventListener('input',resize);
+  $('#ai-brief').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!busy)$('#ai-form').requestSubmit();}});
+  document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{$('#ai-brief').value=b.dataset.prompt;resize();$('#ai-brief').focus();}));
+  $('#ai-key').addEventListener('input',()=>{$('#ai-connection-state').textContent=$('#ai-key').value.trim()?'Ready in this tab':'Connect your provider';});
+  $('#ai-stop').addEventListener('click',()=>controller?.abort());$('#ai-retry').addEventListener('click',reply);
+  $('#ai-new').addEventListener('click',()=>{
+    if((messages.length||$('#ai-brief').value.trim())&&!confirm('Start a new chat? This conversation is only kept in this tab.'))return;
+    requestId++;controller?.abort();controller=null;busy=false;messages=[];$('#ai-brief').value='';$('#ai-retry').hidden=true;status('');resize();controls();draw();$('#ai-brief').focus();
   });
-  dx.views.ai={draw(){}};
+  $('#ai-messages').addEventListener('click',async e=>{
+    const button=e.target.closest('[data-action]');if(!button)return;const message=messages[Number(button.dataset.index)];if(!message||message.role!=='assistant')return;
+    if(button.dataset.action==='copy'){try{await navigator.clipboard.writeText(message.content);status('Reply copied.');}catch{status('Select the reply text to copy it.');}return;}
+    if(message.content.length>8000){status('This reply is too long for one planner brief. Copy it or ask for a shorter version.');return;}
+    const prompt=messages.slice(0,Number(button.dataset.index)).findLast(m=>m.role==='user');
+    dx.newPost({t:(prompt?.content||'Vedhem AI draft').slice(0,120),ch:'YouTube',s:'draft',notes:message.content});
+  });
+  dx.views.ai={draw(){resize();}};
 })();
 
 ;
@@ -491,7 +624,7 @@ window.dx = (() => {
   const route=async()=>{
     const v=views[location.hash.slice(1)]?location.hash.slice(1):'overview', t=++token;
     try{await load(v);if(t!==token)return;
-      const previous=shown; shown=v;$$('.dx-view').forEach(el=>{el.hidden=el.id!=='v-'+v;});
+      const previous=shown; shown=v;app.dataset.view=v;$$('.dx-view').forEach(el=>{el.hidden=el.id!=='v-'+v;});
       $$('.dx-nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
       $('#dx-title').textContent=views[v];document.title=views[v]+' | Vedhem';dx.views[v].draw();
       if(previous!==v&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#v-'+v).animate([{opacity:.5,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:140,easing:'ease-out'});
@@ -529,7 +662,7 @@ window.dx = (() => {
     const user=dx.user;if(!user)return;
     const meta=user.user_metadata||{},link=dx.connections.youtube;
     const live=dx.live?.channel.id===link?.channelId?dx.live?.channel:null;
-    const full=(link?(live?.name||link.name):null)||meta.name||meta.full_name||user.email?.split('@')[0]||'Creator';
+    const full=link?(live?.name||link.name||link.title||(link.handle?'@'+String(link.handle).replace(/^@/,''):'Your channel')):(meta.name||meta.full_name||user.email?.split('@')[0]||'Creator');
     const avatar=link?(live?.avatar||link.avatar):meta.avatar_url;
     $$('[data-name]').forEach(e=>{if(e.textContent!==full)e.textContent=full;});
     $$('[data-account-name]').forEach(e=>e.textContent=meta.name||meta.full_name||full);
@@ -545,15 +678,18 @@ window.dx = (() => {
     const hint=$('#identity-hint');if(hint)hint.textContent=link?'Your workspace uses your channel name and photo. Your account name is used when no channel is linked.':'Your workspace uses your account name and photo until you link a channel.';
   };
   const profile=user=>{
-    dx.user=user;const next=user.user_metadata?.connections||{},changed=JSON.stringify(next)!==JSON.stringify(dx.connections);
+    dx.user=user;const next=dx.normalizeConnections(user.user_metadata?.connections||{}),changed=JSON.stringify(next)!==JSON.stringify(dx.connections);
     dx.connections=next;dx.paintIdentity();if(changed)dx.connectionChanged();
   };
   const start=async session=>{
     if(initializing)return;initializing=true;
     if(!session.user.user_metadata?.onboarded){location.replace('onboarding.html');return;}
-    dx.connections=session.user.user_metadata?.connections||{};
+    dx.connections=dx.normalizeConnections(session.user.user_metadata?.connections||{});
     profile(session.user);app.hidden=false;
     dx.init(session.user);await route();dx.refresh(true);
+    // The cached auth session can contain an older profile. Revalidate without blocking the UI.
+    const cachedMetadata=JSON.stringify(dx.user.user_metadata);
+    sb.auth.getUser().then(({data,error})=>{if(!error&&data.user&&JSON.stringify(dx.user.user_metadata)===cachedMetadata)profile(data.user);}).catch(()=>{});
     timer=setInterval(async()=>{
       if(document.hidden)return;
       dx.refresh();dx.sync();

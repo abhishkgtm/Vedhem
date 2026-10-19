@@ -5,9 +5,10 @@
     const sum=key=>{const values=posts.map(p=>p[key]).filter(v=>v!=null);return values.length?values.reduce((a,b)=>a+b,0):null;};
     const views=sum('v'),likes=sum('l'),comments=sum('c'),rate=views>0&&likes!=null&&comments!=null?(likes+comments)/views*100:null;
     dx.stats($('[data-stats=an]'),[['Recent upload views',k(views),posts.length+' uploads · cumulative'],['Public likes',k(likes),'Available counts only'],['Public comments',k(comments),'Available counts only'],['Interactions / view',rate==null?'—':rate.toFixed(2)+'%','Likes + comments / views']]);
-    const ranked=[...posts].filter(p=>p.v!=null).sort((a,b)=>b.v-a.v),max=Math.max(1,...ranked.map(p=>p.v));
+    const ranked=[...posts].filter(p=>p.v!=null&&Number.isFinite(Number(p.v))).sort((a,b)=>Number(b.v)-Number(a.v)),max=Math.max(1,...ranked.map(p=>Number(p.v)));
     $('#an-ch').innerHTML=ranked.slice(0,5).map(p=>`<div><span><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.t)}</a><b>${k(p.v)}</b></span><i style="--w:${p.v/max*100}%"></i></div>`).join('')||'<p class="db-sub">No upload performance available yet.</p>';
-    $('#an-top').innerHTML=ranked.slice(0,5).map(p=>`<li><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.t)}</a><em>${k(p.v)} views</em></li>`).join('')||'<li class="none">Your recent uploads will appear here.</li>';
+    const exact=new Intl.NumberFormat(undefined,{maximumFractionDigits:0});
+    $('#an-top').innerHTML=ranked.map((p,n)=>`<li data-video-id="${esc(p.id)}"><span class="upload-rank">${n+1}</span><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${p.thumbnail?`<img src="${esc(p.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span>${esc(p.t)}</span></a><strong data-video-views="${esc(p.v)}">${exact.format(Number(p.v))}<small>video views</small></strong></li>`).join('')||'<li class="none">Your recent uploads will appear here.</li>';
     const suggestions=[];
     if(ranked.length){suggestions.push('“'+ranked[0].t+'” leads your recent uploads with '+k(ranked[0].v)+' cumulative views. Consider a follow-up on the same topic.');}
     if(posts.length&&views!=null)suggestions.push('Your '+posts.length+' recent uploads average '+k(Math.round(views/posts.filter(p=>p.v!=null).length))+' cumulative views each. Older uploads have had more time to reach people.');

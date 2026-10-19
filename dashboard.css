@@ -115,3 +115,6 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog .studio-form{width:100%}dialog
 .pl-item{transition:border-color 120ms ease,background-color 120ms ease}.pl-item:hover{background:var(--accent-soft);border-color:var(--g4)}
 .dx-nav a,.btn,.pl-item{-webkit-user-select:none;user-select:none}
 @media(max-width:480px){.dx-body{padding-top:20px}.section-heading>.btn{margin-bottom:4px}.section-heading .db-sub{margin-bottom:12px}.workspace-meta{gap:8px;margin-bottom:20px}}
+.dx[data-view=ai] .workspace-meta{display:none}
+.dx[data-view=planner] .workspace-meta #data-status,.dx[data-view=planner] .workspace-meta #refresh-data{display:none}
+#v-overview [data-name]{overflow-wrap:anywhere}

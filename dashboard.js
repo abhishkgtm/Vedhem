@@ -11,7 +11,7 @@
   const route=async()=>{
     const v=views[location.hash.slice(1)]?location.hash.slice(1):'overview', t=++token;
     try{await load(v);if(t!==token)return;
-      const previous=shown; shown=v;$$('.dx-view').forEach(el=>{el.hidden=el.id!=='v-'+v;});
+      const previous=shown; shown=v;app.dataset.view=v;$$('.dx-view').forEach(el=>{el.hidden=el.id!=='v-'+v;});
       $$('.dx-nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
       $('#dx-title').textContent=views[v];document.title=views[v]+' | Vedhem';dx.views[v].draw();
       if(previous!==v&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#v-'+v).animate([{opacity:.5,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:140,easing:'ease-out'});
@@ -49,7 +49,7 @@
     const user=dx.user;if(!user)return;
     const meta=user.user_metadata||{},link=dx.connections.youtube;
     const live=dx.live?.channel.id===link?.channelId?dx.live?.channel:null;
-    const full=(link?(live?.name||link.name):null)||meta.name||meta.full_name||user.email?.split('@')[0]||'Creator';
+    const full=link?(live?.name||link.name||link.title||(link.handle?'@'+String(link.handle).replace(/^@/,''):'Your channel')):(meta.name||meta.full_name||user.email?.split('@')[0]||'Creator');
     const avatar=link?(live?.avatar||link.avatar):meta.avatar_url;
     $$('[data-name]').forEach(e=>{if(e.textContent!==full)e.textContent=full;});
     $$('[data-account-name]').forEach(e=>e.textContent=meta.name||meta.full_name||full);
@@ -65,15 +65,18 @@
     const hint=$('#identity-hint');if(hint)hint.textContent=link?'Your workspace uses your channel name and photo. Your account name is used when no channel is linked.':'Your workspace uses your account name and photo until you link a channel.';
   };
   const profile=user=>{
-    dx.user=user;const next=user.user_metadata?.connections||{},changed=JSON.stringify(next)!==JSON.stringify(dx.connections);
+    dx.user=user;const next=dx.normalizeConnections(user.user_metadata?.connections||{}),changed=JSON.stringify(next)!==JSON.stringify(dx.connections);
     dx.connections=next;dx.paintIdentity();if(changed)dx.connectionChanged();
   };
   const start=async session=>{
     if(initializing)return;initializing=true;
     if(!session.user.user_metadata?.onboarded){location.replace('onboarding.html');return;}
-    dx.connections=session.user.user_metadata?.connections||{};
+    dx.connections=dx.normalizeConnections(session.user.user_metadata?.connections||{});
     profile(session.user);app.hidden=false;
     dx.init(session.user);await route();dx.refresh(true);
+    // The cached auth session can contain an older profile. Revalidate without blocking the UI.
+    const cachedMetadata=JSON.stringify(dx.user.user_metadata);
+    sb.auth.getUser().then(({data,error})=>{if(!error&&data.user&&JSON.stringify(dx.user.user_metadata)===cachedMetadata)profile(data.user);}).catch(()=>{});
     timer=setInterval(async()=>{
       if(document.hidden)return;
       dx.refresh();dx.sync();
