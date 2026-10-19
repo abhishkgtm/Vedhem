@@ -629,20 +629,20 @@ html.theming *,html.theming *::before,html.theming *::after{transition:backgroun
 }
 .semi-bg~main .sec:not(.dark):hover::before{opacity:1}
 
-/* ===== v16: softer grid lines (semicircle grids + cursor grid) ===== */
-:root{--gls:rgba(0,0,0,.11)}
-[data-theme=dark]{--gls:rgba(255,255,255,.14)}
+/* Subtle grid lines keep decorative backgrounds clear of body text. */
+:root{--gls:rgba(0,0,0,.05);--gl:rgba(0,0,0,.06)}
+[data-theme=dark]{--gls:rgba(255,255,255,.06);--gl:rgba(255,255,255,.05)}
 @media(min-width:860px){
-  :root{--gls:rgba(0,0,0,.38);--gl:rgba(0,0,0,.26)}
-  [data-theme=dark]{--gls:rgba(255,255,255,.12);--gl:rgba(255,255,255,.12)}
+  :root{--gls:rgba(0,0,0,.12);--gl:rgba(0,0,0,.08)}
+  [data-theme=dark]{--gls:rgba(255,255,255,.05);--gl:rgba(255,255,255,.05)}
 }
 
-/* ===== v17: contact + about — dimmer grid lines; more air under the service cards on mobile ===== */
-.semi-bg,.semi-bg~main{--gls:rgba(0,0,0,.08)}
-[data-theme=dark] .semi-bg,[data-theme=dark] .semi-bg~main{--gls:rgba(255,255,255,.1)}
+/* About and Contact place copy over the grids, so keep these even softer. */
+.semi-bg,.semi-bg~main{--gls:rgba(0,0,0,.035)}
+[data-theme=dark] .semi-bg,[data-theme=dark] .semi-bg~main{--gls:rgba(255,255,255,.04)}
 @media(min-width:860px){
-  .semi-bg,.semi-bg~main{--gls:rgba(0,0,0,.25)}
-  [data-theme=dark] .semi-bg,[data-theme=dark] .semi-bg~main{--gls:rgba(255,255,255,.09)}
+  .semi-bg,.semi-bg~main{--gls:rgba(0,0,0,.08)}
+  [data-theme=dark] .semi-bg,[data-theme=dark] .semi-bg~main{--gls:rgba(255,255,255,.04)}
 }
 @media(max-width:859px){.contact-info.strip{margin-top:36px}}
 
