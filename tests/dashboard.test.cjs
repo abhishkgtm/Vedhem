@@ -237,6 +237,13 @@ test('most viewed uploads rank each video by its own exact view count, including
   assert.match(await page.locator('#an-top li').first().innerText(),/Second real upload/);
   assert.match(await page.locator('#an-top li').first().innerText(),/12,567/);
   assert.doesNotMatch(await page.locator('#an-top').innerText(),/9999999|9,999,999/);
+  assert.match(await page.locator('#an-top li').first().locator('strong').innerText(),/12,567\s+views/);
+  assert.match(await page.locator('#an-ch').innerText(),/12,567 views/);
+  state.snapshot.channel.totalViews=88888888;state.snapshot.videos[0].v=22;state.snapshot.videos[1].v=12570;
+  await page.locator('#refresh-data').click();await page.waitForFunction(()=>document.querySelector('#an-top [data-video-views]')?.dataset.videoViews==='12570');
+  assert.deepEqual(await page.locator('#an-top [data-video-views]').evaluateAll(els=>els.map(e=>e.dataset.videoViews)),['12570','22','0']);
+  await page.setViewportSize({width:320,height:844});await noOverflow(page);
+  const countBox=await page.locator('#an-top [data-video-views]').first().boundingBox();assert.ok(countBox.x>=0&&countBox.x+countBox.width<=320);
   await page.screenshot({path:path.join(__dirname,'artifacts/mobile-analytics.png'),fullPage:true});
   assert.deepEqual(errors,[]);
 });
