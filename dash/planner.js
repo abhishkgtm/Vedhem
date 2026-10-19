@@ -7,7 +7,7 @@
   const overdue=i=>i.s!=='published'&&i.date&&i.date<day();
   const thisWeek=i=>i.s!=='published'&&i.date>=day()&&i.date<=endOfWeek();
   const readTasks=()=>[...$('#post-tasks').children].map(row=>({text:row.querySelector('[data-task-text]').value,done:row.querySelector('[type=checkbox]').checked}));
-  const values=()=>({id:$('#post-id').value,t:$('#post-title').value,ch:$('#post-channel').value,s:$('#post-state').value,date:$('#post-date').value,time:$('#post-time').value,format:$('#post-format').value,priority:$('#post-priority').value,notes:$('#post-notes').value,url:$('#post-url').value,tasks:readTasks()});
+  const values=()=>({id:$('#post-id').value,t:$('#post-title').value,ch:'YouTube',s:$('#post-state').value,date:$('#post-date').value,time:$('#post-time').value,format:$('#post-format').value,priority:$('#post-priority').value,notes:$('#post-notes').value,url:$('#post-url').value,tasks:readTasks()});
   const dirty=()=>JSON.stringify(values())!==baseline;
   const drawTasks=()=>{
     $('#post-tasks').innerHTML=tasks.map((task,n)=>`<div class="task-row"><input type="checkbox" aria-label="Complete task ${n+1}" ${task.done?'checked':''}><input data-task-text aria-label="Task ${n+1}" maxlength="120" placeholder="What needs to happen?" value="${esc(task.text)}"><button type="button" data-task-remove="${n}" aria-label="Remove task ${n+1}">×</button></div>`).join('');
@@ -16,12 +16,12 @@
   };
   const dateHint=()=>{
     const stamp=$('#post-date').value,status=$('#post-state').value;
-    $('#post-date-hint').textContent=stamp&&stamp<day()&&status!=='published'?'This date has passed. Choose a new date or mark the post as published.':status==='published'?'Marked published by you. This does not publish to your platform.':'A date is required for scheduled posts. Dates are planning reminders.';
+    $('#post-date-hint').textContent=stamp&&stamp<day()&&status!=='published'?'This date has passed. Choose a new date or mark the post as published.':status==='published'?'Marked published by you. This does not publish to YouTube.':'A date is required for scheduled posts. Dates are planning reminders.';
   };
   const openEditor=(item={},overrides={})=>{
     if($('#post-editor').open)return;
     const next={...item,...overrides};original=item.id?JSON.stringify(item):'';
-    $('#post-id').value=next.id||'';$('#post-title').value=next.t||'';$('#post-channel').value=next.ch||$('#pl-c').value;
+    $('#post-id').value=next.id||'';$('#post-title').value=next.t||'';
     $('#post-state').value=next.s||'idea';$('#post-date').value=next.date||'';$('#post-notes').value=next.notes||'';
     $('#post-time').value=next.time||'';$('#post-format').value=next.format||'Video';$('#post-priority').value=next.priority||'normal';$('#post-url').value=next.url||'';
     tasks=structuredClone(next.tasks||[]);drawTasks();dateHint();$('#post-error').textContent='';
@@ -32,20 +32,20 @@
   dx.newPost=options=>openEditor({},options);
   const close=()=>{if(!dirty()||confirm('Discard unsaved changes to this post?'))$('#post-editor').close();};
   const filtered=()=>{
-    const q=$('#pl-search').value.trim().toLowerCase(),ch=$('#pl-filter').value,status=$('#pl-status').value,when=$('#pl-when').value,priority=$('#pl-priority').value;
-    const items=dx.items.filter(i=>(!ch||ch===i.ch)&&(!status||i.s===status)&&(!priority||i.priority===priority)&&(!when||(when==='week'?thisWeek(i):when==='overdue'?overdue(i):!i.date))&&(!q||[i.t,i.notes,...(i.tasks||[]).map(t=>t.text)].join(' ').toLowerCase().includes(q)));
+    const q=$('#pl-search').value.trim().toLowerCase(),status=$('#pl-status').value,when=$('#pl-when').value,priority=$('#pl-priority').value;
+    const items=dx.items.filter(i=>(!status||i.s===status)&&(!priority||i.priority===priority)&&(!when||(when==='week'?thisWeek(i):when==='overdue'?overdue(i):!i.date))&&(!q||[i.t,i.notes,...(i.tasks||[]).map(t=>t.text)].join(' ').toLowerCase().includes(q)));
     const sort=$('#pl-sort').value;
     return items.sort((a,b)=>sort==='title'?a.t.localeCompare(b.t):sort==='updated'?(b.updatedAt||'').localeCompare(a.updatedAt||''):sort==='priority'?(Number(b.priority==='high')-Number(a.priority==='high')||(a.date||'9999').localeCompare(b.date||'9999')):(a.date||'9999').localeCompare(b.date||'9999')||(b.updatedAt||'').localeCompare(a.updatedAt||''));
   };
   const card=i=>{
     const checklist=i.tasks||[],done=checklist.filter(t=>t.done).length;
-    return `<article class="pl-item" data-id="${esc(i.id)}" draggable="${view==='board'}"><button class="pl-open" type="button" data-edit="${esc(i.id)}"><span class="pl-card-meta"><span>${esc(i.ch)} <span aria-hidden="true">·</span> ${esc(i.format||'Video')}</span>${i.priority==='high'?'<span class="priority-tag">High priority</span>':''}</span><b>${esc(i.t)}</b>${i.notes?`<p>${esc(i.notes.slice(0,110))}</p>`:''}<span class="pl-card-details"><time class="${overdue(i)?'is-overdue':''}" ${i.date?`datetime="${esc(i.date)}"`:''}>${overdue(i)?'Overdue · ':''}${i.date?date(i.date):'No date yet'}${i.time?' · '+esc(i.time):''}</time>${checklist.length?`<span class="task-progress" aria-label="${done} of ${checklist.length} tasks completed">✓ ${done}/${checklist.length}</span>`:''}</span></button><div class="pl-card-actions"><label class="sr-only" for="status-${esc(i.id)}">Status for ${esc(i.t)}</label><select id="status-${esc(i.id)}" data-status="${esc(i.id)}">${states.map(([s,l])=>`<option value="${s}" ${i.s===s?'selected':''}>${l}</option>`).join('')}</select><button class="pl-edit" type="button" data-edit="${esc(i.id)}" aria-label="Edit details for ${esc(i.t)}">→</button></div></article>`;
+    return `<article class="pl-item" data-id="${esc(i.id)}" draggable="${view==='board'}"><button class="pl-open" type="button" data-edit="${esc(i.id)}"><span class="pl-card-meta"><span>${esc(i.format||'Video')}</span>${i.priority==='high'?'<span class="priority-tag">High priority</span>':''}</span><b>${esc(i.t)}</b>${i.notes?`<p>${esc(i.notes.slice(0,110))}</p>`:''}<span class="pl-card-details"><time class="${overdue(i)?'is-overdue':''}" ${i.date?`datetime="${esc(i.date)}"`:''}>${overdue(i)?'Overdue · ':''}${i.date?date(i.date):'No date yet'}${i.time?' · '+esc(i.time):''}</time>${checklist.length?`<span class="task-progress" aria-label="${done} of ${checklist.length} tasks completed">✓ ${done}/${checklist.length}</span>`:''}</span></button><div class="pl-card-actions"><label class="sr-only" for="status-${esc(i.id)}">Status for ${esc(i.t)}</label><select id="status-${esc(i.id)}" data-status="${esc(i.id)}">${states.map(([s,l])=>`<option value="${s}" ${i.s===s?'selected':''}>${l}</option>`).join('')}</select><button class="pl-edit" type="button" data-edit="${esc(i.id)}" aria-label="Edit details for ${esc(i.t)}">→</button></div></article>`;
   };
   const draw=()=>{
     const active=document.activeElement?.id,items=filtered(),status=$('#pl-status').value;
     $('#pl-summary').innerHTML=[['','All posts',dx.items.length],['draft','In progress',dx.items.filter(i=>i.s==='draft').length],['week','Next 7 days',dx.items.filter(thisWeek).length],['overdue','Need a new date',dx.items.filter(overdue).length]].map(([filter,label,count])=>`<button type="button" data-summary="${filter}" aria-pressed="${filter==='draft'?status==='draft':filter?$('#pl-when').value===filter:!status&&!$('#pl-when').value}"><span>${label}</span><b>${count}</b></button>`).join('');
     document.querySelectorAll('[data-pl-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.plView===view));$('#pl').dataset.view=view;
-    const filters=['pl-search','pl-filter','pl-status','pl-when','pl-priority'].some(id=>$('#'+id).value);
+    const filters=['pl-search','pl-status','pl-when','pl-priority'].some(id=>$('#'+id).value);
     $('#pl-count').textContent=items.length+' '+(items.length===1?'post':'posts')+(filters?' matching your filters':' in your workspace');
     $('#pl-filters-toggle').textContent=filters?'Filters · active':'Filters';
     if(!items.length){$('#pl').innerHTML=`<div class="planner-empty"><span aria-hidden="true"><svg class="i"><use href="#i-plan"/></svg></span><h3>${filters?'A little too quiet here':'Big things start with a small idea'}</h3><p>${filters?'Try a different search or clear your filters.':'Capture a thought above, or create a post with a brief, checklist and date.'}</p><button class="btn sm" type="button" ${filters?'data-clear':'data-add="idea"'}>${filters?'Clear filters':'Create your first post'}</button></div>`;return;}
@@ -55,7 +55,7 @@
     }).join('');
     if(active?.startsWith('status-'))document.getElementById(active)?.focus({preventScroll:true});
   };
-  const reset=()=>{['pl-search','pl-filter','pl-status','pl-when','pl-priority'].forEach(id=>$('#'+id).value='');draw();};
+  const reset=()=>{['pl-search','pl-status','pl-when','pl-priority'].forEach(id=>$('#'+id).value='');draw();};
   const move=async(id,status)=>{
     const item=dx.items.find(i=>i.id===id);if(!item||item.s===status)return;
     if(status==='scheduled'&&!item.date){openEditor(item,{s:status});$('#post-date').focus();draw();return;}
@@ -67,14 +67,14 @@
   $('#pl').addEventListener('dragover',e=>{const col=e.target.closest('[data-drop]');if(dragging&&col){e.preventDefault();e.dataTransfer.dropEffect='move';document.querySelectorAll('.is-drop-target').forEach(c=>c.classList.remove('is-drop-target'));col.classList.add('is-drop-target');}});
   const clearDrag=()=>{dragging='';document.querySelectorAll('.is-dragging,.is-drop-target').forEach(c=>c.classList.remove('is-dragging','is-drop-target'));};
   $('#pl').addEventListener('drop',e=>{const col=e.target.closest('[data-drop]');if(dragging&&col){e.preventDefault();move(dragging,col.dataset.drop);}clearDrag();});$('#pl').addEventListener('dragend',clearDrag);
-  $('#pl-search').addEventListener('input',draw);['pl-filter','pl-status','pl-when','pl-priority','pl-sort'].forEach(id=>$('#'+id).addEventListener('change',draw));
+  $('#pl-search').addEventListener('input',draw);['pl-status','pl-when','pl-priority','pl-sort'].forEach(id=>$('#'+id).addEventListener('change',draw));
   document.querySelectorAll('[data-pl-view]').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.plView;draw();}));
   $('#pl-filters-toggle').addEventListener('click',e=>{const open=$('#pl-filters').hidden;$('#pl-filters').hidden=!open;e.currentTarget.setAttribute('aria-expanded',open);});$('#pl-reset').addEventListener('click',reset);
   $('#pl-summary').addEventListener('click',e=>{const b=e.target.closest('[data-summary]');if(!b)return;reset();if(b.dataset.summary==='draft')$('#pl-status').value='draft';else $('#pl-when').value=b.dataset.summary;draw();});
   $('#pl-new').addEventListener('click',()=>openEditor());
   $('#pl-add').addEventListener('submit',async e=>{
     e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
-    try{await dx.saveItem({t:$('#pl-t').value,ch:$('#pl-c').value,s:'idea',date:'',notes:''});$('#pl-t').value='';$('#pl-t').focus();if(['pl-search','pl-filter','pl-status','pl-when','pl-priority'].some(id=>$('#'+id).value))reset();}
+    try{await dx.saveItem({t:$('#pl-t').value,ch:'YouTube',s:'idea',date:'',notes:''});$('#pl-t').value='';$('#pl-t').focus();if(['pl-search','pl-status','pl-when','pl-priority'].some(id=>$('#'+id).value))reset();}
     catch(err){dx.notice(err.message,true);}finally{b.disabled=false;}
   });
   $('#editor-close').addEventListener('click',close);$('#post-editor').addEventListener('cancel',e=>{e.preventDefault();close();});

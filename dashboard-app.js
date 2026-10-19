@@ -72,8 +72,8 @@ window.dx = (() => {
     $, $$, esc, k, date, day, empty, views: {}, connections: {}, live: null, liveError: '', user: null,
     normalizeConnections(connections = {}) {
       const link = connections.youtube;
-      if (!link || typeof link !== 'object') return connections;
-      return { ...connections, youtube: { ...link, channelId: link.channelId || link.id || '', name: link.name || link.title || '', avatar: link.avatar || link.avatar_url || '' } };
+      if (!link || typeof link !== 'object') return {};
+      return { youtube: { ...link, channelId: link.channelId || link.id || '', name: link.name || link.title || '', avatar: link.avatar || link.avatar_url || '' } };
     },
     get items() { return workspace.items; },
     get posts() { return api.live?.videos || []; },
@@ -155,9 +155,11 @@ window.dx = (() => {
       if (input.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) throw Error('Choose a valid time.');
       const url = (input.url || '').trim();
       if (url) { try { const parsed = new URL(url); if (parsed.protocol !== 'https:') throw Error(); } catch { throw Error('Use a full https:// link for your content or assets.'); } }
-      const next = { id: item.id || crypto.randomUUID(), t: item.t.trim().slice(0,160), ch: ['YouTube','Instagram','LinkedIn','X','Other'].includes(input.ch) ? input.ch : 'YouTube', s: input.s, date: input.date || '', notes: (input.notes || '').slice(0,8000),
+      const originalChannel = input.originalChannel || (input.ch && input.ch !== 'YouTube' ? input.ch : previous.ch && previous.ch !== 'YouTube' ? previous.ch : null);
+      const next = { id: item.id || crypto.randomUUID(), t: item.t.trim().slice(0,160), ch: 'YouTube', s: input.s, date: input.date || '', notes: (input.notes || '').slice(0,8000),
         format: ['Video','Short','Carousel','Image','Text','Other'].includes(input.format) ? input.format : 'Video', priority: ['normal','high'].includes(input.priority) ? input.priority : 'normal', time: input.time || '', url: url.slice(0,1000),
         tasks: (Array.isArray(input.tasks) ? input.tasks : []).slice(0,8).map(t => ({ text: String(t.text || '').trim().slice(0,120), done: !!t.done })).filter(t => t.text),
+        ...(originalChannel ? { originalChannel } : {}),
         createdAt: previous.createdAt || input.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() };
       const candidate = workspace.items.map(i => i.id === next.id ? next : i);
       if (at < 0) candidate.push(next);
@@ -206,7 +208,7 @@ window.dx = (() => {
     $('#v-overview .db-bars').innerHTML=counts.some(Boolean)?dates.map((d,n)=>`<li title="${counts[n]} scheduled posts"><b>${counts[n]}</b><i style="--h:${counts[n]/max*70}%"></i>${esc(d.toLocaleDateString(undefined,{weekday:'short'}))}</li>`).join(''):'<li class="schedule-empty"><p>No posts planned in the next 7 days.</p><a class="btn line sm" href="#planner">Give your next idea a date</a></li>';
     const top=[...dx.posts].filter(p=>p.v!=null).sort((a,b)=>b.v-a.v)[0];
     $('#top-proj').innerHTML=top?`<h3>Your strongest recent upload</h3><p class="db-sub">Most viewed among your latest 25 uploads.</p><a class="big" href="${esc(top.url)}" target="_blank" rel="noopener noreferrer">${esc(top.t)} →</a><p class="mt"><span><b>${k(top.v)}</b> views</span><span><b>${k(top.l)}</b> likes</span><span><b>${k(top.c)}</b> comments</span></p>`:'<h3>A place for your next win</h3><p class="db-sub">Your strongest recent upload appears here when channel data is available.</p><a class="btn line sm" href="#settings">Manage channel</a>';
-    $('#up').innerHTML=scheduled.sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5).map(i=>`<li><time>${date(i.date)}${i.date<day()?' · overdue':''}</time><span>${esc(i.t)}</span><em>${esc(i.ch)}</em></li>`).join('')||'<li class="none">No scheduled posts yet. Choose a date in your planner.</li>';
+    $('#up').innerHTML=scheduled.sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5).map(i=>`<li><time>${date(i.date)}${i.date<day()?' · overdue':''}</time><span>${esc(i.t)}</span><em>${esc(i.format||'Video')}</em></li>`).join('')||'<li class="none">No scheduled posts yet. Choose a date in your planner.</li>';
   }};
 })();
 
@@ -220,7 +222,7 @@ window.dx = (() => {
   const overdue=i=>i.s!=='published'&&i.date&&i.date<day();
   const thisWeek=i=>i.s!=='published'&&i.date>=day()&&i.date<=endOfWeek();
   const readTasks=()=>[...$('#post-tasks').children].map(row=>({text:row.querySelector('[data-task-text]').value,done:row.querySelector('[type=checkbox]').checked}));
-  const values=()=>({id:$('#post-id').value,t:$('#post-title').value,ch:$('#post-channel').value,s:$('#post-state').value,date:$('#post-date').value,time:$('#post-time').value,format:$('#post-format').value,priority:$('#post-priority').value,notes:$('#post-notes').value,url:$('#post-url').value,tasks:readTasks()});
+  const values=()=>({id:$('#post-id').value,t:$('#post-title').value,ch:'YouTube',s:$('#post-state').value,date:$('#post-date').value,time:$('#post-time').value,format:$('#post-format').value,priority:$('#post-priority').value,notes:$('#post-notes').value,url:$('#post-url').value,tasks:readTasks()});
   const dirty=()=>JSON.stringify(values())!==baseline;
   const drawTasks=()=>{
     $('#post-tasks').innerHTML=tasks.map((task,n)=>`<div class="task-row"><input type="checkbox" aria-label="Complete task ${n+1}" ${task.done?'checked':''}><input data-task-text aria-label="Task ${n+1}" maxlength="120" placeholder="What needs to happen?" value="${esc(task.text)}"><button type="button" data-task-remove="${n}" aria-label="Remove task ${n+1}">×</button></div>`).join('');
@@ -229,12 +231,12 @@ window.dx = (() => {
   };
   const dateHint=()=>{
     const stamp=$('#post-date').value,status=$('#post-state').value;
-    $('#post-date-hint').textContent=stamp&&stamp<day()&&status!=='published'?'This date has passed. Choose a new date or mark the post as published.':status==='published'?'Marked published by you. This does not publish to your platform.':'A date is required for scheduled posts. Dates are planning reminders.';
+    $('#post-date-hint').textContent=stamp&&stamp<day()&&status!=='published'?'This date has passed. Choose a new date or mark the post as published.':status==='published'?'Marked published by you. This does not publish to YouTube.':'A date is required for scheduled posts. Dates are planning reminders.';
   };
   const openEditor=(item={},overrides={})=>{
     if($('#post-editor').open)return;
     const next={...item,...overrides};original=item.id?JSON.stringify(item):'';
-    $('#post-id').value=next.id||'';$('#post-title').value=next.t||'';$('#post-channel').value=next.ch||$('#pl-c').value;
+    $('#post-id').value=next.id||'';$('#post-title').value=next.t||'';
     $('#post-state').value=next.s||'idea';$('#post-date').value=next.date||'';$('#post-notes').value=next.notes||'';
     $('#post-time').value=next.time||'';$('#post-format').value=next.format||'Video';$('#post-priority').value=next.priority||'normal';$('#post-url').value=next.url||'';
     tasks=structuredClone(next.tasks||[]);drawTasks();dateHint();$('#post-error').textContent='';
@@ -245,20 +247,20 @@ window.dx = (() => {
   dx.newPost=options=>openEditor({},options);
   const close=()=>{if(!dirty()||confirm('Discard unsaved changes to this post?'))$('#post-editor').close();};
   const filtered=()=>{
-    const q=$('#pl-search').value.trim().toLowerCase(),ch=$('#pl-filter').value,status=$('#pl-status').value,when=$('#pl-when').value,priority=$('#pl-priority').value;
-    const items=dx.items.filter(i=>(!ch||ch===i.ch)&&(!status||i.s===status)&&(!priority||i.priority===priority)&&(!when||(when==='week'?thisWeek(i):when==='overdue'?overdue(i):!i.date))&&(!q||[i.t,i.notes,...(i.tasks||[]).map(t=>t.text)].join(' ').toLowerCase().includes(q)));
+    const q=$('#pl-search').value.trim().toLowerCase(),status=$('#pl-status').value,when=$('#pl-when').value,priority=$('#pl-priority').value;
+    const items=dx.items.filter(i=>(!status||i.s===status)&&(!priority||i.priority===priority)&&(!when||(when==='week'?thisWeek(i):when==='overdue'?overdue(i):!i.date))&&(!q||[i.t,i.notes,...(i.tasks||[]).map(t=>t.text)].join(' ').toLowerCase().includes(q)));
     const sort=$('#pl-sort').value;
     return items.sort((a,b)=>sort==='title'?a.t.localeCompare(b.t):sort==='updated'?(b.updatedAt||'').localeCompare(a.updatedAt||''):sort==='priority'?(Number(b.priority==='high')-Number(a.priority==='high')||(a.date||'9999').localeCompare(b.date||'9999')):(a.date||'9999').localeCompare(b.date||'9999')||(b.updatedAt||'').localeCompare(a.updatedAt||''));
   };
   const card=i=>{
     const checklist=i.tasks||[],done=checklist.filter(t=>t.done).length;
-    return `<article class="pl-item" data-id="${esc(i.id)}" draggable="${view==='board'}"><button class="pl-open" type="button" data-edit="${esc(i.id)}"><span class="pl-card-meta"><span>${esc(i.ch)} <span aria-hidden="true">·</span> ${esc(i.format||'Video')}</span>${i.priority==='high'?'<span class="priority-tag">High priority</span>':''}</span><b>${esc(i.t)}</b>${i.notes?`<p>${esc(i.notes.slice(0,110))}</p>`:''}<span class="pl-card-details"><time class="${overdue(i)?'is-overdue':''}" ${i.date?`datetime="${esc(i.date)}"`:''}>${overdue(i)?'Overdue · ':''}${i.date?date(i.date):'No date yet'}${i.time?' · '+esc(i.time):''}</time>${checklist.length?`<span class="task-progress" aria-label="${done} of ${checklist.length} tasks completed">✓ ${done}/${checklist.length}</span>`:''}</span></button><div class="pl-card-actions"><label class="sr-only" for="status-${esc(i.id)}">Status for ${esc(i.t)}</label><select id="status-${esc(i.id)}" data-status="${esc(i.id)}">${states.map(([s,l])=>`<option value="${s}" ${i.s===s?'selected':''}>${l}</option>`).join('')}</select><button class="pl-edit" type="button" data-edit="${esc(i.id)}" aria-label="Edit details for ${esc(i.t)}">→</button></div></article>`;
+    return `<article class="pl-item" data-id="${esc(i.id)}" draggable="${view==='board'}"><button class="pl-open" type="button" data-edit="${esc(i.id)}"><span class="pl-card-meta"><span>${esc(i.format||'Video')}</span>${i.priority==='high'?'<span class="priority-tag">High priority</span>':''}</span><b>${esc(i.t)}</b>${i.notes?`<p>${esc(i.notes.slice(0,110))}</p>`:''}<span class="pl-card-details"><time class="${overdue(i)?'is-overdue':''}" ${i.date?`datetime="${esc(i.date)}"`:''}>${overdue(i)?'Overdue · ':''}${i.date?date(i.date):'No date yet'}${i.time?' · '+esc(i.time):''}</time>${checklist.length?`<span class="task-progress" aria-label="${done} of ${checklist.length} tasks completed">✓ ${done}/${checklist.length}</span>`:''}</span></button><div class="pl-card-actions"><label class="sr-only" for="status-${esc(i.id)}">Status for ${esc(i.t)}</label><select id="status-${esc(i.id)}" data-status="${esc(i.id)}">${states.map(([s,l])=>`<option value="${s}" ${i.s===s?'selected':''}>${l}</option>`).join('')}</select><button class="pl-edit" type="button" data-edit="${esc(i.id)}" aria-label="Edit details for ${esc(i.t)}">→</button></div></article>`;
   };
   const draw=()=>{
     const active=document.activeElement?.id,items=filtered(),status=$('#pl-status').value;
     $('#pl-summary').innerHTML=[['','All posts',dx.items.length],['draft','In progress',dx.items.filter(i=>i.s==='draft').length],['week','Next 7 days',dx.items.filter(thisWeek).length],['overdue','Need a new date',dx.items.filter(overdue).length]].map(([filter,label,count])=>`<button type="button" data-summary="${filter}" aria-pressed="${filter==='draft'?status==='draft':filter?$('#pl-when').value===filter:!status&&!$('#pl-when').value}"><span>${label}</span><b>${count}</b></button>`).join('');
     document.querySelectorAll('[data-pl-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.plView===view));$('#pl').dataset.view=view;
-    const filters=['pl-search','pl-filter','pl-status','pl-when','pl-priority'].some(id=>$('#'+id).value);
+    const filters=['pl-search','pl-status','pl-when','pl-priority'].some(id=>$('#'+id).value);
     $('#pl-count').textContent=items.length+' '+(items.length===1?'post':'posts')+(filters?' matching your filters':' in your workspace');
     $('#pl-filters-toggle').textContent=filters?'Filters · active':'Filters';
     if(!items.length){$('#pl').innerHTML=`<div class="planner-empty"><span aria-hidden="true"><svg class="i"><use href="#i-plan"/></svg></span><h3>${filters?'A little too quiet here':'Big things start with a small idea'}</h3><p>${filters?'Try a different search or clear your filters.':'Capture a thought above, or create a post with a brief, checklist and date.'}</p><button class="btn sm" type="button" ${filters?'data-clear':'data-add="idea"'}>${filters?'Clear filters':'Create your first post'}</button></div>`;return;}
@@ -268,7 +270,7 @@ window.dx = (() => {
     }).join('');
     if(active?.startsWith('status-'))document.getElementById(active)?.focus({preventScroll:true});
   };
-  const reset=()=>{['pl-search','pl-filter','pl-status','pl-when','pl-priority'].forEach(id=>$('#'+id).value='');draw();};
+  const reset=()=>{['pl-search','pl-status','pl-when','pl-priority'].forEach(id=>$('#'+id).value='');draw();};
   const move=async(id,status)=>{
     const item=dx.items.find(i=>i.id===id);if(!item||item.s===status)return;
     if(status==='scheduled'&&!item.date){openEditor(item,{s:status});$('#post-date').focus();draw();return;}
@@ -280,14 +282,14 @@ window.dx = (() => {
   $('#pl').addEventListener('dragover',e=>{const col=e.target.closest('[data-drop]');if(dragging&&col){e.preventDefault();e.dataTransfer.dropEffect='move';document.querySelectorAll('.is-drop-target').forEach(c=>c.classList.remove('is-drop-target'));col.classList.add('is-drop-target');}});
   const clearDrag=()=>{dragging='';document.querySelectorAll('.is-dragging,.is-drop-target').forEach(c=>c.classList.remove('is-dragging','is-drop-target'));};
   $('#pl').addEventListener('drop',e=>{const col=e.target.closest('[data-drop]');if(dragging&&col){e.preventDefault();move(dragging,col.dataset.drop);}clearDrag();});$('#pl').addEventListener('dragend',clearDrag);
-  $('#pl-search').addEventListener('input',draw);['pl-filter','pl-status','pl-when','pl-priority','pl-sort'].forEach(id=>$('#'+id).addEventListener('change',draw));
+  $('#pl-search').addEventListener('input',draw);['pl-status','pl-when','pl-priority','pl-sort'].forEach(id=>$('#'+id).addEventListener('change',draw));
   document.querySelectorAll('[data-pl-view]').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.plView;draw();}));
   $('#pl-filters-toggle').addEventListener('click',e=>{const open=$('#pl-filters').hidden;$('#pl-filters').hidden=!open;e.currentTarget.setAttribute('aria-expanded',open);});$('#pl-reset').addEventListener('click',reset);
   $('#pl-summary').addEventListener('click',e=>{const b=e.target.closest('[data-summary]');if(!b)return;reset();if(b.dataset.summary==='draft')$('#pl-status').value='draft';else $('#pl-when').value=b.dataset.summary;draw();});
   $('#pl-new').addEventListener('click',()=>openEditor());
   $('#pl-add').addEventListener('submit',async e=>{
     e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
-    try{await dx.saveItem({t:$('#pl-t').value,ch:$('#pl-c').value,s:'idea',date:'',notes:''});$('#pl-t').value='';$('#pl-t').focus();if(['pl-search','pl-filter','pl-status','pl-when','pl-priority'].some(id=>$('#'+id).value))reset();}
+    try{await dx.saveItem({t:$('#pl-t').value,ch:'YouTube',s:'idea',date:'',notes:''});$('#pl-t').value='';$('#pl-t').focus();if(['pl-search','pl-status','pl-when','pl-priority'].some(id=>$('#'+id).value))reset();}
     catch(err){dx.notice(err.message,true);}finally{b.disabled=false;}
   });
   $('#editor-close').addEventListener('click',close);$('#post-editor').addEventListener('cancel',e=>{e.preventDefault();close();});
@@ -325,7 +327,7 @@ window.dx = (() => {
   const draw=()=>{
     const q=$('#map-search').value.toLowerCase();
     const rows=[...dx.posts,...dx.items.filter(i=>i.s==='published').map(i=>({...i,manual:true}))].filter(p=>p.t.toLowerCase().includes(q)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-    $('#tl').innerHTML=rows.map(p=>`<li class="db-card">${p.thumbnail?`<img class="th" src="${esc(p.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<div class="th content-placeholder" aria-hidden="true">→</div>'}<div><h3>${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.t)} →</a>`:esc(p.t)}</h3><small>${esc(p.ch)} · ${date(p.date)}${p.manual?' · marked published by you':''}</small>${p.manual?`<p class="db-note">${esc(p.notes||'No notes added.')}</p>`:`<p class="mt"><span><b>${k(p.v)}</b> views</span><span><b>${k(p.l)}</b> likes</span><span><b>${k(p.c)}</b> comments</span></p>`}</div></li>`).join('')||`<li class="db-card empty-state"><h3>${q?'No matching content':'Your library starts here'}</h3><p>${q?'Try another search.':'Link a YouTube channel or mark a planner post as published.'}</p><a class="btn line sm" href="#settings">Manage channel</a></li>`;
+    $('#tl').innerHTML=rows.map(p=>`<li class="db-card">${p.thumbnail?`<img class="th" src="${esc(p.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<div class="th content-placeholder" aria-hidden="true">→</div>'}<div><h3>${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.t)} →</a>`:esc(p.t)}</h3><small>${p.manual?'Saved post':'YouTube'} · ${date(p.date)}${p.manual?' · marked published by you':''}</small>${p.manual?`<p class="db-note">${esc(p.notes||'No notes added.')}</p>`:`<p class="mt"><span><b>${k(p.v)}</b> views</span><span><b>${k(p.l)}</b> likes</span><span><b>${k(p.c)}</b> comments</span></p>`}</div></li>`).join('')||`<li class="db-card empty-state"><h3>${q?'No matching content':'Your library starts here'}</h3><p>${q?'Try another search.':'Link a YouTube channel or mark a planner post as published.'}</p><a class="btn line sm" href="#settings">Manage channel</a></li>`;
   };
   $('#map-search').addEventListener('input',draw);dx.views.map={draw};
 })();
@@ -387,7 +389,7 @@ window.dx = (() => {
 // A tab-local conversation. Keys are never stored or sent through Vedhem's servers.
 (() => {
   const {$}=dx;let messages=[],busy=false,controller=null,requestId=0;
-  const system={role:'system',content:'You are Vedhem AI, a practical creative partner for content creators. Help with ideas, hooks, scripts, captions and realistic content plans. Ask concise questions when context is missing. Be clear and specific. Never invent facts, performance statistics or endorsements. Keep responses useful and concise.'};
+  const system={role:'system',content:'You are Vedhem AI, a practical creative partner for YouTube creators. Help with YouTube video and Shorts ideas, hooks, scripts, titles, descriptions and realistic content plans. Ask concise questions when context is missing. Be clear and specific. Never invent facts, performance statistics or endorsements. Keep responses useful and concise.'};
   const status=text=>$('#ai-status').textContent=text;
   const scroll=()=>{const log=$('#ai-messages');log.scrollTop=log.scrollHeight;};
   const resize=()=>{const input=$('#ai-brief');input.style.height='auto';input.style.height=Math.min(160,input.scrollHeight)+'px';};

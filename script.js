@@ -2,8 +2,8 @@
 // In the page it runs the site scripts; registered as a service worker it makes the site work offline.
 if (typeof window === 'undefined') {
   /* ---------- service worker ---------- */
-  const CACHE = 'vedhem-v22-5af53cc00ded45403bc99197'; // bump (v2, v3...) after editing any file so installed apps update
-  const SHELL = ['./', 'index.html', 'contact.html', 'about.html', 'login.html', 'signup.html', 'forgot.html', 'reset.html', 'privacy.html', 'dashboard.html', 'dashboard-app.js?v=5af53cc00ded', 'dashboard-app.css?v=45403bc99197', 'vendor/supabase-2.45.4.js', 'auth.css', 'legal.css', 'auth.js', 'session.js', 'config.js', 'onboarding.html', 'onboarding.js', 'onboarding.css', 'founder.jpg', 'style.css', 'script.js', 'favicon.png'];
+  const CACHE = 'vedhem-v23-760349ff67091a357eb1dbfd'; // bump (v2, v3...) after editing any file so installed apps update
+  const SHELL = ['./', 'index.html', 'contact.html', 'about.html', 'login.html', 'signup.html', 'forgot.html', 'reset.html', 'privacy.html', 'dashboard.html', 'dashboard-app.js?v=760349ff6709', 'dashboard-app.css?v=1a357eb1dbfd', 'vendor/supabase-2.45.4.js', 'auth.css', 'legal.css', 'auth.js', 'session.js', 'config.js', 'onboarding.html', 'onboarding.js', 'onboarding.css', 'founder.jpg', 'style.css', 'script.js', 'favicon.png'];
   self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
   });
@@ -172,7 +172,7 @@ faqs.forEach(d => d.addEventListener('toggle', () => {
   const base = new URL('./', location.href).href, icon = new URL('favicon.png', base).href;
   const manifest = {
     name: 'Vedhem', short_name: 'Vedhem',
-    description: 'The all-in-one platform for planning content, understanding performance, and creating with AI.',
+    description: 'The YouTube creator workspace for planning videos, understanding performance, and creating with AI.',
     start_url: new URL('index.html', base).href, scope: base, display: 'standalone',
     background_color: '#ffffff', theme_color: '#ffffff',
     icons: [192, 512].map(s => ({ src: icon, sizes: s + 'x' + s, type: 'image/png', purpose: 'any' }))

@@ -13,8 +13,8 @@ window.dx = (() => {
     $, $$, esc, k, date, day, empty, views: {}, connections: {}, live: null, liveError: '', user: null,
     normalizeConnections(connections = {}) {
       const link = connections.youtube;
-      if (!link || typeof link !== 'object') return connections;
-      return { ...connections, youtube: { ...link, channelId: link.channelId || link.id || '', name: link.name || link.title || '', avatar: link.avatar || link.avatar_url || '' } };
+      if (!link || typeof link !== 'object') return {};
+      return { youtube: { ...link, channelId: link.channelId || link.id || '', name: link.name || link.title || '', avatar: link.avatar || link.avatar_url || '' } };
     },
     get items() { return workspace.items; },
     get posts() { return api.live?.videos || []; },
@@ -96,9 +96,11 @@ window.dx = (() => {
       if (input.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) throw Error('Choose a valid time.');
       const url = (input.url || '').trim();
       if (url) { try { const parsed = new URL(url); if (parsed.protocol !== 'https:') throw Error(); } catch { throw Error('Use a full https:// link for your content or assets.'); } }
-      const next = { id: item.id || crypto.randomUUID(), t: item.t.trim().slice(0,160), ch: ['YouTube','Instagram','LinkedIn','X','Other'].includes(input.ch) ? input.ch : 'YouTube', s: input.s, date: input.date || '', notes: (input.notes || '').slice(0,8000),
+      const originalChannel = input.originalChannel || (input.ch && input.ch !== 'YouTube' ? input.ch : previous.ch && previous.ch !== 'YouTube' ? previous.ch : null);
+      const next = { id: item.id || crypto.randomUUID(), t: item.t.trim().slice(0,160), ch: 'YouTube', s: input.s, date: input.date || '', notes: (input.notes || '').slice(0,8000),
         format: ['Video','Short','Carousel','Image','Text','Other'].includes(input.format) ? input.format : 'Video', priority: ['normal','high'].includes(input.priority) ? input.priority : 'normal', time: input.time || '', url: url.slice(0,1000),
         tasks: (Array.isArray(input.tasks) ? input.tasks : []).slice(0,8).map(t => ({ text: String(t.text || '').trim().slice(0,120), done: !!t.done })).filter(t => t.text),
+        ...(originalChannel ? { originalChannel } : {}),
         createdAt: previous.createdAt || input.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() };
       const candidate = workspace.items.map(i => i.id === next.id ? next : i);
       if (at < 0) candidate.push(next);

@@ -352,3 +352,32 @@ test('planner filters and full post editor fit narrow phones in dark mode',async
   const save=await page.locator('#post-form [type=submit]').boundingBox();assert.ok(save.y>=0&&save.y+save.height<=844,'Save action stays in view while editing a long post');
   await page.screenshot({path:path.join(__dirname,'artifacts/narrow-dark-editor.png'),fullPage:true});assert.deepEqual(errors,[]);
 });
+
+test('public pages offer YouTube only and keep navigation usable on phones',async t=>{
+  const {page,errors}=await setup(t,{width:390});
+  const otherNetworks=/instagram|linkedin|twitter|tiktok|facebook|pinterest|snapchat|threads|\bx\.com\b/i;
+  for(const file of fs.readdirSync(root).filter(name=>name.endsWith('.html'))){
+    assert.doesNotMatch(fs.readFileSync(path.join(root,file),'utf8'),otherNetworks,file+' must not promote another social network');
+  }
+  for(const file of ['index.html','about.html','contact.html','login.html','signup.html']){
+    await page.goto(base+'/'+file);await noOverflow(page);
+    assert.doesNotMatch(await page.locator('body').innerText(),otherNetworks);
+  }
+  await page.goto(base+'/index.html');await page.locator('summary').filter({hasText:'Does Vedhem support YouTube?'}).click();
+  assert.match(await page.locator('details[open]').innerText(),/built for YouTube/);
+  assert.deepEqual(errors,[]);
+});
+test('legacy posts remain editable while new posts and controls are YouTube only',async t=>{
+  const {page,state,errors}=await setup(t);
+  state.row={revision:1,payload:{items:[{id:'legacy',t:'My saved idea',ch:'Instagram',s:'idea',notes:'Keep this complete brief.',date:'',tasks:[{text:'Review the idea',done:false}]}]}};
+  await open(page,'planner');await page.locator('.pl-open').filter({hasText:'My saved idea'}).waitFor();
+  assert.equal(await page.locator('#pl-c,#pl-filter,#post-channel').count(),0);
+  assert.doesNotMatch(await page.locator('#v-planner').innerText(),/Instagram|LinkedIn/);
+  await page.locator('.pl-open').click();assert.equal(await page.locator('#post-notes').inputValue(),'Keep this complete brief.');
+  await page.locator('#post-form [type=submit]').click();await page.locator('#post-editor').waitFor({state:'hidden'});
+  assert.equal(state.row.payload.items[0].ch,'YouTube');assert.equal(state.row.payload.items[0].originalChannel,'Instagram');
+  assert.equal(state.row.payload.items[0].tasks[0].text,'Review the idea');
+  await page.locator('#pl-t').fill('A new YouTube video');await page.locator('#pl-add [type=submit]').click();
+  await page.waitForFunction(()=>dx.items.length===2&&document.querySelector('#storage-status').textContent==='Synced to your account');assert.equal(state.row.payload.items[1].ch,'YouTube');
+  assert.deepEqual(errors,[]);
+});
