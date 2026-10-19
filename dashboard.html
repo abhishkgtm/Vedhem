@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Vedhem">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light";if(localStorage.getItem("vedhem-sb")==="min")document.documentElement.dataset.sb="min"}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="dashboard-app.css?v=1a357eb1dbfd">
+<link rel="stylesheet" href="dashboard-app.css?v=0317bd120509">
 </head>
 <body>
 
@@ -32,7 +32,8 @@
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-plan" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><path d="M12 3v18M12 7h7M12 12H5M12 17h7"/></symbol>
-  <symbol id="i-ai" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/></symbol>
+  <!-- The three semicircles use the same positions and radius as the Vedhem logo. -->
+  <symbol id="i-ai" viewBox="455 615 891 569"><path d="M455 615H727A136 136 0 0 1 455 615ZM1074 615H1346A136 136 0 0 1 1074 615ZM896 1184A136 136 0 0 1 1168 1184Z"/></symbol>
 </svg>
 
 <div class="dx" hidden>
@@ -46,7 +47,7 @@
       <a href="#overview" data-v="overview" title="Overview"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="dx-lab">Overview</span></a>
       <a href="#planner" data-v="planner" title="Planner"><svg class="i" aria-hidden="true"><use href="#i-plan"/></svg><span class="dx-lab">Planner</span></a>
       <a href="#map" data-v="map" title="Content map"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span class="dx-lab">Content map</span></a>
-      <a href="#ai" data-v="ai" title="Vedhem AI"><svg class="i" aria-hidden="true"><use href="#i-ai"/></svg><span class="dx-lab">Vedhem AI</span></a>
+      <a href="#ai" data-v="ai" title="Vedhem AI"><svg class="i ai-brand" aria-hidden="true"><use href="#i-ai"/></svg><span class="dx-lab">Vedhem AI</span></a>
       <a href="#calendar" data-v="calendar" title="Calendar"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg><span class="dx-lab">Calendar</span></a>
       <a href="#analytics" data-v="analytics" title="Analytics"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="dx-lab">Analytics</span></a>
       <a href="#settings" data-v="settings" title="Settings"><svg class="i" aria-hidden="true"><use href="#i-set"/></svg><span class="dx-lab">Settings</span></a>
@@ -108,7 +109,7 @@
         <div class="ai-heading"><div><p class="eyebrow">Your creative thinking partner</p><h2>Vedhem AI</h2></div><button class="btn line sm" id="ai-new" type="button">New chat</button></div>
         <details class="ai-settings" id="ai-settings"><summary>AI connection <span id="ai-connection-state">Connect your provider</span></summary><div class="ai-settings-body"><div class="form-grid"><label>Provider<select id="ai-provider"><option value="openai">OpenAI</option><option value="xai">Grok</option></select></label><label>API key<input type="password" id="ai-key" autocomplete="off" placeholder="Your provider API key"></label></div><p class="db-note">Your key and conversation stay in this tab. Messages go directly to your provider. Provider charges apply.</p></div></details>
         <div class="ai-chat">
-          <div class="ai-welcome" id="ai-welcome"><span class="ai-mark" aria-hidden="true"><svg class="i"><use href="#i-ai"/></svg></span><h3>What are we creating today?</h3><p>A fresh angle, a stronger hook, or a plan for what’s next.</p><div class="ai-prompts"><button type="button" data-prompt="Help me brainstorm five original video ideas for my audience. Ask about my niche first.">Find my next idea →</button><button type="button" data-prompt="Help me write a stronger opening hook for a video. Ask me what the video is about.">Make the first line count →</button><button type="button" data-prompt="Help me plan a realistic week of content. Ask about my goals and available time.">Plan a creative week →</button></div></div>
+          <div class="ai-welcome" id="ai-welcome"><span class="ai-mark" aria-hidden="true"><svg class="i ai-brand"><use href="#i-ai"/></svg></span><h3>What are we creating today?</h3><p>A fresh angle, a stronger hook, or a plan for what’s next.</p><div class="ai-prompts"><button type="button" data-prompt="Help me brainstorm five original video ideas for my audience. Ask about my niche first.">Find my next idea →</button><button type="button" data-prompt="Help me write a stronger opening hook for a video. Ask me what the video is about.">Make the first line count →</button><button type="button" data-prompt="Help me plan a realistic week of content. Ask about my goals and available time.">Plan a creative week →</button></div></div>
           <div class="ai-messages" id="ai-messages" role="log" aria-label="Conversation with Vedhem AI" aria-live="polite"></div>
           <form id="ai-form" class="ai-composer"><label class="sr-only" for="ai-brief">Message Vedhem AI</label><textarea id="ai-brief" rows="2" maxlength="3000" placeholder="Ask Vedhem AI anything about your content…" required></textarea><div class="ai-composer-actions"><span>Enter to send · Shift + Enter for a new line</span><button class="btn line sm" id="ai-stop" type="button" hidden>Stop</button><button class="btn sm" id="ai-generate" type="submit" aria-label="Send message">Send ↑</button></div></form>
           <div class="ai-feedback"><p id="ai-status" role="status"></p><button class="btn line sm" id="ai-retry" type="button" hidden>Retry reply</button></div>

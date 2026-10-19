@@ -631,18 +631,18 @@ html.theming *,html.theming *::before,html.theming *::after{transition:backgroun
 
 /* Subtle grid lines keep decorative backgrounds clear of body text. */
 :root{--gls:rgba(0,0,0,.05);--gl:rgba(0,0,0,.06)}
-[data-theme=dark]{--gls:rgba(255,255,255,.06);--gl:rgba(255,255,255,.05)}
+[data-theme=dark]{--gls:rgba(255,255,255,.08);--gl:rgba(255,255,255,.07)}
 @media(min-width:860px){
   :root{--gls:rgba(0,0,0,.12);--gl:rgba(0,0,0,.08)}
-  [data-theme=dark]{--gls:rgba(255,255,255,.05);--gl:rgba(255,255,255,.05)}
+  [data-theme=dark]{--gls:rgba(255,255,255,.08);--gl:rgba(255,255,255,.07)}
 }
 
 /* About and Contact place copy over the grids, so keep these even softer. */
 .semi-bg,.semi-bg~main{--gls:rgba(0,0,0,.035)}
-[data-theme=dark] .semi-bg,[data-theme=dark] .semi-bg~main{--gls:rgba(255,255,255,.04)}
+[data-theme=dark] .semi-bg,[data-theme=dark] .semi-bg~main{--gls:rgba(255,255,255,.06)}
 @media(min-width:860px){
   .semi-bg,.semi-bg~main{--gls:rgba(0,0,0,.08)}
-  [data-theme=dark] .semi-bg,[data-theme=dark] .semi-bg~main{--gls:rgba(255,255,255,.04)}
+  [data-theme=dark] .semi-bg,[data-theme=dark] .semi-bg~main{--gls:rgba(255,255,255,.06)}
 }
 @media(max-width:859px){.contact-info.strip{margin-top:36px}}
 
