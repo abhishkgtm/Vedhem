@@ -405,3 +405,34 @@ test('production copy guard rejects other brands, metadata and multi-platform pr
   fs.writeFileSync(path.join(temporary,'page.html'),'<h1>YouTube videos and Shorts</h1><p>Custom ideas welcome.</p>');
   assert.equal(checkSiteCopy(temporary),1);assert.ok(checkSiteCopy(root)>10);
 });
+
+test('analytics uses matched counts for rates and exact view shares',async t=>{
+  const {page}=await setup(t);await open(page,'analytics');
+  await page.waitForFunction(()=>window.dx?.live?.videos.length===2);
+  await page.evaluate(()=>window.dx.views.analytics.draw());
+  const stats=await page.locator('[data-stats=an]').innerText();
+  assert.match(stats,/7\.00%/); // Only the first upload has both likes and comments: (5 + 2) / 100.
+  const rows=page.locator('.an-table tbody tr');
+  assert.match(await rows.nth(0).innerText(),/66\.67%/);
+  assert.match(await rows.nth(1).innerText(),/33\.33%/);
+  assert.match(await rows.nth(1).innerText(),/6\.00%/);
+  assert.match(await rows.nth(1).innerText(),/—/);
+  assert.match(await page.locator('#an-summary').innerText(),/50\.00%/);
+  assert.equal(await page.locator('#an-details meter').count(),3);
+});
+
+test('analytics handles zero views, unavailable counts and empty snapshots',async t=>{
+  const {page}=await setup(t);await open(page,'analytics');
+  await page.waitForFunction(()=>window.dx?.live?.videos.length===2);
+  await page.evaluate(()=>{
+    window.dx.live.videos=[{id:'zero',t:'Zero views',v:0,l:0,c:0,url:'https://example.test/zero'},{id:'missing',t:'Missing views',v:null,l:4,c:null,url:'https://example.test/missing'}];
+    window.dx.views.analytics.draw();
+  });
+  assert.doesNotMatch(await page.locator('#v-analytics').innerText(),/NaN|Infinity/);
+  assert.equal(await page.locator('.an-table tbody tr').count(),1);
+  assert.match(await page.locator('.an-table tbody').innerText(),/Zero views\s+0\s+—\s+0\s+—\s+0\s+—/);
+  assert.equal(await page.locator('#an-details meter').count(),0);
+  await page.evaluate(()=>{window.dx.live.videos=[];window.dx.views.analytics.draw();});
+  assert.match(await page.locator('.an-table tbody').innerText(),/No upload statistics/);
+  assert.doesNotMatch(await page.locator('#v-analytics').innerText(),/NaN|Infinity/);
+});

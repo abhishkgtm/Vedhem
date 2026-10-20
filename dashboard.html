@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Vedhem">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light";if(localStorage.getItem("vedhem-sb")==="min")document.documentElement.dataset.sb="min"}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="dashboard-app.css?v=f6936479ce01">
+<link rel="stylesheet" href="dashboard-app.css?v=4e9ec2db2128">
 </head>
 <body>
 
@@ -128,6 +128,7 @@
         <p class="eyebrow">Learn from what you publish</p><h2>Channel analytics</h2><p class="db-sub">Current public statistics for your recent YouTube uploads. Refreshes every minute while this tab is active.</p>
         <div id="analytics-notice"></div><div class="db-grid db-stats" data-stats="an"></div>
         <div class="db-grid db-main"><section class="db-card"><h3>Recent upload performance</h3><p class="db-sub">Cumulative views, not daily views.</p><div id="an-ch" class="dx-meter"></div></section><section class="db-card"><h3>Most viewed uploads</h3><p class="db-sub">Ranked by each video’s own views, highest first. Latest 25 public uploads.</p><ol class="upload-ranking" id="an-top"></ol></section></div>
+        <div id="an-details"></div>
         <section class="db-card db-main"><h3>What the data tells you</h3><ul class="sg" id="an-sg"></ul><p class="db-note">Watch time, impressions, revenue and historical daily growth require a YouTube Analytics OAuth connection and are not shown here.</p></section>
       </section>
       <section class="dx-view" id="v-settings" aria-label="Settings" hidden>
@@ -168,6 +169,6 @@
 </dialog>
 
 <script src="vendor/supabase-2.45.4.js" defer></script>
-<script src="dashboard-app.js?v=5b9816680823" defer></script>
+<script src="dashboard-app.js?v=59b5491d71a1" defer></script>
 </body>
 </html>
