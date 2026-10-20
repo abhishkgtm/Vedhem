@@ -417,8 +417,13 @@ test('analytics uses matched counts for rates and exact view shares',async t=>{
   assert.match(await rows.nth(1).innerText(),/33\.33%/);
   assert.match(await rows.nth(1).innerText(),/6\.00%/);
   assert.match(await rows.nth(1).innerText(),/—/);
-  assert.match(await page.locator('#an-summary').innerText(),/50\.00%/);
+  assert.match(await page.locator('#an-summary').innerText(),/Top 5 upload view share\s+100\.00%\s+Top 2 of 2/);
   assert.equal(await page.locator('#an-details meter').count(),3);
+  await page.evaluate(()=>{
+    window.dx.live.videos=[5,10,50,5,20,10].map((v,i)=>({id:String(i),t:'Upload '+i,v,l:null,c:null,url:'https://example.test/'+i}));
+    window.dx.views.analytics.draw();
+  });
+  assert.match(await page.locator('#an-summary').innerText(),/Top 5 upload view share\s+95\.00%\s+Top 5 of 6/);
 });
 
 test('analytics handles zero views, unavailable counts and empty snapshots',async t=>{
