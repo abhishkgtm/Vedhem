@@ -443,9 +443,17 @@ test('calendar loads multiple history pages and shows old uploads on their actua
     requests++;const token=new URL(route.request().url()).searchParams.get('pageToken');
     return route.fulfill({contentType:'application/json',body:JSON.stringify({videos:[{id:token?'oldest':'older',t:token?'Oldest public video':'Older public video',date:token?'2019-02-28T12:00:00Z':'2020-02-29T12:00:00Z',url:'https://www.youtube.com/watch?v='+'c'.repeat(11)}],nextPageToken:token?null:'page-two'})});
   });
-  await open(page,'calendar');await page.locator('#cal-history-load').click();
+  await open(page,'calendar');
   await page.waitForFunction(()=>document.querySelector('#cal-history-load').textContent==='Upload history loaded');
   assert.equal(requests,2);
+  assert.match(await page.locator('#cal-history-status').innerText(),/2 public uploads loaded/);
+  await page.locator('#cal-oldest').click();
+  assert.equal(await page.locator('#cal-date').inputValue(),'2019-02-28');
+  await page.locator('#cal-prev').click();
+  assert.equal(await page.locator('#cal-date').inputValue(),'2019-01-28');
+  assert.equal(await page.locator('#cal [aria-pressed=true]').getAttribute('data-date'),'2019-01-28');
+  await page.locator('#cal-next').click();
+  assert.match(await page.locator('#cal-agenda').innerText(),/Oldest public video/);
   await page.locator('#cal-date').fill('2020-02-29');await page.locator('#cal-date').dispatchEvent('change');
   assert.equal(await page.locator('#cal [data-date]').count(),29);
   assert.match(await page.locator('#cal-agenda').innerText(),/Older public video/);
@@ -453,7 +461,7 @@ test('calendar loads multiple history pages and shows old uploads on their actua
   assert.equal(await page.locator('#cal [data-date]').count(),28);
   assert.match(await page.locator('#cal-agenda').innerText(),/Oldest public video/);
   await noOverflow(page);
-  await page.evaluate(()=>{window.dx.connections.youtube={channelId:'UC'+'z'.repeat(22)};window.dx.views.calendar.draw();});
+  await page.evaluate(()=>{window.dx.connections.youtube=null;window.dx.views.calendar.draw();});
   assert.doesNotMatch(await page.locator('#cal-agenda').innerText(),/Oldest public video/);
   assert.equal(await page.locator('#cal-history-load').innerText(),'Load all past uploads');
 });
@@ -465,7 +473,7 @@ test('calendar keeps loaded history after failure and retries the failed page',a
     if(token&&fail)return route.fulfill({status:503,contentType:'application/json',body:'{}'});
     return route.fulfill({contentType:'application/json',body:JSON.stringify({videos:token?[]:[{id:'historical',t:'Kept video',date:'2018-01-05T12:00:00Z'}],nextPageToken:token?null:'continue-here'})});
   });
-  await open(page,'calendar');await page.locator('#cal-history-load').click();
+  await open(page,'calendar');
   await page.waitForFunction(()=>document.querySelector('#cal-history-status').textContent.includes('Could not load'));
   await page.locator('#cal-date').fill('2018-01-05');await page.locator('#cal-date').dispatchEvent('change');
   assert.match(await page.locator('#cal-agenda').innerText(),/Kept video/);

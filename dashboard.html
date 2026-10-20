@@ -121,7 +121,7 @@
       </section>
       <section class="dx-view" id="v-calendar" aria-label="Calendar" hidden>
         <p class="eyebrow">A little room to create</p><div class="section-heading"><h2 id="cal-h">Calendar</h2><div class="calendar-controls"><button class="btn line sm" id="cal-prev" type="button" aria-label="Previous month">←</button><button class="btn line sm" id="cal-today" type="button">Today</button><button class="btn line sm" id="cal-next" type="button" aria-label="Next month">→</button></div></div>
-        <div class="calendar-history"><label for="cal-date">Go to date <input id="cal-date" type="date" min="0100-01-01" max="9999-12-31"></label><button class="btn line sm" type="button" id="cal-history-load">Load all past uploads</button><p class="db-sub" id="cal-history-status" role="status"></p></div><p class="db-sub" id="cal-sum"></p><div class="cal" id="cal"></div>
+        <div class="calendar-history"><label for="cal-date">Go to date <input id="cal-date" type="date" min="0100-01-01" max="9999-12-31"></label><button class="btn line sm" type="button" id="cal-history-load">Load all past uploads</button><button class="btn line sm" type="button" id="cal-oldest" disabled>Go to oldest loaded upload</button><p class="db-sub" id="cal-history-status" role="status"></p></div><p class="db-sub" id="cal-sum"></p><div class="cal" id="cal"></div>
         <section class="db-card db-main"><div class="card-heading"><h3 id="agenda-title">Selected day</h3><button class="btn line sm" type="button" id="cal-add">Add a post →</button></div><ul class="rows" id="cal-agenda"></ul></section>
       </section>
       <section class="dx-view" id="v-analytics" aria-label="Analytics" hidden>
@@ -169,6 +169,6 @@
 </dialog>
 
 <script src="vendor/supabase-2.45.4.js" defer></script>
-<script src="dashboard-app.js?v=c00eee095031" defer></script>
+<script src="dashboard-app.js?v=c56825929d47" defer></script>
 </body>
 </html>
