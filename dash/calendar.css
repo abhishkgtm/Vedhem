@@ -6,3 +6,5 @@
 .cd[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}.cd.now span{font-weight:700;text-decoration:underline}.cd.some{background:var(--g1)}
 @media(max-width:639px){.cal{gap:4px;padding:8px}.cd{min-height:56px;padding:6px}.cd em{display:none}.cd small{position:static;display:block;width:5px;height:5px;font-size:0;margin-top:6px}.cd span{font-size:.8rem}}
 .agenda-post{border:0;background:none;text-align:left;color:var(--accent);padding:8px 0;min-height:40px;flex:1;min-width:0;overflow-wrap:anywhere;font-size:.85rem;cursor:pointer}.agenda-post:hover{text-decoration:underline}
+
+.calendar-history{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0}.calendar-history label{font-size:.85rem}.calendar-history input{max-width:100%;min-height:40px;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--g2);border-radius:8px;padding:6px}.calendar-history p{flex-basis:100%;margin:0}

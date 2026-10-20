@@ -436,3 +436,40 @@ test('analytics handles zero views, unavailable counts and empty snapshots',asyn
   assert.match(await page.locator('.an-table tbody').innerText(),/No upload statistics/);
   assert.doesNotMatch(await page.locator('#v-analytics').innerText(),/NaN|Infinity/);
 });
+
+test('calendar loads multiple history pages and shows old uploads on their actual dates',async t=>{
+  const {page,context}=await setup(t);let requests=0;
+  await context.route('**/api/uploads?**',route=>{
+    requests++;const token=new URL(route.request().url()).searchParams.get('pageToken');
+    return route.fulfill({contentType:'application/json',body:JSON.stringify({videos:[{id:token?'oldest':'older',t:token?'Oldest public video':'Older public video',date:token?'2019-02-28T12:00:00Z':'2020-02-29T12:00:00Z',url:'https://www.youtube.com/watch?v='+'c'.repeat(11)}],nextPageToken:token?null:'page-two'})});
+  });
+  await open(page,'calendar');await page.locator('#cal-history-load').click();
+  await page.waitForFunction(()=>document.querySelector('#cal-history-load').textContent==='Upload history loaded');
+  assert.equal(requests,2);
+  await page.locator('#cal-date').fill('2020-02-29');await page.locator('#cal-date').dispatchEvent('change');
+  assert.equal(await page.locator('#cal [data-date]').count(),29);
+  assert.match(await page.locator('#cal-agenda').innerText(),/Older public video/);
+  await page.locator('#cal-date').fill('2019-02-28');await page.locator('#cal-date').dispatchEvent('change');
+  assert.equal(await page.locator('#cal [data-date]').count(),28);
+  assert.match(await page.locator('#cal-agenda').innerText(),/Oldest public video/);
+  await noOverflow(page);
+  await page.evaluate(()=>{window.dx.connections.youtube={channelId:'UC'+'z'.repeat(22)};window.dx.views.calendar.draw();});
+  assert.doesNotMatch(await page.locator('#cal-agenda').innerText(),/Oldest public video/);
+  assert.equal(await page.locator('#cal-history-load').innerText(),'Load all past uploads');
+});
+
+test('calendar keeps loaded history after failure and retries the failed page',async t=>{
+  const {page,context}=await setup(t);let fail=true;const tokens=[];
+  await context.route('**/api/uploads?**',route=>{
+    const token=new URL(route.request().url()).searchParams.get('pageToken');tokens.push(token);
+    if(token&&fail)return route.fulfill({status:503,contentType:'application/json',body:'{}'});
+    return route.fulfill({contentType:'application/json',body:JSON.stringify({videos:token?[]:[{id:'historical',t:'Kept video',date:'2018-01-05T12:00:00Z'}],nextPageToken:token?null:'continue-here'})});
+  });
+  await open(page,'calendar');await page.locator('#cal-history-load').click();
+  await page.waitForFunction(()=>document.querySelector('#cal-history-status').textContent.includes('Could not load'));
+  await page.locator('#cal-date').fill('2018-01-05');await page.locator('#cal-date').dispatchEvent('change');
+  assert.match(await page.locator('#cal-agenda').innerText(),/Kept video/);
+  fail=false;await page.locator('#cal-history-load').click();
+  await page.waitForFunction(()=>document.querySelector('#cal-history-load').textContent==='Upload history loaded');
+  assert.deepEqual(tokens,[null,'continue-here','continue-here']);
+});
