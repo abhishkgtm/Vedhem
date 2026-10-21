@@ -21,7 +21,7 @@
   };
   const filename = doc => (doc.title || 'Untitled script').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0,80) || 'script';
   function recovery(text) {
-    blocked = true; $('#sc-recovery').hidden = false; $('#sc-recovery-text').textContent = text;
+    blocked = true; if (current()) { editor.hidden = false; $('#sc-library-screen').hidden = true; } $('#sc-recovery').hidden = false; $('#sc-recovery-text').textContent = text;
     message('Not saved · action needed'); dx.notice(text, true);
   }
   function load() {
@@ -47,9 +47,38 @@
     const matches = docs.filter(d => (filter === 'all' || (filter === 'pinned' ? d.pinned : d.stage === filter)) && [d.title,d.body,d.audience,d.notes,d.takeaway].join(' ').toLocaleLowerCase().includes(q))
       .sort((a,b) => Number(!!b.pinned)-Number(!!a.pinned) || (b.updatedAt || '').localeCompare(a.updatedAt || ''));
     $('#sc-count').textContent = docs.length;
+    $('.sc-library-summary>span:last-child').textContent = docs.some(d => d.pinned) ? 'Pinned first · Recently edited' : 'Most recently edited first';
     $('#sc-results').textContent = `${matches.length} ${matches.length === 1 ? 'script' : 'scripts'}${q || filter !== 'all' ? ' found' : ''}`;
-    $('#sc-list').innerHTML = matches.length ? matches.map(d => `<button type="button" class="sc-list-item" data-sc-id="${esc(d.id)}" ${d.id === active ? 'aria-current="true"' : ''}><b>${d.pinned ? '· ' : ''}${esc(d.title || 'Untitled script')}</b><span>${esc(spoken(d.body).replace(/\s+/g,' ').slice(0,85) || 'Your next idea starts here…')}</span><small>${{draft:'Draft',ready:'Ready to record',recorded:'Recorded'}[d.stage]} <i>·</i> ${wordCount(spoken(d.body))} words${d.pinned ? ' · Pinned' : ''}</small></button>`).join('') : '<p class="sc-no-results">'+(docs.length ? 'No scripts match. Try another search or filter.' : 'Your ideas belong here. Start a new script.')+'</p>';
+    $('#sc-empty').hidden = docs.length > 0;
+    $('.sc-column-head').hidden = docs.length === 0;
+    $('#sc-list').innerHTML = matches.map(d => {
+      const words = wordCount(spoken(d.body)), seconds = Math.ceil(words / d.pace * 60);
+      const edited = new Date(d.updatedAt), validDate = !Number.isNaN(edited.getTime());
+      const dateLabel = validDate ? (edited.toDateString() === new Date().toDateString() ? 'Today' : edited.toLocaleDateString(undefined,{month:'short',day:'numeric'})) : '—';
+      return `<button type="button" class="sc-list-item" data-sc-id="${esc(d.id)}"><span class="sc-item-main"><span class="sc-item-icon" aria-hidden="true"><svg class="i"><use href="#i-script"/></svg></span><span class="sc-item-copy"><b>${esc(d.title || 'Untitled script')}${d.pinned ? ' · Pinned' : ''}</b><span>${esc(spoken(d.body).replace(/\s+/g,' ').slice(0,100) || 'No words yet. An idea waiting to happen.')}</span></span></span><span class="sc-stage-badge" data-stage="${d.stage}">${{draft:'Draft',ready:'Ready to record',recorded:'Recorded'}[d.stage]}</span><span class="sc-item-length">${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}<small>${words} words</small></span><span class="sc-item-date">${esc(dateLabel)}</span></button>`;
+    }).join('') || (docs.length ? '<p class="sc-no-results">No matching scripts. Try another search or filter.</p>' : '');
   }
+  function resizeWriting() {
+    if (editor.hidden || body.offsetParent === null) return;
+    for (const field of [fields.title,body]) { field.style.height = 'auto'; field.style.height = field.scrollHeight+'px'; }
+  }
+  function details(on, restoreFocus = false) {
+    $('#sc-details').hidden = !on;
+    $('.sc-editor-layout').classList.toggle('sc-details-open',on);
+    $('#sc-details-toggle').setAttribute('aria-expanded',String(on));
+    window.dxSelects?.close();
+    if (restoreFocus) $('#sc-details-toggle').focus();
+    requestAnimationFrame(resizeWriting);
+  }
+  function library() {
+    if (blocked) { dx.notice('Resolve the storage notice or export your open script before returning to the library.',true); return; }
+    focusMode(false); details(false); editor.hidden = true; $('#sc-library-screen').hidden = false;
+    try { sessionStorage.removeItem(key+':open'); } catch {}
+    list(); scrollTo({top:0,behavior:'instant'});
+    const previous = [...document.querySelectorAll('[data-sc-id]')].find(el => el.dataset.scId === active);
+    (previous || $('#sc-new')).focus({preventScroll:true});
+  }
+
   function stats() {
     const doc = current(); if (!doc) return;
     const words = wordCount(spoken(body.value)), seconds = Math.ceil(words / doc.pace * 60);
@@ -60,19 +89,21 @@
   }
   function show(id) {
     active = id; const doc = current();
-    editor.hidden = !doc; $('#sc-empty').hidden = !!doc;
+    editor.hidden = !doc; $('#sc-library-screen').hidden = !!doc;
+    details(false); $('#sc-find-panel').hidden = true; $('#sc-find-toggle').setAttribute('aria-expanded','false');
+    try { doc ? sessionStorage.setItem(key+':open',doc.id) : sessionStorage.removeItem(key+':open'); } catch {}
     if (doc) {
       for (const [name, el] of Object.entries(fields)) el.value = doc[name] ?? '';
       $('#sc-pin').setAttribute('aria-pressed', !!doc.pinned); $('#sc-pin').textContent = doc.pinned ? 'Pinned' : 'Pin script';
       if (!blocked) message(unsaved ? 'Not saved · export a copy' : 'Saved on this device');
-      stats();
+      stats(); window.dxSelects?.refresh(editor);
     }
-    list();
+    list(); requestAnimationFrame(resizeWriting);
   }
   function update() {
     const doc = current(); if (!doc) return;
     for (const [name, el] of Object.entries(fields)) doc[name] = name === 'pace' ? Math.min(220,Math.max(80,Number(el.value)||140)) : el.value;
-    doc.updatedAt = new Date().toISOString(); persist(); stats(); list();
+    doc.updatedAt = new Date().toISOString(); persist(); stats(); list(); resizeWriting();
   }
   function add(template = 'blank', source) {
     if (blocked) { dx.notice('Resolve the script storage notice before creating another script.', true); return; }
@@ -82,9 +113,11 @@
     docs.push(doc); persist(); $('#sc-search').value = ''; $('#sc-filter').value = 'all'; $('#sc-filter').dispatchEvent(new Event('change')); show(doc.id); $('#sc-title').focus();
   }
   function focusMode(on) {
+    if(on) details(false);
     view.classList.toggle('sc-focused',on); $('#sc-focus').setAttribute('aria-pressed',on); $('#sc-focus').textContent = on ? 'Exit focus' : 'Focus';
     $('#dx-side').inert = on || (innerWidth < 860 && !$('.dx').classList.contains('open'));
     $('.dx-top').inert = on; $('.workspace-meta').inert = on;
+    requestAnimationFrame(resizeWriting);
   }
   const openTemplates = () => $('#sc-template-dialog').showModal();
   $('#sc-new').addEventListener('click',openTemplates); $('#sc-start').addEventListener('click',openTemplates);
@@ -92,21 +125,31 @@
   document.querySelectorAll('[data-sc-template]').forEach(b => b.addEventListener('click',() => { $('#sc-template-dialog').close(); add(b.dataset.scTemplate); }));
   Object.values(fields).forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input',update));
   $('#sc-pace').addEventListener('change',() => { if(current()) $('#sc-pace').value = current().pace; });
+  $('#sc-back').addEventListener('click',library);
+  $('#sc-details-toggle').addEventListener('click',() => { const on = $('#sc-details').hidden; details(on); if(on && innerWidth < 860) $('#sc-details-close').focus(); });
+  $('#sc-details-close').addEventListener('click',() => details(false,true));
+  $('#sc-find-close').addEventListener('click',() => { $('#sc-find-panel').hidden = true; $('#sc-find-toggle').setAttribute('aria-expanded','false'); $('#sc-find-toggle').focus(); });
+  addEventListener('resize',() => requestAnimationFrame(resizeWriting));
   $('#sc-search').addEventListener('input',list); $('#sc-filter').addEventListener('change',list);
   $('#sc-list').addEventListener('click',e => {
     const button = e.target.closest('[data-sc-id]'); if (!button) return;
     if (blocked) { dx.notice('Save your open version as a new copy or load saved scripts before switching.', true); return; }
-    show(button.dataset.scId);
+    show(button.dataset.scId); scrollTo({top:0,behavior:'instant'}); $('#sc-title').focus({preventScroll:true});
   });
   $('#sc-pin').addEventListener('click',() => { const doc = current(); if (!doc) return; doc.pinned = !doc.pinned; persist(); $('#sc-pin').setAttribute('aria-pressed',doc.pinned); $('#sc-pin').textContent = doc.pinned ? 'Pinned' : 'Pin script'; list(); });
   $('#sc-focus').addEventListener('click',() => focusMode(!view.classList.contains('sc-focused')));
   $('#sc-outline').addEventListener('click',e => {
     const button = e.target.closest('[data-sc-offset]'); if (!button) return;
-    const at = Number(button.dataset.scOffset); body.focus(); body.setSelectionRange(at,body.value.indexOf('\n',at) < 0 ? body.value.length : body.value.indexOf('\n',at));
-    // Estimate wrapped lines so long scripts jump close to the selected section.
-    const columns = Math.max(20,body.clientWidth / (parseFloat(getComputedStyle(body).fontSize)*.52));
-    const lines = body.value.slice(0,at).split('\n').reduce((sum,line) => sum + Math.max(1,Math.ceil(line.length/columns)),0);
-    body.scrollTop = Math.max(0,(lines-2)*parseFloat(getComputedStyle(body).lineHeight));
+    const at = Number(button.dataset.scOffset);
+    if (innerWidth < 860) details(false);
+    requestAnimationFrame(() => {
+      body.focus({preventScroll:true}); body.setSelectionRange(at,body.value.indexOf('\n',at) < 0 ? body.value.length : body.value.indexOf('\n',at));
+      const columns = Math.max(20,body.clientWidth / (parseFloat(getComputedStyle(body).fontSize)*.52));
+      const lines = body.value.slice(0,at).split('\n').reduce((sum,line) => sum + Math.max(1,Math.ceil(line.length/columns)),0);
+      const top = body.getBoundingClientRect().top + (lines-1)*parseFloat(getComputedStyle(body).lineHeight)-180;
+      if (view.classList.contains('sc-focused')) view.scrollTop += top;
+      else scrollBy({top,behavior:'instant'});
+    });
   });
   function insert(text) {
     if (body.value.length - (body.selectionEnd-body.selectionStart) + text.length > body.maxLength) { message('Script limit reached · 100,000 characters'); return; }
@@ -181,7 +224,12 @@
   addEventListener('hashchange',() => { if (location.hash !== '#scripts') { focusMode(false); $('#sc-prompter').close(); } });
   document.addEventListener('keydown',e => {
     if (view.hidden) return;
-    if (e.key === 'Escape') focusMode(false);
+    if (e.key === 'Escape') {
+      if (!$('#sc-details').hidden) details(false,true);
+      else if (!$('#sc-find-panel').hidden) $('#sc-find-close').click();
+      else if ([...document.querySelectorAll('.sc-menu')].some(menu => menu.open)) document.querySelectorAll('.sc-menu').forEach(menu => menu.open=false);
+      else focusMode(false);
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if(current()) persist(); }
   });
   // The rehearsal view never starts moving automatically, including with reduced motion.
@@ -204,11 +252,16 @@
   $('#sc-size').addEventListener('input',e => $('#sc-prompter-text').style.fontSize = e.target.value+'px');
   $('#sc-prompter-close').addEventListener('click',() => prompter.close()); prompter.addEventListener('close',pause);
   document.addEventListener('visibilitychange',() => { if(document.hidden) pause(); });
-  $('.sc-more').addEventListener('click',e => { if(e.target.closest('button')) $('.sc-more').open = false; });
-  document.addEventListener('click',e => { if(!e.target.closest('.sc-more')) $('.sc-more').open = false; });
+  document.querySelectorAll('.sc-menu').forEach(menu => {
+    menu.addEventListener('click',e => { if(e.target.closest('button')) menu.open = false; });
+    document.addEventListener('click',e => { if(!menu.contains(e.target)) menu.open = false; });
+  });
   dx.views.scripts = {draw() {
     if (key) return;
     key = 'vedhem-scripts-v1:'+dx.user.id;
-    if (load()) show(docs[0]?.id || null);
+    if (load()) {
+      let remembered; try { remembered = sessionStorage.getItem(key+':open'); } catch {}
+      show(docs.some(d => d.id === remembered) ? remembered : null);
+    }
   }};
 })();

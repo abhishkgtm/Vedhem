@@ -627,6 +627,7 @@ test('consecutive card deletions can each be undone in order',async t=>{
 });
 
 async function newScript(page,template='blank') {
+  if(await page.locator('#sc-editor').isVisible()) await page.locator('#sc-back').click();
   await page.locator('#sc-new').click();await page.locator('[data-sc-template="'+template+'"]').click();
   await page.locator('#sc-editor').waitFor({state:'visible'});
 }
@@ -644,7 +645,7 @@ test('scripts save the complete brief, support native undo and replacement, and 
   const {page,errors}=await setup(t,{width:1440});await open(page,'scripts');await newScript(page,'video');
   assert.equal(await page.locator('#sc-outline button').count(),5);
   await page.locator('#sc-title').fill('The first useful video');
-  await page.locator('.sc-brief summary').click();await page.locator('#sc-audience').fill('New creators');
+  await page.locator('#sc-details-toggle').click();await page.locator('#sc-audience').fill('New creators');
   await page.locator('#sc-takeaway').fill('Make a useful first video');await page.locator('#sc-notes').fill('B-roll: desk and camera');
   await page.locator('#sc-body').fill('## Hook\n[Close-up of camera]\nOne two three four five six seven.\n\n## Story\nEight nine ten eleven twelve thirteen fourteen.');
   assert.equal(await page.locator('#sc-words').innerText(),'14 words');assert.equal(await page.locator('#sc-duration').innerText(),'~0:06 spoken');
@@ -668,12 +669,14 @@ test('script library supports search, filtering, duplication, delete undo, expor
   await page.locator('#sc-title').fill('Original script');await page.locator('#sc-body').fill('A useful original idea.');
   await scriptAction(page,'#sc-duplicate');assert.equal(await page.locator('.sc-list-item').count(),2);
   assert.equal(await page.locator('#sc-title').inputValue(),'Original script (copy)');
+  await page.locator('#sc-back').click();
   await page.locator('#sc-search').fill('unmatched phrase');assert.equal(await page.locator('.sc-list-item').count(),0);
   await page.locator('#sc-search').fill('');await chooseOption(page,'#sc-filter','ready');assert.equal(await page.locator('.sc-list-item').count(),0);
-  await chooseOption(page,'#sc-filter','all');page.once('dialog',d=>d.accept());await scriptAction(page,'#sc-delete');
+  await chooseOption(page,'#sc-filter','all');await page.locator('.sc-list-item').filter({hasText:'Original script (copy)'}).click();page.once('dialog',d=>d.accept());await scriptAction(page,'#sc-delete');
   assert.equal(await page.locator('.sc-list-item').count(),1);await page.locator('#sc-undo-button').click();assert.equal(await page.locator('.sc-list-item').count(),2);
   const exporting=page.waitForEvent('download');await scriptAction(page,'#sc-markdown');const exported=await exporting;
   assert.equal(exported.suggestedFilename(),'Original script copy.md');assert.match(fs.readFileSync(await exported.path(),'utf8'),/# Original script \(copy\)\n\nA useful original idea\./);
+  await page.locator('#sc-back').click();await page.locator('.sc-library-menu summary').click();
   const backup=page.waitForEvent('download');await page.locator('#sc-backup').click();const saved=await backup;
   const data=JSON.parse(fs.readFileSync(await saved.path(),'utf8'));assert.equal(data.scripts.length,2);
   await page.locator('#sc-import-file').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
@@ -704,7 +707,7 @@ test('scripts fit narrow screens and dark focus mode, and the rehearsal scroll p
 test('scripts isolate accounts and preserve both versions when another tab changes storage',async t=>{
   const {page,context,errors}=await setup(t,{width:1440});await open(page,'scripts');await newScript(page);
   await page.locator('#sc-title').fill('My script');await page.locator('#sc-body').fill('My first version');
-  const other=await context.newPage();await open(other,'scripts');await other.locator('#sc-body').fill('The version from another tab');
+  const other=await context.newPage();await open(other,'scripts');await other.locator('.sc-list-item').first().click();await other.locator('#sc-body').fill('The version from another tab');
   await page.locator('#sc-recovery').waitFor({state:'visible'});assert.equal(await page.locator('#sc-body').inputValue(),'My first version');
   await page.locator('#sc-body').fill('Keep this local version too');
   await page.locator('#sc-recover-copy').click();assert.equal(await page.locator('.sc-list-item').count(),2);
@@ -722,4 +725,42 @@ test('script storage failures retain the draft and offer a usable export without
   const download=page.waitForEvent('download');await scriptAction(page,'#sc-export');const exported=await download;
   assert.match(fs.readFileSync(await exported.path(),'utf8'),/Words that must not disappear/);
   await navigate(page,'planner');await navigate(page,'scripts');assert.equal(await page.locator('#sc-body').inputValue(),'Words that must not disappear');
+});
+
+
+test('scripts separate library browsing from writing and keep details optional on desktop and phones',async t=>{
+  const {page,errors}=await setup(t,{width:1440});await open(page,'scripts');
+  assert.equal(await page.locator('#sc-library-screen').isVisible(),true);
+  await newScript(page);await page.locator('#sc-title').fill('The story behind the first video');
+  await page.locator('#sc-body').fill('## A small beginning\nThe first video was not perfect. But it taught me something I could never learn by waiting.\n\n## What changed\nI stopped trying to make everything look finished. I started paying attention to what was useful.\n\n[Visual: the first rough sketch next to the finished result]\n\nThe real progress came from making one thing, sharing it, and listening.');
+  assert.equal(await page.locator('#sc-library-screen').isVisible(),false);
+  assert.equal(await page.locator('#sc-details').isVisible(),false);
+  await page.locator('#sc-details-toggle').click();await chooseOption(page,'#sc-stage','ready');
+  await page.locator('#sc-audience').fill('Creators making their first video');
+  await page.locator('#sc-details-close').click();
+  await page.screenshot({path:path.join(__dirname,'artifacts/scripts-redesign-editor.png'),fullPage:true});
+  await newScript(page);await page.locator('#sc-title').fill('Three ways to find your next idea');
+  await page.locator('#sc-body').fill('Start with the questions people keep asking you. A useful idea is often hiding in plain sight.');
+  await page.locator('#sc-back').click();await noOverflow(page);
+  assert.equal(await page.locator('.sc-list-item').count(),2);
+  const columns=await page.locator('.sc-column-head>span').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().x));
+  const row=await page.locator('.sc-list-item').first().locator(':scope>span').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().x));
+  assert.equal(row.length,4);row.forEach((x,i)=>assert.ok(Math.abs(x-columns[i])<2,'Library columns must align with their headings'));
+  await page.screenshot({path:path.join(__dirname,'artifacts/scripts-redesign-library.png'),fullPage:true});
+  await page.reload();await page.locator('#sc-library-screen').waitFor({state:'visible'});
+  await page.locator('.sc-list-item').filter({hasText:'The story behind the first video'}).click();
+  await page.locator('#sc-details-toggle').click();assert.match(await page.locator('#sc-stage-control').innerText(),/Ready to record/);
+  await page.locator('#sc-details-close').click();await page.setViewportSize({width:390,height:844});
+  await page.locator('.theme').click();await noOverflow(page);
+  await page.waitForFunction(()=>{const title=document.querySelector('#sc-title');return title.clientHeight>=title.scrollHeight;});
+  await page.screenshot({path:path.join(__dirname,'artifacts/scripts-redesign-mobile.png'),fullPage:true});
+  await page.locator('#sc-details-toggle').click();assert.equal(await page.locator('.sc-page').isVisible(),false);
+  await noOverflow(page);await page.locator('#sc-notes').fill('Keep the opening shot simple.');
+  await page.keyboard.press('Escape');assert.equal(await page.locator('.sc-page').isVisible(),true);
+  assert.equal(await page.locator('#sc-details-toggle').evaluate(el=>el===document.activeElement),true);
+  await page.locator('#sc-back').click();await page.reload();await page.locator('#sc-library-screen').waitFor({state:'visible'});
+  await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/scripts-redesign-mobile-library.png'),fullPage:true});
+  await page.locator('.sc-list-item').filter({hasText:'The story behind the first video'}).click();
+  assert.equal(await page.locator('#sc-notes').inputValue(),'Keep the opening shot simple.');
+  assert.deepEqual(errors,[]);
 });

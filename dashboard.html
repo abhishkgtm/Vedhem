@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Vedhem">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light";if(localStorage.getItem("vedhem-sb")==="min")document.documentElement.dataset.sb="min"}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="dashboard-app.css?v=91a61b28aa85">
+<link rel="stylesheet" href="dashboard-app.css?v=a33a279fd7e3">
 </head>
 <body>
 
@@ -107,30 +107,36 @@
         <p class="db-note planner-footnote">Dates are your publishing plan. Upload and schedule your videos in YouTube Studio.</p>
       </section>
       <section class="dx-view" id="v-scripts" aria-label="Scripts" hidden>
-        <div class="section-heading scripts-heading"><div><p class="eyebrow">From first thought to final take</p><h2>Scripts</h2><p class="db-sub">A quiet space for your next great video.</p></div><button class="btn sm" id="sc-new" type="button">＋ New script</button></div>
-        <div class="scripts-workspace">
-          <aside class="scripts-library" aria-label="Script library">
-            <div class="sc-library-head"><h3>Your scripts <span id="sc-count">0</span></h3><button class="sc-text-button" id="sc-backup" type="button">Export all</button></div>
-            <label class="sr-only" for="sc-search">Search scripts</label><input id="sc-search" type="search" placeholder="Search your scripts…">
+        <div id="sc-library-screen">
+          <div class="scripts-heading"><div><h2>Scripts</h2><p class="db-sub">Your ideas, ready for their next draft.</p></div><button class="btn sm" id="sc-new" type="button">＋ New script</button></div>
+          <div class="sc-library-toolbar">
+            <div class="sc-search-wrap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><label class="sr-only" for="sc-search">Search scripts</label><input id="sc-search" type="search" placeholder="Search your scripts"></div>
             <label class="sr-only" for="sc-filter">Filter scripts</label><select id="sc-filter"><option value="all">All scripts</option><option value="draft">Drafts</option><option value="ready">Ready to record</option><option value="recorded">Recorded</option><option value="pinned">Pinned</option></select>
-            <p id="sc-results" class="sc-caption" role="status"></p><div id="sc-list" class="sc-list"></div>
-            <p class="sc-storage-note">Saved on this device, for this account. Export a backup to keep a copy. <button class="sc-text-button" id="sc-import" type="button">Import backup</button><input id="sc-import-file" type="file" accept=".json,application/json" hidden></p>
-          </aside>
-          <div class="sc-main">
-            <div id="sc-empty" class="sc-empty"><svg class="i" aria-hidden="true"><use href="#i-script"/></svg><p class="eyebrow">Make room for an idea</p><h3>Every great video starts here.</h3><p>Start with a blank page or a little structure.<br>Your words. Your pace.</p><button class="btn sm" id="sc-start" type="button">Write your first script →</button></div>
-            <div id="sc-editor" hidden>
-              <div class="sc-editor-top"><span id="sc-save-state" role="status" aria-live="polite">Saved on this device</span><div class="sc-actions"><button class="btn line sm" id="sc-focus" type="button" aria-pressed="false">Focus</button><button class="btn line sm" id="sc-read" type="button">Rehearse</button><details class="sc-more"><summary aria-label="Script actions">•••</summary><div><button type="button" id="sc-copy">Copy text</button><button type="button" id="sc-export">Export .txt</button><button type="button" id="sc-markdown">Export .md</button><button type="button" id="sc-duplicate">Duplicate</button><button type="button" id="sc-delete">Delete script</button></div></details></div></div>
-              <div class="sc-recovery" id="sc-recovery" hidden><p id="sc-recovery-text" role="alert"></p><button class="btn line sm" id="sc-recover-copy" type="button">Save as a new copy</button><button class="btn line sm" id="sc-reload" type="button">Load saved scripts</button></div>
-              <div class="sc-document">
-                <label class="sr-only" for="sc-title">Script title</label><input id="sc-title" maxlength="160" placeholder="Untitled script" autocomplete="off">
-                <div class="sc-metadata"><label>Stage<select id="sc-stage"><option value="draft">Draft</option><option value="ready">Ready to record</option><option value="recorded">Recorded</option></select></label><button class="btn line sm" id="sc-pin" type="button" aria-pressed="false">Pin script</button></div>
-                <details class="sc-brief"><summary>Creative brief & production notes</summary><label>Who is this for?<input id="sc-audience" maxlength="400" placeholder="Your audience and what they care about"></label><label>One thing they should take away<input id="sc-takeaway" maxlength="500" placeholder="The promise this video will deliver"></label><label>Visuals, B-roll & references<textarea id="sc-notes" rows="3" maxlength="6000" placeholder="Shot ideas, links, reminders… These stay out of your spoken script."></textarea></label></details>
-                <div class="sc-toolbar" role="group" aria-label="Script writing tools"><button type="button" data-sc-insert="heading" title="Add a section heading">＋ Section</button><button type="button" data-sc-insert="cue" title="Add a production cue">[ Visual cue ]</button><button type="button" id="sc-find-toggle" aria-expanded="false" aria-controls="sc-find-panel">Find & replace</button></div>
-                <div class="sc-find" id="sc-find-panel" hidden><label>Find<input id="sc-find" maxlength="200" type="search"></label><label>Replace with<input id="sc-replacement" maxlength="200"></label><div><button class="btn line sm" id="sc-find-next" type="button">Find next</button><button class="btn line sm" id="sc-replace" type="button">Replace all</button></div><p id="sc-find-status" role="status"></p></div>
-                <div class="sc-writing"><label class="sr-only" for="sc-body">Script text</label><textarea id="sc-body" maxlength="100000" spellcheck="true" placeholder="Start with a line that makes someone stay…&#10;&#10;Use ## headings to organise your story.&#10;Put visual directions in [square brackets]."></textarea><nav class="sc-outline" aria-label="Script outline"><p class="eyebrow">Outline</p><div id="sc-outline"></div></nav></div>
-              </div>
-              <footer class="sc-footer"><span id="sc-words">0 words</span><span id="sc-duration">~0:00 spoken</span><label>Speaking pace <input id="sc-pace" type="number" min="80" max="220" step="5" value="140"> wpm</label><span class="sc-caption">Headings & [cues] excluded from timing</span></footer>
+            <details class="sc-menu sc-library-menu"><summary aria-label="Library actions" title="Library actions">•••</summary><div><button id="sc-backup" type="button">Export all scripts</button><button id="sc-import" type="button">Import backup</button></div></details><input id="sc-import-file" type="file" accept=".json,application/json" hidden>
+          </div>
+          <div class="sc-library-summary"><p id="sc-results" role="status"></p><span id="sc-count" class="sr-only">0</span><span>Most recently edited first</span></div>
+          <div class="sc-library-table"><div class="sc-column-head" aria-hidden="true"><span>Script</span><span>Stage</span><span>Length</span><span>Edited</span></div><div id="sc-list" class="sc-list"></div>
+            <div id="sc-empty" class="sc-empty"><span class="sc-empty-icon"><svg class="i" aria-hidden="true"><use href="#i-script"/></svg></span><h3>A place for your next idea.</h3><p>Start from scratch or choose a writing template.</p><button class="btn sm" id="sc-start" type="button">Create your first script</button></div>
+          </div>
+          <p class="sc-storage-note"><span aria-hidden="true">◦</span> Your scripts are saved on this device. Keep a backup with Export all scripts.</p>
+        </div>
+        <div id="sc-editor" hidden>
+          <header class="sc-editor-top"><button class="sc-back" id="sc-back" type="button">← <span>All scripts</span></button><span id="sc-save-state" role="status" aria-live="polite">Saved on this device</span><div class="sc-actions"><button class="btn line sm" id="sc-focus" type="button" aria-pressed="false">Focus</button><button class="btn sm" id="sc-read" type="button">Rehearse</button><details class="sc-menu sc-more"><summary aria-label="Script actions" title="Script actions">•••</summary><div><button type="button" id="sc-copy">Copy text</button><button type="button" id="sc-export">Export .txt</button><button type="button" id="sc-markdown">Export .md</button><button type="button" id="sc-duplicate">Duplicate</button><button type="button" id="sc-delete">Delete script</button></div></details></div></header>
+          <div class="sc-recovery" id="sc-recovery" hidden><p id="sc-recovery-text" role="alert"></p><button class="btn line sm" id="sc-recover-copy" type="button">Save as a new copy</button><button class="btn line sm" id="sc-reload" type="button">Load saved scripts</button></div>
+          <div class="sc-editor-layout">
+            <div class="sc-page">
+              <div class="sc-toolbar" role="group" aria-label="Script writing tools"><button type="button" data-sc-insert="heading" title="Insert a section heading">＋ Section</button><button type="button" data-sc-insert="cue" title="Insert a visual direction">Visual cue</button><button type="button" id="sc-find-toggle" aria-expanded="false" aria-controls="sc-find-panel">Find</button><button type="button" id="sc-details-toggle" aria-expanded="false" aria-controls="sc-details">Details <span aria-hidden="true">☷</span></button></div>
+              <div class="sc-find" id="sc-find-panel" hidden><label>Find<input id="sc-find" maxlength="200" type="search"></label><label>Replace with<input id="sc-replacement" maxlength="200"></label><div><button class="btn line sm" id="sc-find-next" type="button">Find next</button><button class="btn line sm" id="sc-replace" type="button">Replace all</button><button class="btn line sm" id="sc-find-close" type="button">Close</button></div><p id="sc-find-status" role="status"></p></div>
+              <div class="sc-document"><label class="sr-only" for="sc-title">Script title</label><textarea id="sc-title" rows="1" maxlength="160" placeholder="Untitled script" autocomplete="off"></textarea><label class="sr-only" for="sc-body">Script text</label><textarea id="sc-body" maxlength="100000" spellcheck="true" placeholder="What’s the first thing you want to say?"></textarea></div>
+              <footer class="sc-footer"><span id="sc-words">0 words</span><span aria-hidden="true">·</span><span id="sc-duration">~0:00 spoken</span><span class="sc-footer-hint">Make every word count.</span></footer>
             </div>
+            <aside id="sc-details" class="sc-details" aria-label="Script details" hidden>
+              <div class="sc-details-head"><h3>Script details</h3><button id="sc-details-close" type="button" aria-label="Close script details">×</button></div>
+              <div class="sc-metadata"><label>Stage<select id="sc-stage"><option value="draft">Draft</option><option value="ready">Ready to record</option><option value="recorded">Recorded</option></select></label><button class="btn line sm" id="sc-pin" type="button" aria-pressed="false">Pin script</button></div>
+              <details class="sc-brief" open><summary>Creative brief</summary><label>Audience<input id="sc-audience" maxlength="400" placeholder="Who are you speaking to?"></label><label>Key takeaway<input id="sc-takeaway" maxlength="500" placeholder="What should they remember?"></label><label>Production notes<textarea id="sc-notes" rows="4" maxlength="6000" placeholder="Visuals, B-roll, references…"></textarea></label></details>
+              <nav class="sc-outline" aria-label="Script outline"><h4>Outline</h4><div id="sc-outline"></div></nav>
+              <div class="sc-timing"><label>Speaking pace <span><input id="sc-pace" type="number" min="80" max="220" step="5" value="140"> words / min</span></label><p>Headings and [visual cues] are excluded from speaking time.</p></div>
+            </aside>
           </div>
         </div>
         <div class="sc-undo" id="sc-undo" hidden role="status"><span>Script deleted.</span><button class="btn line sm" type="button" id="sc-undo-button">Undo delete</button></div>
@@ -230,6 +236,6 @@
 </dialog>
 
 <script src="vendor/supabase-2.45.4.js" defer></script>
-<script src="dashboard-app.js?v=6f05f9ea677b" defer></script>
+<script src="dashboard-app.js?v=c9f0c6a2db3f" defer></script>
 </body>
 </html>
