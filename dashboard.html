@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Vedhem">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light";if(localStorage.getItem("vedhem-sb")==="min")document.documentElement.dataset.sb="min"}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="dashboard-app.css?v=32640eecb87c">
+<link rel="stylesheet" href="dashboard-app.css?v=91a61b28aa85">
 </head>
 <body>
 
@@ -32,6 +32,7 @@
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-plan" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><path d="M12 3v18M12 7h7M12 12H5M12 17h7"/></symbol>
+  <symbol id="i-script" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8ZM14 3v5h5M8 12h8M8 16h5"/></symbol>
   <!-- Vedhem AI uses the original Vedhem monogram. -->
   <symbol id="i-ai" viewBox="302 615 1195 569">
     <path d="M302 615H455A136 136 0 0 0 727 615H879L690 1184H492Z"/>
@@ -49,6 +50,7 @@
     <nav class="dx-nav" aria-label="Dashboard sections">
       <a href="#overview" data-v="overview" title="Overview"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="dx-lab">Overview</span></a>
       <a href="#planner" data-v="planner" title="Planner"><svg class="i" aria-hidden="true"><use href="#i-plan"/></svg><span class="dx-lab">Planner</span></a>
+      <a href="#scripts" data-v="scripts" title="Scripts"><svg class="i" aria-hidden="true"><use href="#i-script"/></svg><span class="dx-lab">Scripts</span></a>
       <a href="#map" data-v="map" title="Content map"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span class="dx-lab">Content map</span></a>
       <a href="#ai" data-v="ai" title="Vedhem AI"><svg class="i ai-brand" aria-hidden="true"><use href="#i-ai"/></svg><span class="dx-lab">Vedhem AI</span></a>
       <a href="#calendar" data-v="calendar" title="Calendar"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg><span class="dx-lab">Calendar</span></a>
@@ -104,6 +106,35 @@
         <div class="pl" id="pl" data-view="board"></div>
         <p class="db-note planner-footnote">Dates are your publishing plan. Upload and schedule your videos in YouTube Studio.</p>
       </section>
+      <section class="dx-view" id="v-scripts" aria-label="Scripts" hidden>
+        <div class="section-heading scripts-heading"><div><p class="eyebrow">From first thought to final take</p><h2>Scripts</h2><p class="db-sub">A quiet space for your next great video.</p></div><button class="btn sm" id="sc-new" type="button">＋ New script</button></div>
+        <div class="scripts-workspace">
+          <aside class="scripts-library" aria-label="Script library">
+            <div class="sc-library-head"><h3>Your scripts <span id="sc-count">0</span></h3><button class="sc-text-button" id="sc-backup" type="button">Export all</button></div>
+            <label class="sr-only" for="sc-search">Search scripts</label><input id="sc-search" type="search" placeholder="Search your scripts…">
+            <label class="sr-only" for="sc-filter">Filter scripts</label><select id="sc-filter"><option value="all">All scripts</option><option value="draft">Drafts</option><option value="ready">Ready to record</option><option value="recorded">Recorded</option><option value="pinned">Pinned</option></select>
+            <p id="sc-results" class="sc-caption" role="status"></p><div id="sc-list" class="sc-list"></div>
+            <p class="sc-storage-note">Saved on this device, for this account. Export a backup to keep a copy. <button class="sc-text-button" id="sc-import" type="button">Import backup</button><input id="sc-import-file" type="file" accept=".json,application/json" hidden></p>
+          </aside>
+          <div class="sc-main">
+            <div id="sc-empty" class="sc-empty"><svg class="i" aria-hidden="true"><use href="#i-script"/></svg><p class="eyebrow">Make room for an idea</p><h3>Every great video starts here.</h3><p>Start with a blank page or a little structure.<br>Your words. Your pace.</p><button class="btn sm" id="sc-start" type="button">Write your first script →</button></div>
+            <div id="sc-editor" hidden>
+              <div class="sc-editor-top"><span id="sc-save-state" role="status" aria-live="polite">Saved on this device</span><div class="sc-actions"><button class="btn line sm" id="sc-focus" type="button" aria-pressed="false">Focus</button><button class="btn line sm" id="sc-read" type="button">Rehearse</button><details class="sc-more"><summary aria-label="Script actions">•••</summary><div><button type="button" id="sc-copy">Copy text</button><button type="button" id="sc-export">Export .txt</button><button type="button" id="sc-markdown">Export .md</button><button type="button" id="sc-duplicate">Duplicate</button><button type="button" id="sc-delete">Delete script</button></div></details></div></div>
+              <div class="sc-recovery" id="sc-recovery" hidden><p id="sc-recovery-text" role="alert"></p><button class="btn line sm" id="sc-recover-copy" type="button">Save as a new copy</button><button class="btn line sm" id="sc-reload" type="button">Load saved scripts</button></div>
+              <div class="sc-document">
+                <label class="sr-only" for="sc-title">Script title</label><input id="sc-title" maxlength="160" placeholder="Untitled script" autocomplete="off">
+                <div class="sc-metadata"><label>Stage<select id="sc-stage"><option value="draft">Draft</option><option value="ready">Ready to record</option><option value="recorded">Recorded</option></select></label><button class="btn line sm" id="sc-pin" type="button" aria-pressed="false">Pin script</button></div>
+                <details class="sc-brief"><summary>Creative brief & production notes</summary><label>Who is this for?<input id="sc-audience" maxlength="400" placeholder="Your audience and what they care about"></label><label>One thing they should take away<input id="sc-takeaway" maxlength="500" placeholder="The promise this video will deliver"></label><label>Visuals, B-roll & references<textarea id="sc-notes" rows="3" maxlength="6000" placeholder="Shot ideas, links, reminders… These stay out of your spoken script."></textarea></label></details>
+                <div class="sc-toolbar" role="group" aria-label="Script writing tools"><button type="button" data-sc-insert="heading" title="Add a section heading">＋ Section</button><button type="button" data-sc-insert="cue" title="Add a production cue">[ Visual cue ]</button><button type="button" id="sc-find-toggle" aria-expanded="false" aria-controls="sc-find-panel">Find & replace</button></div>
+                <div class="sc-find" id="sc-find-panel" hidden><label>Find<input id="sc-find" maxlength="200" type="search"></label><label>Replace with<input id="sc-replacement" maxlength="200"></label><div><button class="btn line sm" id="sc-find-next" type="button">Find next</button><button class="btn line sm" id="sc-replace" type="button">Replace all</button></div><p id="sc-find-status" role="status"></p></div>
+                <div class="sc-writing"><label class="sr-only" for="sc-body">Script text</label><textarea id="sc-body" maxlength="100000" spellcheck="true" placeholder="Start with a line that makes someone stay…&#10;&#10;Use ## headings to organise your story.&#10;Put visual directions in [square brackets]."></textarea><nav class="sc-outline" aria-label="Script outline"><p class="eyebrow">Outline</p><div id="sc-outline"></div></nav></div>
+              </div>
+              <footer class="sc-footer"><span id="sc-words">0 words</span><span id="sc-duration">~0:00 spoken</span><label>Speaking pace <input id="sc-pace" type="number" min="80" max="220" step="5" value="140"> wpm</label><span class="sc-caption">Headings & [cues] excluded from timing</span></footer>
+            </div>
+          </div>
+        </div>
+        <div class="sc-undo" id="sc-undo" hidden role="status"><span>Script deleted.</span><button class="btn line sm" type="button" id="sc-undo-button">Undo delete</button></div>
+      </section>
       <section class="dx-view" id="v-map" aria-label="Content map" hidden>
         <p class="eyebrow">Your content library</p><h2>Content map</h2><p class="db-sub">Recent public YouTube uploads alongside the posts you mark published.</p>
         <input class="content-search" id="map-search" type="search" placeholder="Search your published content…" aria-label="Search published content">
@@ -149,6 +180,17 @@
 
 <div class="planner-undo" id="pl-undo" role="status" hidden><span id="pl-undo-text"></span><button class="btn line sm" id="pl-undo-go" type="button">Undo delete</button></div>
 
+<dialog id="sc-template-dialog" aria-labelledby="sc-template-title">
+  <div class="card-heading"><div><p class="eyebrow">A fresh start</p><h3 id="sc-template-title">What are you writing?</h3></div><button class="dx-ico" type="button" id="sc-template-close" aria-label="Close templates">×</button></div>
+  <p class="db-sub">Choose a starting point. Make every word your own.</p>
+  <div class="sc-templates"><button type="button" data-sc-template="blank"><b>Blank page</b><span>Just you and an idea.</span></button><button type="button" data-sc-template="video"><b>YouTube video</b><span>Hook → promise → story → payoff.</span></button><button type="button" data-sc-template="short"><b>YouTube Short</b><span>One idea. A sharp hook. A memorable ending.</span></button><button type="button" data-sc-template="tutorial"><b>Tutorial</b><span>A clear outcome, one step at a time.</span></button><button type="button" data-sc-template="story"><b>Storytelling</b><span>Set the scene. Build tension. Make it matter.</span></button></div>
+</dialog>
+<dialog id="sc-prompter" aria-labelledby="sc-prompter-title">
+  <div class="sc-prompter-head"><h3 id="sc-prompter-title">Rehearse your script</h3><button class="dx-ico" type="button" id="sc-prompter-close" aria-label="Close rehearsal">×</button></div>
+  <div id="sc-prompter-scroll" tabindex="0" aria-label="Script for rehearsal"><div id="sc-prompter-text"></div></div>
+  <div class="sc-prompter-controls"><button class="btn sm" type="button" id="sc-play">Start scrolling</button><button class="btn line sm" type="button" id="sc-restart">Restart</button><label>Scroll speed<input id="sc-speed" type="range" min="10" max="100" value="35"></label><label>Text size<input id="sc-size" type="range" min="24" max="64" value="36"></label></div>
+</dialog>
+
 <dialog id="post-editor" aria-labelledby="editor-title">
   <form id="post-form" class="post-form">
     <div class="card-heading"><div><p class="eyebrow">YouTube planner</p><h3 id="editor-title">Video plan</h3></div><button class="dx-ico" type="button" id="editor-close" aria-label="Close video editor">×</button></div>
@@ -188,6 +230,6 @@
 </dialog>
 
 <script src="vendor/supabase-2.45.4.js" defer></script>
-<script src="dashboard-app.js?v=0572b12f8dee" defer></script>
+<script src="dashboard-app.js?v=6f05f9ea677b" defer></script>
 </body>
 </html>

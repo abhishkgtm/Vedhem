@@ -106,7 +106,7 @@ test('live dashboard uses API values, shares persistent planner state, and fits 
   await page.locator('#post-form [type=submit]').click();await page.locator('#post-editor').waitFor({state:'hidden'});
   assert.equal(state.row.payload.items[0].date,plannedDate);
   await page.reload();await page.locator('.pl-open').filter({hasText:/A product launch/}).waitFor();
-  for(const section of ['overview','planner','calendar','map','analytics','ai','settings']){
+  for(const section of ['overview','planner','scripts','calendar','map','analytics','ai','settings']){
     await navigate(page,section);await noOverflow(page);
   }
   await navigate(page,'analytics');assert.match(await page.locator('[data-stats=an]').innerText(),/150/);assert.match(await page.locator('#an-sg').innerText(),/unavailable/);
@@ -159,7 +159,7 @@ test('fresh accounts start empty and another account’s device data is not load
   await context.addInitScript(old=>localStorage.setItem('vedhem-workspace-v1:'+old,JSON.stringify({items:[{id:'private',t:'Another account draft',s:'idea',ch:'YouTube',date:'',notes:''}]})),user.id);
   await open(page,'planner');
   assert.equal(await page.locator('.pl-item').count(),0);
-  for(const section of ['overview','planner','calendar','map','analytics','ai','settings']){await navigate(page,section);await noOverflow(page);}
+  for(const section of ['overview','planner','scripts','calendar','map','analytics','ai','settings']){await navigate(page,section);await noOverflow(page);}
   await navigate(page,'overview');assert.equal(await page.locator('[data-stats=ov] b').first().innerText(),'—');
   assert.match(await page.locator('#channel-notice').innerText(),/Link a YouTube channel/);
 });
@@ -180,7 +180,7 @@ test('onboarding is navigable, searchable, and usable at narrow phone widths',as
 test('desktop layouts and all dashboard sections fit without horizontal scrolling',async t=>{
   const {page,errors}=await setup(t,{width:1440});await open(page);
   await page.waitForFunction(()=>Boolean(window.dx.live));
-  for(const section of ['overview','planner','map','ai','calendar','analytics','settings']){await navigate(page,section);await noOverflow(page);}
+  for(const section of ['overview','planner','scripts','map','ai','calendar','analytics','settings']){await navigate(page,section);await noOverflow(page);}
   await navigate(page,'overview');await page.screenshot({path:path.join(__dirname,'artifacts/desktop-overview.png'),fullPage:true});assert.deepEqual(errors,[]);
 });
 
@@ -592,6 +592,8 @@ test('custom matte menus support keyboard, dialog Escape, outside dismissal and 
 
 test('every planner card can be deleted directly and undo restores the complete saved plan',async t=>{
   const {page,state,errors}=await setup(t,{width:1440});await open(page,'planner');
+  // These assertions inspect the cloud row; wait for initial sync before seeding it.
+  await page.waitForFunction(()=>document.querySelector('#storage-status').textContent==='Synced to your account');
   await page.evaluate(async()=>{
     for(const s of ['idea','draft','scheduled','published'])await dx.saveItem({t:'Video in '+s,s,date:s==='scheduled'?'2027-01-04':'',hook:'Keep the hook',notes:'Keep the notes',tasks:[{text:'Keep the checklist',done:true}]});
   });
@@ -622,4 +624,102 @@ test('consecutive card deletions can each be undone in order',async t=>{
   assert.equal(await page.locator('.pl-item').count(),2);
   await page.locator('#pl-undo-go').click();await page.locator('#pl-undo').waitFor({state:'hidden'});
   assert.deepEqual(state.row.payload.items.map(i=>i.t).sort(),['First idea','Second idea','Third idea']);
+});
+
+async function newScript(page,template='blank') {
+  await page.locator('#sc-new').click();await page.locator('[data-sc-template="'+template+'"]').click();
+  await page.locator('#sc-editor').waitFor({state:'visible'});
+}
+async function scriptAction(page,id) {
+  await page.locator('.sc-more summary').click();await page.locator(id).click();
+}
+test('dashboard theme control matches the homepage square shape and retains its theme',async t=>{
+  const {page}=await setup(t,{width:1440});await page.goto(base+'/index.html');
+  const shape=()=>page.locator('.theme').evaluate(el=>{const s=getComputedStyle(el);return [s.width,s.height,s.borderRadius,s.borderWidth];});
+  const home=await shape();await open(page,'scripts');assert.deepEqual(await shape(),home);
+  await page.locator('.theme').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  await page.reload();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+});
+test('scripts save the complete brief, support native undo and replacement, and estimate only spoken words',async t=>{
+  const {page,errors}=await setup(t,{width:1440});await open(page,'scripts');await newScript(page,'video');
+  assert.equal(await page.locator('#sc-outline button').count(),5);
+  await page.locator('#sc-title').fill('The first useful video');
+  await page.locator('.sc-brief summary').click();await page.locator('#sc-audience').fill('New creators');
+  await page.locator('#sc-takeaway').fill('Make a useful first video');await page.locator('#sc-notes').fill('B-roll: desk and camera');
+  await page.locator('#sc-body').fill('## Hook\n[Close-up of camera]\nOne two three four five six seven.\n\n## Story\nEight nine ten eleven twelve thirteen fourteen.');
+  assert.equal(await page.locator('#sc-words').innerText(),'14 words');assert.equal(await page.locator('#sc-duration').innerText(),'~0:06 spoken');
+  await chooseOption(page,'#sc-stage','ready');await page.locator('#sc-pin').click();
+  await page.locator('#sc-pace').fill('210');assert.equal(await page.locator('#sc-duration').innerText(),'~0:04 spoken');
+  const before=await page.locator('#sc-body').inputValue();await page.locator('#sc-body').focus();await page.keyboard.press('Control+End');
+  await page.locator('[data-sc-insert=cue]').click();assert.match(await page.locator('#sc-body').inputValue(),/Visual: describe/);
+  await page.keyboard.press('Control+z');assert.equal(await page.locator('#sc-body').inputValue(),before);
+  await page.locator('#sc-find-toggle').click();await page.locator('#sc-find').fill('One');await page.locator('#sc-replacement').fill('$& First');
+  await page.locator('#sc-replace').click();assert.match(await page.locator('#sc-body').inputValue(),/\$& First two/);
+  await page.keyboard.press('Control+z');assert.equal(await page.locator('#sc-body').inputValue(),before);
+  await page.reload();await page.locator('#sc-editor').waitFor({state:'visible'});
+  assert.equal(await page.locator('#sc-body').inputValue(),before);assert.equal(await page.locator('#sc-title').inputValue(),'The first useful video');
+  assert.equal(await page.locator('#sc-audience').inputValue(),'New creators');assert.equal(await page.locator('#sc-notes').inputValue(),'B-roll: desk and camera');
+  assert.equal(await page.locator('#sc-stage').inputValue(),'ready');assert.equal(await page.locator('#sc-pin').getAttribute('aria-pressed'),'true');
+  await navigate(page,'planner');await navigate(page,'scripts');assert.equal(await page.locator('#sc-body').inputValue(),before);
+  await page.screenshot({path:path.join(__dirname,'artifacts/desktop-scripts.png'),fullPage:true});assert.deepEqual(errors,[]);
+});
+test('script library supports search, filtering, duplication, delete undo, exports and backup import',async t=>{
+  const {page,errors}=await setup(t,{width:1440});await open(page,'scripts');await newScript(page);
+  await page.locator('#sc-title').fill('Original script');await page.locator('#sc-body').fill('A useful original idea.');
+  await scriptAction(page,'#sc-duplicate');assert.equal(await page.locator('.sc-list-item').count(),2);
+  assert.equal(await page.locator('#sc-title').inputValue(),'Original script (copy)');
+  await page.locator('#sc-search').fill('unmatched phrase');assert.equal(await page.locator('.sc-list-item').count(),0);
+  await page.locator('#sc-search').fill('');await chooseOption(page,'#sc-filter','ready');assert.equal(await page.locator('.sc-list-item').count(),0);
+  await chooseOption(page,'#sc-filter','all');page.once('dialog',d=>d.accept());await scriptAction(page,'#sc-delete');
+  assert.equal(await page.locator('.sc-list-item').count(),1);await page.locator('#sc-undo-button').click();assert.equal(await page.locator('.sc-list-item').count(),2);
+  const exporting=page.waitForEvent('download');await scriptAction(page,'#sc-markdown');const exported=await exporting;
+  assert.equal(exported.suggestedFilename(),'Original script copy.md');assert.match(fs.readFileSync(await exported.path(),'utf8'),/# Original script \(copy\)\n\nA useful original idea\./);
+  const backup=page.waitForEvent('download');await page.locator('#sc-backup').click();const saved=await backup;
+  const data=JSON.parse(fs.readFileSync(await saved.path(),'utf8'));assert.equal(data.scripts.length,2);
+  await page.locator('#sc-import-file').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+  await page.waitForFunction(()=>document.querySelector('#sc-count').textContent==='4');
+  const ids=await page.locator('.sc-list-item').evaluateAll(els=>els.map(el=>el.dataset.scId));assert.equal(new Set(ids).size,4);
+  await page.locator('#sc-import-file').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{invalid')});
+  await page.waitForFunction(()=>document.querySelector('#workspace-status').textContent.includes('not a valid JSON'));
+  assert.equal(await page.locator('.sc-list-item').count(),4);assert.deepEqual(errors,[]);
+});
+test('scripts fit narrow screens and dark focus mode, and the rehearsal scroll pauses and restarts',async t=>{
+  const {page,errors}=await setup(t,{width:320});await open(page,'scripts');await newScript(page,'short');
+  await page.locator('#sc-title').fill('A small-screen story');await page.locator('#sc-body').fill('## Opening\n[An invisible cue]\n'+('This is a line to practise aloud.\n\n'.repeat(40)));
+  await page.locator('.theme').click();await noOverflow(page);await page.locator('#sc-focus').click();await noOverflow(page);
+  assert.equal(await page.locator('#dx-side').evaluate(el=>el.inert),true);
+  await page.screenshot({path:path.join(__dirname,'artifacts/mobile-scripts-focus.png'),fullPage:true});
+  await page.keyboard.press('Escape');assert.equal(await page.locator('#sc-focus').getAttribute('aria-pressed'),'false');
+  await page.locator('#sc-read').click();await page.locator('#sc-prompter').waitFor({state:'visible'});
+  assert.doesNotMatch(await page.locator('#sc-prompter-text').innerText(),/invisible cue|Opening/);
+  assert.equal(await page.locator('#sc-prompter-scroll').evaluate(el=>el.scrollTop),0);
+  await page.locator('#sc-speed').fill('10');await page.locator('#sc-play').click();
+  await page.waitForFunction(()=>document.querySelector('#sc-prompter-scroll').scrollTop>3);
+  await page.locator('#sc-play').click();const paused=await page.locator('#sc-prompter-scroll').evaluate(el=>el.scrollTop);
+  await page.waitForTimeout(120);assert.equal(await page.locator('#sc-prompter-scroll').evaluate(el=>el.scrollTop),paused);
+  await page.locator('#sc-restart').click();assert.equal(await page.locator('#sc-prompter-scroll').evaluate(el=>el.scrollTop),0);
+  await page.keyboard.press('Escape');assert.equal(await page.locator('#sc-prompter').evaluate(el=>el.open),false);
+  await page.screenshot({path:path.join(__dirname,'artifacts/mobile-scripts.png'),fullPage:true});assert.deepEqual(errors,[]);
+});
+test('scripts isolate accounts and preserve both versions when another tab changes storage',async t=>{
+  const {page,context,errors}=await setup(t,{width:1440});await open(page,'scripts');await newScript(page);
+  await page.locator('#sc-title').fill('My script');await page.locator('#sc-body').fill('My first version');
+  const other=await context.newPage();await open(other,'scripts');await other.locator('#sc-body').fill('The version from another tab');
+  await page.locator('#sc-recovery').waitFor({state:'visible'});assert.equal(await page.locator('#sc-body').inputValue(),'My first version');
+  await page.locator('#sc-body').fill('Keep this local version too');
+  await page.locator('#sc-recover-copy').click();assert.equal(await page.locator('.sc-list-item').count(),2);
+  const docs=await page.evaluate(id=>JSON.parse(localStorage.getItem('vedhem-scripts-v1:'+id)).scripts,user.id);
+  assert.deepEqual(docs.map(d=>d.body).sort(),['Keep this local version too','The version from another tab']);
+  const account=structuredClone(user);account.id='33333333-3333-4333-8333-333333333333';
+  const isolated=await setup(t,{account});await isolated.context.addInitScript(({id,docs})=>localStorage.setItem('vedhem-scripts-v1:'+id,JSON.stringify({version:1,scripts:docs})),{id:user.id,docs});
+  await open(isolated.page,'scripts');assert.equal(await isolated.page.locator('.sc-list-item').count(),0);assert.deepEqual(errors,[]);
+});
+test('script storage failures retain the draft and offer a usable export without claiming it is saved',async t=>{
+  const {page,context}=await setup(t,{width:1440});
+  await context.addInitScript(()=>{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key.startsWith('vedhem-scripts-v1:'))throw new DOMException('Full','QuotaExceededError');return set.call(this,key,value);};});
+  await open(page,'scripts');await newScript(page);await page.locator('#sc-body').fill('Words that must not disappear');
+  assert.match(await page.locator('#sc-save-state').innerText(),/Not saved/);
+  const download=page.waitForEvent('download');await scriptAction(page,'#sc-export');const exported=await download;
+  assert.match(fs.readFileSync(await exported.path(),'utf8'),/Words that must not disappear/);
+  await navigate(page,'planner');await navigate(page,'scripts');assert.equal(await page.locator('#sc-body').inputValue(),'Words that must not disappear');
 });

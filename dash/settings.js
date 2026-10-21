@@ -130,6 +130,7 @@
       if (error) throw error;
       try { await sb.auth.signOut({ scope: 'local' }); } catch (x) {}
       localStorage.removeItem('vedhem-workspace-v1:' + dx.user.id);
+      localStorage.removeItem('vedhem-scripts-v1:' + dx.user.id);
       location.href = 'index.html';
     } catch (x) { err.hidden = false; go.disabled = conf.value.trim() !== 'DELETE'; }
   });
