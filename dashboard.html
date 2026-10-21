@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Vedhem">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light";if(localStorage.getItem("vedhem-sb")==="min")document.documentElement.dataset.sb="min"}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="dashboard-app.css?v=48ee41e9c276">
+<link rel="stylesheet" href="dashboard-app.css?v=32640eecb87c">
 </head>
 <body>
 
@@ -83,25 +83,26 @@
         <section class="db-card db-main"><div class="card-heading"><h3>Up next</h3><a href="#calendar">View calendar →</a></div><p class="db-sub">Planning reminders. Publishing is managed on your channel.</p><ul class="rows" id="up"></ul></section>
       </section>
       <section class="dx-view" id="v-planner" aria-label="Planner" hidden>
-        <div class="section-heading planner-heading"><div><p class="eyebrow">A little structure. More room to create.</p><h2>Content planner</h2><p class="db-sub">Plan YouTube content or shape a custom idea.</p></div><button class="btn sm" id="pl-new" type="button">＋ New post</button></div>
+        <div class="section-heading planner-heading"><div><h2>YouTube planner</h2><p class="db-sub">Ideas to uploads, one clear next step.</p></div><button class="btn sm" id="pl-new" type="button">＋ New video</button></div>
+        <div id="pl-focus" class="planner-focus" hidden></div>
         <div class="planner-summary" id="pl-summary" aria-label="Your planning overview"></div>
-        <form class="pl-add" id="pl-add"><label class="sr-only" for="pl-t">New post title</label><span class="capture-icon" aria-hidden="true">＋</span><input id="pl-t" placeholder="Catch an idea before it gets away…" maxlength="160" required><span class="pl-youtube">YouTube</span><button class="btn sm" type="submit">Add idea</button></form>
+        <form class="pl-add" id="pl-add"><label class="sr-only" for="pl-t">New video idea</label><span class="capture-icon" aria-hidden="true">＋</span><input id="pl-t" placeholder="What’s your next video idea?" maxlength="160" required><button class="btn sm" type="submit">Add idea</button></form>
         <div class="planner-toolbar">
-          <input type="search" id="pl-search" placeholder="Search titles, notes, tasks…" aria-label="Find a planned post">
+          <input type="search" id="pl-search" placeholder="Search titles, notes, tasks…" aria-label="Find a planned video">
           <div class="planner-views" role="group" aria-label="Planner view"><button type="button" data-pl-view="board" aria-pressed="true">Board</button><button type="button" data-pl-view="list" aria-pressed="false">List</button></div>
           <button class="btn line sm" type="button" id="pl-filters-toggle" aria-expanded="false" aria-controls="pl-filters">Filters</button>
-          <select id="pl-sort" aria-label="Sort posts"><option value="date">Date: soonest first</option><option value="updated">Recently edited</option><option value="priority">Priority first</option><option value="title">Title: A–Z</option></select>
         </div>
         <div class="planner-filters" id="pl-filters" hidden>
-          <label>Status<select id="pl-status"><option value="">All statuses</option><option value="idea">Ideas</option><option value="draft">In progress</option><option value="scheduled">Scheduled</option><option value="published">Published</option></select></label>
+          <label>Status<select id="pl-status"><option value="">All statuses</option><option value="idea">Ideas</option><option value="draft">In production</option><option value="scheduled">Scheduled</option><option value="published">Published</option></select></label>
           <label>When<select id="pl-when"><option value="">Any date</option><option value="week">Next 7 days</option><option value="overdue">Overdue</option><option value="undated">No date yet</option></select></label>
+          <label>Format<select id="pl-format"><option value="">All formats</option><option value="Video">Video</option><option value="Short">Short</option><option value="Other">Custom</option></select></label>
           <label>Priority<select id="pl-priority"><option value="">Any priority</option><option value="high">High priority</option></select></label>
+          <label>Sort by<select id="pl-sort"><option value="date">Soonest first</option><option value="updated">Recently edited</option><option value="priority">Priority first</option><option value="title">Title: A–Z</option></select></label>
           <button class="btn line sm" type="button" id="pl-reset">Clear filters</button>
         </div>
-        <div class="planner-results"><p id="pl-count" role="status"></p><a href="#calendar">View calendar →</a></div>
-        <div class="planner-undo" id="pl-undo" role="status" hidden><span id="pl-undo-text"></span><button class="btn line sm" id="pl-undo-go" type="button">Undo delete</button></div>
+        <div class="planner-results"><div><p id="pl-count" role="status"></p><button type="button" id="pl-clear" hidden>Clear filters</button></div><a href="#calendar">View calendar →</a></div>
         <div class="pl" id="pl" data-view="board"></div>
-        <p class="db-note planner-footnote">Plan YouTube content and custom projects at your pace. Dates are reminders; Vedhem does not publish for you.</p>
+        <p class="db-note planner-footnote">Dates are your publishing plan. Upload and schedule your videos in YouTube Studio.</p>
       </section>
       <section class="dx-view" id="v-map" aria-label="Content map" hidden>
         <p class="eyebrow">Your content library</p><h2>Content map</h2><p class="db-sub">Recent public YouTube uploads alongside the posts you mark published.</p>
@@ -146,17 +147,35 @@
   </div>
 </div>
 
+<div class="planner-undo" id="pl-undo" role="status" hidden><span id="pl-undo-text"></span><button class="btn line sm" id="pl-undo-go" type="button">Undo delete</button></div>
+
 <dialog id="post-editor" aria-labelledby="editor-title">
-  <form id="post-form" class="post-form"><div class="card-heading"><div><p class="eyebrow">Make room for your next post</p><h3 id="editor-title">Edit post</h3></div><button class="dx-ico" type="button" id="editor-close" aria-label="Close post editor">×</button></div>
-    <input type="hidden" id="post-id"><label class="post-title-label">Post title<input id="post-title" maxlength="160" placeholder="Give your idea a working title" required></label>
-    <label>Format<select id="post-format"><option>Video</option><option>Short</option><option>Carousel</option><option>Image</option><option>Text</option><option value="Other">Custom</option></select></label>
-    <div class="form-grid"><label>Status<select id="post-state"><option value="idea">Idea</option><option value="draft">In progress</option><option value="scheduled">Scheduled</option><option value="published">Published</option></select></label><label>Priority<select id="post-priority"><option value="normal">Normal</option><option value="high">High priority</option></select></label></div>
-    <div class="form-grid"><label>Planned / published date<input type="date" id="post-date"></label><label>Time <span class="field-optional">optional · your local time</span><input type="time" id="post-time"></label></div>
-    <p class="editor-date-hint" id="post-date-hint">A date is required for scheduled posts. Dates are planning reminders.</p>
-    <label>Brief & notes<textarea id="post-notes" rows="5" maxlength="8000" placeholder="The angle, opening hook, key points, call to action…"></textarea></label>
-    <fieldset class="post-checklist"><legend>Production checklist <span id="post-task-count"></span></legend><div id="post-tasks"></div><button class="btn line sm" type="button" id="post-task-add">＋ Add a task</button><button class="btn line sm" type="button" id="post-task-template">Use starter checklist</button></fieldset>
-    <label>Content or asset link <span class="field-optional">optional</span><input id="post-url" type="url" maxlength="1000" placeholder="https://…"></label>
-    <p id="post-error" role="alert"></p><div class="post-footer"><button class="btn sm" type="submit">Save post</button><button class="btn line sm" type="button" id="post-duplicate">Duplicate</button><button class="post-delete" type="button" id="post-delete">Delete post</button></div>
+  <form id="post-form" class="post-form">
+    <div class="card-heading"><div><p class="eyebrow">YouTube planner</p><h3 id="editor-title">Video plan</h3></div><button class="dx-ico" type="button" id="editor-close" aria-label="Close video editor">×</button></div>
+    <input type="hidden" id="post-id"><label class="post-title-label">Working title<input id="post-title" maxlength="160" placeholder="A title your viewer would click" required></label>
+    <div class="form-grid"><label>Stage<select id="post-state"><option value="idea">Idea</option><option value="draft">In production</option><option value="scheduled">Scheduled</option><option value="published">Published</option></select></label><label>Format<select id="post-format"><option value="Video">Video</option><option value="Short">Short</option><option value="Other">Custom</option><option value="Carousel" hidden>Carousel</option><option value="Image" hidden>Image</option><option value="Text" hidden>Text</option></select></label></div>
+    <div class="post-tabs" role="tablist" aria-label="Video planning steps"><button type="button" role="tab" id="tab-brief" data-post-tab="brief" aria-controls="panel-brief" aria-selected="true">1. Brief</button><button type="button" role="tab" id="tab-production" data-post-tab="production" aria-controls="panel-production" aria-selected="false" tabindex="-1">2. Production</button><button type="button" role="tab" id="tab-publish" data-post-tab="publish" aria-controls="panel-publish" aria-selected="false" tabindex="-1">3. Publish</button></div>
+    <section id="panel-brief" class="post-panel" role="tabpanel" aria-labelledby="tab-brief">
+      <p class="post-section-help">Make the promise clear before you start creating.</p>
+      <label>Who is this for?<input id="post-audience" maxlength="240" placeholder="e.g. New creators editing their first video"></label>
+      <label>Opening hook<textarea id="post-hook" rows="2" maxlength="500" placeholder="What will make someone keep watching in the first 5 seconds?"></textarea></label>
+      <label>Outline & notes<textarea id="post-notes" rows="4" maxlength="8000" placeholder="The viewer’s takeaway, key points, story beats and call to action…"></textarea></label>
+      <label>Thumbnail concept<input id="post-thumbnail" maxlength="500" placeholder="One clear image + a few words that spark curiosity"></label>
+    </section>
+    <section id="panel-production" class="post-panel" role="tabpanel" aria-labelledby="tab-production" hidden>
+      <p class="post-section-help">One step at a time. Your first unfinished task appears on the board.</p>
+      <fieldset class="post-checklist"><legend>Production checklist <span id="post-task-count"></span></legend><div id="post-tasks"></div><button class="btn line sm" type="button" id="post-task-add">＋ Add task</button><button class="btn line sm" type="button" id="post-task-template">Use YouTube checklist</button></fieldset>
+      <label>Script or asset link <span class="field-optional">optional</span><input id="post-url" type="url" maxlength="1000" placeholder="https://…"></label>
+      <label>Priority<select id="post-priority"><option value="normal">Normal</option><option value="high">High priority</option></select></label>
+    </section>
+    <section id="panel-publish" class="post-panel" role="tabpanel" aria-labelledby="tab-publish" hidden>
+      <p class="post-section-help">Choose a target date, then upload and schedule in YouTube Studio.</p>
+      <div class="form-grid"><label>Target / published date<input type="date" id="post-date"></label><label>Time <span class="field-optional">optional · your local time</span><input type="time" id="post-time"></label></div>
+      <p class="editor-date-hint" id="post-date-hint"></p>
+      <div id="post-readiness" class="post-readiness"></div>
+      <a class="btn line sm studio-link" href="https://studio.youtube.com" target="_blank" rel="noopener noreferrer">Open YouTube Studio ↗</a>
+    </section>
+    <p id="post-error" role="alert"></p><div class="post-footer"><button class="btn sm" type="submit">Save plan</button><button class="btn line sm" type="button" id="post-duplicate">Duplicate</button><button class="post-delete" type="button" id="post-delete">Delete</button></div>
   </form>
 </dialog>
 
@@ -169,6 +188,6 @@
 </dialog>
 
 <script src="vendor/supabase-2.45.4.js" defer></script>
-<script src="dashboard-app.js?v=519aa1ee7cf7" defer></script>
+<script src="dashboard-app.js?v=0572b12f8dee" defer></script>
 </body>
 </html>

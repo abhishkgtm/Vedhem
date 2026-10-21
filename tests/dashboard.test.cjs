@@ -23,7 +23,7 @@ test.before(async()=>{
   browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),args:['--no-sandbox']});
 });
 test.after(async()=>{await browser?.close();if(server)await new Promise(r=>server.close(r));});
-async function setup(t,{width=390,cloud=true,account=user,channelError=false,syncDelay=0,insertDelay=0,serviceWorkers='block'}={}) {
+async function setup(t,{width=390,cloud=true,account=user,channelError=false,syncDelay=0,insertDelay=0,serviceWorkers='block',authenticated=true}={}) {
   const context=await browser.newContext({viewport:{width,height:844},serviceWorkers,reducedMotion:'reduce'});
   t.after(()=>context.close());
   const state={row:null,channelError,requests:0,profile:structuredClone(account),writes:0,aiCalls:0,aiMessages:[],aiDelay:0,aiError:false,snapshot:structuredClone(snapshot)};
@@ -61,7 +61,7 @@ async function setup(t,{width=390,cloud=true,account=user,channelError=false,syn
     }
     return route.abort();
   });
-  await context.addInitScript(account=>{
+  if(authenticated)await context.addInitScript(account=>{
     const encoded=value=>btoa(JSON.stringify(value));
     localStorage.setItem('sb-czkmhptdwjspmjwbyhoc-auth-token',JSON.stringify({
       access_token:encoded({alg:'HS256',typ:'JWT'})+'.'+encoded({sub:account.id,exp:Math.floor(Date.now()/1000)+3600})+'.fixture',
@@ -80,6 +80,14 @@ async function navigate(page,section) {
   await page.evaluate(s=>location.hash=s,section);
   await page.locator('#v-'+section).waitFor({state:'visible'});
 }
+async function chooseOption(page, selector, choice) {
+  const select=page.locator(selector),id=await select.getAttribute('id');
+  const value=typeof choice==='string'?choice:await select.evaluate((el,label)=>[...el.options].find(o=>o.textContent===label)?.value,choice.label);
+  await page.locator('[id="'+id+'-control"]').click();
+  const options=page.locator('[id="'+id+'-options"] [role=option]');
+  const index=await options.evaluateAll((els,value)=>els.findIndex(el=>el.dataset.value===value),value);
+  assert.ok(index>=0,'Custom option must exist: '+value);await options.nth(index).click();
+}
 async function noOverflow(page) {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), 'Page must fit the viewport');
 }
@@ -91,10 +99,10 @@ test('live dashboard uses API values, shares persistent planner state, and fits 
   assert.doesNotMatch(await page.locator('main').innerText(),/3,904|112K|Sample numbers/);
   await navigate(page,'planner');await page.locator('#pl-t').fill('A product launch');await page.locator('#pl-add [type=submit]').click();
   await page.locator('.pl-open').filter({hasText:/A product launch/}).click();
-  await page.locator('#post-state').selectOption('scheduled');
+  await chooseOption(page,'#post-state','scheduled');
   await page.locator('#post-form [type=submit]').click();
   assert.match(await page.locator('#post-error').innerText(),/Choose a date/);
-  await page.locator('#post-date').fill(plannedDate);await page.locator('#post-notes').fill('A useful behind-the-scenes story.');
+  await page.locator('#post-date').fill(plannedDate);await page.locator('#tab-brief').click();await page.locator('#post-notes').fill('A useful behind-the-scenes story.');
   await page.locator('#post-form [type=submit]').click();await page.locator('#post-editor').waitFor({state:'hidden'});
   assert.equal(state.row.payload.items[0].date,plannedDate);
   await page.reload();await page.locator('.pl-open').filter({hasText:/A product launch/}).waitFor();
@@ -252,12 +260,12 @@ test('planner supports a complete brief, checklist, scheduling, filters, duplica
   const date=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+2);return dx.day(d);});
   await page.locator('#pl-new').click();await page.locator('#post-title').fill('A useful tutorial');
   await page.locator('#post-notes').fill('Teach one small skill, then invite a practical next step.');
-  await page.locator('#post-format').selectOption('Short');await page.locator('#post-priority').selectOption('high');
+  await chooseOption(page,'#post-format','Short');await page.locator('#tab-production').click();await chooseOption(page,'#post-priority','high');
   await page.locator('#post-task-template').click();await page.locator('#post-tasks [type=checkbox]').first().check();
-  await page.locator('#post-state').selectOption('scheduled');await page.locator('#post-form [type=submit]').click();
+  await chooseOption(page,'#post-state','scheduled');await page.locator('#post-form [type=submit]').click();
   assert.match(await page.locator('#post-error').innerText(),/Choose a date/);
   await page.locator('#post-date').fill(date);await page.locator('#post-time').fill('15:30');
-  await page.locator('#post-url').fill('https://example.test/assets');await page.locator('#post-form [type=submit]').click();
+  await page.locator('#tab-production').click();await page.locator('#post-url').fill('https://example.test/assets');await page.locator('#post-form [type=submit]').click();
   await page.locator('#post-editor').waitFor({state:'hidden'});
   assert.equal(state.row.payload.items[0].tasks.filter(t=>t.done).length,1);
   assert.equal(state.row.payload.items[0].format,'Short');assert.equal(state.row.payload.items[0].time,'15:30');
@@ -281,7 +289,7 @@ test('planner supports a complete brief, checklist, scheduling, filters, duplica
 test('planner status controls request a date and drag moves preserve the brief',async t=>{
   const {page,state}=await setup(t,{width:1440});await open(page,'planner');
   await page.locator('#pl-t').fill('Move this idea');await page.locator('#pl-add [type=submit]').click();
-  await page.locator('.pl-item [data-status]').selectOption('scheduled');await page.locator('#post-editor').waitFor({state:'visible'});
+  await chooseOption(page,'.pl-item [data-status]','scheduled');await page.locator('#post-editor').waitFor({state:'visible'});
   assert.equal(await page.locator('#post-state').inputValue(),'scheduled');
   assert.equal(state.row.payload.items[0].s,'idea');await page.locator('#post-date').fill('2027-01-04');
   await page.locator('#post-form [type=submit]').click();await page.locator('#post-editor').waitFor({state:'hidden'});
@@ -315,8 +323,8 @@ test('AI provider errors can be retried without duplicating the user message',as
 test('calendar creates dated posts and opens their existing checklist',async t=>{
   const {page,state}=await setup(t);await open(page,'calendar');await page.locator('#cal-add').click();
   assert.ok(await page.locator('#post-date').inputValue());await page.locator('#post-title').fill('Create from the calendar');
-  await page.locator('#post-task-template').click();await page.locator('#post-form [type=submit]').click();await page.locator('#post-editor').waitFor({state:'hidden'});
-  await page.locator('#cal-agenda [data-edit]').click();assert.equal(await page.locator('#post-tasks .task-row').count(),4);
+  await page.locator('#tab-production').click();await page.locator('#post-task-template').click();await page.locator('#post-form [type=submit]').click();await page.locator('#post-editor').waitFor({state:'hidden'});
+  await page.locator('#cal-agenda [data-edit]').click();assert.equal(await page.locator('#post-tasks .task-row').count(),6);
   assert.equal(state.row.payload.items[0].t,'Create from the calendar');
 });
 test('post editor protects unsaved changes and detects a newer edit',async t=>{
@@ -340,21 +348,22 @@ test('versioned dashboard assets and account-local posts remain available offlin
   await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await page.locator('#pl-t').fill('An offline idea');await page.locator('#pl-add [type=submit]').click();
   await context.setOffline(true);await page.reload();await page.locator('.pl-open').filter({hasText:'An offline idea'}).waitFor();
-  assert.equal(await page.locator('#pl-count').innerText(),'1 post in your workspace');await noOverflow(page);assert.deepEqual(errors,[]);
+  assert.equal(await page.locator('#pl-count').innerText(),'1 video in your workspace');await noOverflow(page);assert.deepEqual(errors,[]);
 });
 
 test('planner filters and full post editor fit narrow phones in dark mode',async t=>{
   const {page,errors}=await setup(t,{width:320});await open(page,'planner');
   await page.locator('.dx-top .theme').click();await page.locator('#pl-filters-toggle').click();await noOverflow(page);
   await page.locator('#pl-new').click();await page.locator('#post-title').fill('A narrow phone workflow');
-  await page.locator('#post-task-template').click();await page.locator('#post-notes').fill('A full brief');await noOverflow(page);
+  await page.locator('#tab-production').click();await page.locator('#post-task-template').click();await page.locator('#tab-brief').click();await page.locator('#post-notes').fill('A full brief');await noOverflow(page);
   assert.ok(await page.locator('#post-form [type=submit]').isEnabled());
   const save=await page.locator('#post-form [type=submit]').boundingBox();assert.ok(save.y>=0&&save.y+save.height<=844,'Save action stays in view while editing a long post');
   await page.screenshot({path:path.join(__dirname,'artifacts/narrow-dark-editor.png'),fullPage:true});assert.deepEqual(errors,[]);
 });
 
 test('public pages offer YouTube only and keep navigation usable on phones',async t=>{
-  const {page,errors}=await setup(t,{width:390});
+  // Public/auth pages must be inspected signed out, before any account redirect.
+  const {page,errors}=await setup(t,{width:390,authenticated:false});
   const otherNetworks=/instagram|linkedin|twitter|tiktok|facebook|pinterest|snapchat|threads|\bx\.com\b/i;
   for(const file of fs.readdirSync(root).filter(name=>name.endsWith('.html'))){
     assert.doesNotMatch(fs.readFileSync(path.join(root,file),'utf8'),otherNetworks,file+' must not promote another social network');
@@ -390,7 +399,7 @@ test('homepage positions YouTube explicitly while custom plans stay usable',asyn
   await page.locator('summary').filter({hasText:'Can I use Vedhem for custom ideas?'}).click();
   assert.match(await page.locator('details[open]').innerText(),/do not need to link a channel/);
   await open(page,'planner');await page.locator('#pl-new').click();await page.locator('#post-title').fill('A custom creative project');
-  await page.locator('#post-format').selectOption({label:'Custom'});await page.locator('#post-notes').fill('A reusable idea and a practical checklist.');
+  await chooseOption(page,'#post-format',{label:'Custom'});await page.locator('#post-notes').fill('A reusable idea and a practical checklist.');
   await page.locator('#post-form [type=submit]').click();await page.locator('#post-editor').waitFor({state:'hidden'});
   assert.equal(state.row.payload.items[0].format,'Other');assert.match(await page.locator('.pl-open').innerText(),/Custom/);
   await page.reload();await page.locator('.pl-open').filter({hasText:'A custom creative project'}).waitFor();
@@ -485,4 +494,132 @@ test('calendar keeps loaded history after failure and retries the failed page',a
   fail=false;await page.locator('#cal-history-load').click();
   await page.waitForFunction(()=>document.querySelector('#cal-history-load').textContent==='Upload history loaded');
   assert.deepEqual(tokens,[null,'continue-here','continue-here']);
+});
+
+test('YouTube video brief, guided production and publish tabs persist and drive the next step',async t=>{
+  const {page,state,errors}=await setup(t,{width:1440});await open(page,'planner');
+  await page.locator('#pl-new').click();await page.locator('#post-title').fill('Build a better home studio');
+  await page.locator('#post-audience').fill('Creators recording in small rooms');
+  await page.locator('#post-hook').fill('This one change makes a tiny room sound like a studio.');
+  await page.locator('#post-thumbnail').fill('Before / after room, one light, big contrast');
+  await page.locator('#post-notes').fill('Compare the untreated room with the final setup.');
+  await chooseOption(page,'#post-state','draft');
+  await page.locator('#tab-brief').focus();await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('#tab-production').getAttribute('aria-selected'),'true');
+  await page.locator('#post-task-template').click();await page.locator('#post-tasks [type=checkbox]').first().check();
+  await chooseOption(page,'#post-priority','high');
+  await page.locator('#post-url').fill('not-a-url');await page.locator('#tab-brief').click();await page.locator('#post-form [type=submit]').click();
+  assert.equal(await page.locator('#tab-production').getAttribute('aria-selected'),'true','Invalid fields on a hidden tab must become visible');
+  await page.locator('#post-url').fill('https://example.test/studio-script');
+  await page.locator('#tab-publish').click();assert.match(await page.locator('#post-readiness').innerText(),/1 of 6.*complete/s);
+  await page.locator('#post-form [type=submit]').click();await page.locator('#post-editor').waitFor({state:'hidden'});
+  assert.match(await page.locator('.pl-next-task').innerText(),/Write the script & opening hook/);
+  assert.match(await page.locator('#pl-focus').innerText(),/KEEP CREATING/);
+  await page.reload();await page.locator('.pl-open').waitFor();await page.locator('#pl-focus button').click();
+  assert.equal(await page.locator('#tab-production').getAttribute('aria-selected'),'true');
+  await page.locator('#tab-brief').click();assert.equal(await page.locator('#post-audience').inputValue(),'Creators recording in small rooms');
+  assert.equal(await page.locator('#post-thumbnail').inputValue(),'Before / after room, one light, big contrast');
+  assert.equal(state.row.payload.items[0].hook,'This one change makes a tiny room sound like a studio.');
+  await page.locator('#tab-production').click();for(const box of await page.locator('#post-tasks [type=checkbox]').all())await box.check();
+  await page.locator('#post-form [type=submit]').click();await page.locator('#post-editor').waitFor({state:'hidden'});
+  assert.match(await page.locator('.pl-next-task').innerText(),/Production complete/);
+  await page.locator('#pl-search').fill('tiny room');assert.equal(await page.locator('.pl-item').count(),1);
+  await page.locator('#pl-filters-toggle').click();await chooseOption(page,'#pl-format','Short');assert.equal(await page.locator('.pl-item').count(),0);
+  await page.locator('#pl-clear').click();assert.equal(await page.locator('.pl-item').count(),1);
+  assert.deepEqual(errors,[]);
+});
+
+test('dropdown arrows stay inset across dashboard, dialogs, themes and viewport sizes',async t=>{
+  const {page,errors}=await setup(t,{width:1440});await open(page,'planner');
+  await page.evaluate(async()=>{
+    const date=new Date();date.setDate(date.getDate()+3);
+    for(const item of [
+      {t:'A week without my phone',s:'idea',format:'Video'},
+      {t:'My simple desk setup for better videos',s:'draft',format:'Video',tasks:[{text:'Record the desk tour',done:false}],priority:'high'},
+      {t:'Three lighting fixes in 30 seconds',s:'scheduled',date:dx.day(date),time:'18:00',format:'Short',tasks:[{text:'Check captions',done:false}]},
+      {t:'What I learned from my first 20 videos',s:'published',date:dx.day(),format:'Video'}
+    ])await dx.saveItem({...item,ch:'YouTube'});
+  });
+  const checkSelects=async()=>{
+    assert.equal(await page.locator('select:visible').count(),0,'System dropdowns must not be visible');
+    const metrics=await page.locator('.glass-select-trigger:visible').evaluateAll(els=>els.map(el=>{const box=el.getBoundingClientRect(),arrow=el.querySelector('svg').getBoundingClientRect();return {id:el.id,inset:box.right-arrow.right,gap:arrow.left-el.querySelector('.glass-select-value').getBoundingClientRect().right};}));
+    assert.ok(metrics.length);for(const m of metrics){assert.ok(m.inset>=16,m.id+' must have a 16px arrow inset');assert.ok(m.gap>=7,m.id+' text must not touch the arrow');}
+  };
+  await page.locator('#pl-filters-toggle').click();await checkSelects();await noOverflow(page);
+  fs.mkdirSync(path.join(__dirname,'artifacts'),{recursive:true});
+  await page.locator('#pl-filters-toggle').click();await page.screenshot({path:path.join(__dirname,'artifacts/youtube-planner-desktop.png'),fullPage:true});
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    for(const width of [1440,768,390,320]){
+      await page.setViewportSize({width,height:900});await checkSelects();await noOverflow(page);
+      await page.locator('#pl-new').click();
+      for(const tab of ['brief','production','publish']){await page.locator('#tab-'+tab).click();await checkSelects();await noOverflow(page);assert.ok(await page.locator('#post-editor').evaluate(el=>el.scrollWidth<=el.clientWidth),'Dialog must fit its width');}
+      await page.locator('#editor-close').click();
+    }
+  }
+  await page.setViewportSize({width:390,height:844});await page.locator('[data-pl-view=list]').click();
+  await page.screenshot({path:path.join(__dirname,'artifacts/youtube-planner-mobile-dark.png'),fullPage:true});
+  await navigate(page,'ai');await page.locator('#ai-settings').evaluate(el=>el.open=true);await checkSelects();
+  assert.deepEqual(errors,[]);
+});
+
+test('custom matte menus support keyboard, dialog Escape, outside dismissal and mobile placement',async t=>{
+  const {page,errors}=await setup(t,{width:390});await open(page,'planner');
+  await page.locator('#pl-new').click();await page.locator('#post-title').fill('A video with a custom menu');
+  const trigger=page.locator('#post-format-control'),menu=page.locator('#post-format-options');
+  await trigger.click();assert.equal(await trigger.getAttribute('aria-expanded'),'true');
+  assert.equal(await menu.locator('[role=option]').count(),3,'Legacy formats are preserved but not offered for new plans');
+  assert.equal(await menu.locator('[aria-selected=true]').innerText(),'Video\n✓');
+  const bounds=await menu.boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=390);assert.ok(bounds.y>=0&&bounds.y+bounds.height<=844);
+  assert.notEqual(await menu.evaluate(el=>getComputedStyle(el).backdropFilter),'none');
+  await page.keyboard.press('ArrowDown');assert.equal(await page.locator('#post-format').inputValue(),'Video','Arrows do not commit until Enter');
+  await page.keyboard.press('Enter');assert.equal(await page.locator('#post-format').inputValue(),'Short');assert.equal(await menu.isVisible(),false);
+  await trigger.click();await page.keyboard.press('Escape');assert.equal(await page.locator('#post-editor').evaluate(el=>el.open),true);assert.equal(await menu.isVisible(),false);
+  await trigger.focus();await page.keyboard.press('c');await page.keyboard.press('Enter');assert.equal(await page.locator('#post-format').inputValue(),'Other');
+  await trigger.click();await page.locator('#post-title').click();assert.equal(await menu.isVisible(),false);
+  await trigger.click();await page.keyboard.press('Tab');assert.equal(await menu.isVisible(),false);
+  await chooseOption(page,'#post-state','draft');
+  await page.locator('#post-form [type=submit]').click();await page.locator('#post-editor').waitFor({state:'hidden'});
+  await page.locator('.pl-card-actions .glass-select-trigger').click();await page.waitForTimeout(100);
+  assert.equal(await page.locator('.pl-card-actions .glass-menu').isVisible(),true,'Menu stays open after the trigger scrolls into view');
+  await page.screenshot({path:path.join(__dirname,'artifacts/custom-menu-mobile.png')});
+  await page.keyboard.press('Escape');await page.locator('#pl-filters-toggle').click();await chooseOption(page,'#pl-format','Short');
+  await page.locator('#pl-clear').click();assert.equal(await page.locator('#pl-format-control .glass-select-value').innerText(),'All formats');
+  await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.locator('#pl-format-control').click();
+  await page.waitForTimeout(100);assert.equal(await page.locator('#pl-format-options').isVisible(),true);await page.screenshot({path:path.join(__dirname,'artifacts/custom-menu-dark.png')});
+  assert.deepEqual(errors,[]);
+});
+
+test('every planner card can be deleted directly and undo restores the complete saved plan',async t=>{
+  const {page,state,errors}=await setup(t,{width:1440});await open(page,'planner');
+  await page.evaluate(async()=>{
+    for(const s of ['idea','draft','scheduled','published'])await dx.saveItem({t:'Video in '+s,s,date:s==='scheduled'?'2027-01-04':'',hook:'Keep the hook',notes:'Keep the notes',tasks:[{text:'Keep the checklist',done:true}]});
+  });
+  assert.equal(await page.locator('.pl-delete').count(),4);
+  const before=structuredClone(state.row.payload.items.find(i=>i.s==='draft'));
+  await page.locator('.pl-delete').filter({hasText:'Delete'}).nth(1).click();
+  await page.locator('#pl-undo').waitFor();assert.equal(await page.locator('#post-editor').evaluate(el=>el.open),false);
+  assert.equal(await page.locator('.pl-item').count(),3);assert.ok(!state.row.payload.items.some(i=>i.id===before.id));
+  await page.locator('#pl-undo-go').click();await page.waitForFunction(()=>dx.items.length===4);await page.locator('#pl-undo').waitFor({state:'hidden'});
+  const restored=state.row.payload.items.find(i=>i.id===before.id);assert.equal(restored.hook,before.hook);assert.deepEqual(restored.tasks,before.tasks);assert.equal(restored.s,'draft');
+  await page.locator('[data-pl-view=list]').click();await page.locator('#pl-search').fill('published');
+  assert.equal(await page.locator('.pl-delete').count(),1);await page.locator('.pl-delete').click();await page.locator('#pl-undo').waitFor();
+  assert.equal(await page.locator('.pl-item').count(),0);await page.locator('#pl-undo-go').click();await page.waitForFunction(()=>dx.items.length===4);await page.locator('#pl-undo').waitFor({state:'hidden'});
+  await page.reload();await page.waitForFunction(()=>dx.items.length===4);assert.equal(await page.locator('.pl-delete').count(),4);
+  assert.deepEqual(errors,[]);
+});
+
+
+test('consecutive card deletions can each be undone in order',async t=>{
+  const {page,state}=await setup(t);await open(page,'planner');
+  await page.evaluate(async()=>{for(const t of ['First idea','Second idea','Third idea'])await dx.saveItem({t,s:'idea'});});
+  for(const title of ['First idea','Second idea']){
+    await page.getByRole('button',{name:'Delete '+title,exact:true}).click();
+    await page.waitForFunction(title=>document.querySelector('#pl-undo-text').textContent.includes(title),title);
+  }
+  assert.equal(await page.locator('.pl-item').count(),1);
+  await page.locator('#pl-undo-go').click();await page.waitForFunction(()=>document.querySelector('#pl-undo-text').textContent.includes('First idea'));
+  assert.equal(await page.locator('.pl-item').count(),2);
+  await page.locator('#pl-undo-go').click();await page.locator('#pl-undo').waitFor({state:'hidden'});
+  assert.deepEqual(state.row.payload.items.map(i=>i.t).sort(),['First idea','Second idea','Third idea']);
 });

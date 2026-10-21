@@ -98,6 +98,7 @@ window.dx = (() => {
       if (url) { try { const parsed = new URL(url); if (parsed.protocol !== 'https:') throw Error(); } catch { throw Error('Use a full https:// link for your content or assets.'); } }
       const originalChannel = input.originalChannel || (input.ch && input.ch !== 'YouTube' ? input.ch : previous.ch && previous.ch !== 'YouTube' ? previous.ch : null);
       const next = { id: item.id || crypto.randomUUID(), t: item.t.trim().slice(0,160), ch: 'YouTube', s: input.s, date: input.date || '', notes: (input.notes || '').slice(0,8000),
+        audience: String(input.audience || '').slice(0,240), hook: String(input.hook || '').slice(0,500), thumbnail: String(input.thumbnail || '').slice(0,500),
         format: ['Video','Short','Carousel','Image','Text','Other'].includes(input.format) ? input.format : 'Video', priority: ['normal','high'].includes(input.priority) ? input.priority : 'normal', time: input.time || '', url: url.slice(0,1000),
         tasks: (Array.isArray(input.tasks) ? input.tasks : []).slice(0,8).map(t => ({ text: String(t.text || '').trim().slice(0,120), done: !!t.done })).filter(t => t.text),
         ...(originalChannel ? { originalChannel } : {}),
