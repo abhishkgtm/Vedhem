@@ -1,6 +1,11 @@
 /* Dashboard foundation: system fonts, no external font or marketing CSS dependency. */
 :root{--ink:#0a0a0a;--paper:#fff;--g1:#f5f5f5;--g2:#e2e2e2;--g3:#d4d4d4;--g4:#b5b5b5;--g5:#737373;--g6:#5c5c5c;--g7:#3d3d3d;--head:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--body:var(--head);--accent:#0a0a0a;--accent-soft:#ededed;color-scheme:light}
 :root[data-theme=dark]{--ink:#f5f5f5;--paper:#141414;--g1:#0b0b0b;--g2:#262626;--g3:#3a3a3a;--g4:#555555;--g5:#8c8c8c;--g6:#a6a6a6;--g7:#cfcfcf;--accent:#f5f5f5;--accent-soft:#232323;color-scheme:dark}
+/* Match homepage text selection, including controls with inverted surfaces. */
+::selection{background:#000;color:#fff;-webkit-text-fill-color:#fff}
+.btn:not(.line)::selection,.btn:not(.line) ::selection,.dx-nav a[aria-current=page]::selection,.dx-nav a[aria-current=page] ::selection{background:#fff;color:#000;-webkit-text-fill-color:#000}
+[data-theme=dark] ::selection{background:#fff;color:#000;-webkit-text-fill-color:#000}
+[data-theme=dark] .btn:not(.line)::selection,[data-theme=dark] .btn:not(.line) ::selection,[data-theme=dark] .dx-nav a[aria-current=page]::selection,[data-theme=dark] .dx-nav a[aria-current=page] ::selection{background:#000;color:#fff;-webkit-text-fill-color:#fff}
 *,*::before,*::after{box-sizing:border-box}body{margin:0;background:var(--g1);color:var(--ink);font:400 .95rem/1.6 var(--body);-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}button,input,textarea,select{font:inherit}button{color:inherit}h1,h2,h3,h4,p{margin:0}h1,h2,h3,h4{font-family:var(--head);font-weight:600;letter-spacing:-.03em}dl,dd{margin:0}button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 22px;border:1px solid var(--ink);border-radius:10px;background:var(--ink);color:var(--paper);font-size:.88rem;font-weight:600;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease}
