@@ -3,13 +3,13 @@
   const sb=window.vedhemSb, app=document.querySelector('.dx');
   if(!sb) { location.replace('login.html'); return; }
   const {$,$$}=dx;
-  const views={overview:'Overview',planner:'Planner',scripts:'Scripts',map:'Content map',ai:'Vedhem AI',calendar:'Calendar',analytics:'Analytics',settings:'Settings',team:'Team workspace'};
+  const views={overview:'Overview',planner:'Planner',scripts:'Scripts',map:'Content map',ai:'Vedhem AI',calendar:'Calendar',analytics:'Analytics',settings:'Settings',workspace:'Workspace'};
   const root=document.documentElement, side=$('#dx-side'), main=$('.dx-main'), burger=$('#dx-burger'), col=$('#dx-col');
   let shown=null, token=0, timer, leaving=false, initializing=false;
   const leave=()=>{if(leaving)return;leaving=true;clearInterval(timer);location.replace('login.html');};
   const load=n=>Promise.resolve();
   const route=async()=>{
-    const v=views[location.hash.slice(1)]?location.hash.slice(1):'overview', t=++token;
+    const requested=location.hash.slice(1), v=requested==='team'?'workspace':views[requested]?requested:'overview', t=++token;
     try{await load(v);if(t!==token)return;
       const previous=shown; shown=v;app.dataset.view=v;$$('.dx-view').forEach(el=>{el.hidden=el.id!=='v-'+v;});
       $$('.dx-nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));

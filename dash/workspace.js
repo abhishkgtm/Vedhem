@@ -74,7 +74,7 @@
  $('#team-create').onsubmit=e=>{e.preventDefault();action(e.submitter,async()=>{const id=await rpc('team_create',{workspace_name:$('#team-name').value});$('#team-create').reset();await home();await openWorkspace(id);});};
  $('#team-workspaces').onclick=e=>{const b=e.target.closest('[data-workspace]');if(b)action(b,()=>openWorkspace(b.dataset.workspace));};
  $('#team-incoming').onclick=e=>{const b=e.target.closest('[data-accept]');if(b)action(b,async()=>{const id=await rpc('team_accept',{invitation:b.dataset.accept});await home();await openWorkspace(id);});};
- $('#team-invite').onsubmit=e=>{e.preventDefault();action(e.submitter,async()=>{await rpc('team_invite',{w:active.id,invite_email:$('#team-email').value,invite_role:$('#team-invite-role').value});$('#team-email').value='';await openWorkspace(active.id);status('Invitation created. Ask this person to sign in, verify their email and open Team workspace.');});};
+ $('#team-invite').onsubmit=e=>{e.preventDefault();action(e.submitter,async()=>{await rpc('team_invite',{w:active.id,invite_email:$('#team-email').value,invite_role:$('#team-invite-role').value});$('#team-email').value='';await openWorkspace(active.id);status('Invitation created. Ask this person to sign in, verify their email and open Workspace.');});};
  $('#team-people').onclick=e=>{const b=e.target.closest('[data-member]');if(b&&confirm('Change this teammate’s access?'))action(b,async()=>{await rpc('team_member_change',{w:active.id,member_id:b.dataset.member,new_role:b.dataset.role==='remove'?null:b.dataset.role});await openWorkspace(active.id);});};
  $('#team-pending').onclick=e=>{const b=e.target.closest('[data-cancel]');if(b)action(b,async()=>{await rpc('team_cancel_invite',{invitation:b.dataset.cancel});await openWorkspace(active.id);});};
  $('#team-refresh').onclick=()=>openWorkspace(active.id);$('#team-back').onclick=home;$('#team-search').oninput=renderProjects;
@@ -94,5 +94,5 @@
   }await openWorkspace(active.id);status(copied+' personal projects copied. Originals kept.');
  });};
  addEventListener('beforeunload',e=>{if($('#team-editor').open&&dirty()){e.preventDefault();e.returnValue='';}});
- dx.views.team={draw:home};
+ dx.views.workspace={draw:home};
 })();

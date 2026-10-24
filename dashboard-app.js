@@ -1310,7 +1310,7 @@ window.dx = (() => {
  $('#team-create').onsubmit=e=>{e.preventDefault();action(e.submitter,async()=>{const id=await rpc('team_create',{workspace_name:$('#team-name').value});$('#team-create').reset();await home();await openWorkspace(id);});};
  $('#team-workspaces').onclick=e=>{const b=e.target.closest('[data-workspace]');if(b)action(b,()=>openWorkspace(b.dataset.workspace));};
  $('#team-incoming').onclick=e=>{const b=e.target.closest('[data-accept]');if(b)action(b,async()=>{const id=await rpc('team_accept',{invitation:b.dataset.accept});await home();await openWorkspace(id);});};
- $('#team-invite').onsubmit=e=>{e.preventDefault();action(e.submitter,async()=>{await rpc('team_invite',{w:active.id,invite_email:$('#team-email').value,invite_role:$('#team-invite-role').value});$('#team-email').value='';await openWorkspace(active.id);status('Invitation created. Ask this person to sign in, verify their email and open Team workspace.');});};
+ $('#team-invite').onsubmit=e=>{e.preventDefault();action(e.submitter,async()=>{await rpc('team_invite',{w:active.id,invite_email:$('#team-email').value,invite_role:$('#team-invite-role').value});$('#team-email').value='';await openWorkspace(active.id);status('Invitation created. Ask this person to sign in, verify their email and open Workspace.');});};
  $('#team-people').onclick=e=>{const b=e.target.closest('[data-member]');if(b&&confirm('Change this teammate’s access?'))action(b,async()=>{await rpc('team_member_change',{w:active.id,member_id:b.dataset.member,new_role:b.dataset.role==='remove'?null:b.dataset.role});await openWorkspace(active.id);});};
  $('#team-pending').onclick=e=>{const b=e.target.closest('[data-cancel]');if(b)action(b,async()=>{await rpc('team_cancel_invite',{invitation:b.dataset.cancel});await openWorkspace(active.id);});};
  $('#team-refresh').onclick=()=>openWorkspace(active.id);$('#team-back').onclick=home;$('#team-search').oninput=renderProjects;
@@ -1330,7 +1330,7 @@ window.dx = (() => {
   }await openWorkspace(active.id);status(copied+' personal projects copied. Originals kept.');
  });};
  addEventListener('beforeunload',e=>{if($('#team-editor').open&&dirty()){e.preventDefault();e.returnValue='';}});
- dx.views.team={draw:home};
+ dx.views.workspace={draw:home};
 })();
 
 ;
@@ -1339,13 +1339,13 @@ window.dx = (() => {
   const sb=window.vedhemSb, app=document.querySelector('.dx');
   if(!sb) { location.replace('login.html'); return; }
   const {$,$$}=dx;
-  const views={overview:'Overview',planner:'Planner',scripts:'Scripts',map:'Content map',ai:'Vedhem AI',calendar:'Calendar',analytics:'Analytics',settings:'Settings',team:'Team workspace'};
+  const views={overview:'Overview',planner:'Planner',scripts:'Scripts',map:'Content map',ai:'Vedhem AI',calendar:'Calendar',analytics:'Analytics',settings:'Settings',workspace:'Workspace'};
   const root=document.documentElement, side=$('#dx-side'), main=$('.dx-main'), burger=$('#dx-burger'), col=$('#dx-col');
   let shown=null, token=0, timer, leaving=false, initializing=false;
   const leave=()=>{if(leaving)return;leaving=true;clearInterval(timer);location.replace('login.html');};
   const load=n=>Promise.resolve();
   const route=async()=>{
-    const v=views[location.hash.slice(1)]?location.hash.slice(1):'overview', t=++token;
+    const requested=location.hash.slice(1), v=requested==='team'?'workspace':views[requested]?requested:'overview', t=++token;
     try{await load(v);if(t!==token)return;
       const previous=shown; shown=v;app.dataset.view=v;$$('.dx-view').forEach(el=>{el.hidden=el.id!=='v-'+v;});
       $$('.dx-nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
