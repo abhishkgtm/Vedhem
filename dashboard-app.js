@@ -1007,16 +1007,22 @@ window.dx = (() => {
 
 ;
 (() => {
- const {$}=dx;let access=null,checkoutLoading=null,busy=false;
+ const {$}=dx;let access=null,checkoutLoading=null,busy=false,refreshing=null,lastError='';
  async function api(path,body){const {data}=await vedhemSb.auth.getSession();if(!data.session)throw Error('Please sign in again.');const r=await fetch(vedhemConfig.apiBase+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(60000)});const json=await r.json();if(!r.ok)throw Error(json.error||'Could not connect.');return json;}
  function paint(){
   const pro=!!(access?.pro||access?.admin);$('#ai-lock').hidden=pro||!!access;$('.ai-chat').hidden=false;$('.ai-chat').inert=!pro;$('#ai-new').disabled=!pro;$('#ai-export').disabled=!pro;$('#v-ai').classList.toggle('ai-locked',!pro);if(pro&&$('#ai-pricing-dialog').open)$('#ai-pricing-dialog').close();
-  $('#billing-plan').textContent=access?.admin?'Admin · all Pro features unlocked':pro?'Vedhem Pro':'Vedhem Free';
+  $('#billing-plan').textContent=access?.admin?'Admin · all Pro features unlocked':pro?'Vedhem Pro':access?'Vedhem Free':'Plan not verified';
   $('#billing-usage').textContent=access?.admin?'Admin access':pro?'Pro active':'';
   $('#billing-upgrade').hidden=pro;$('#billing-upgrade').disabled=busy||!access?.checkoutReady;
   $('#ai-generate').disabled=!pro;$('#ai-lock-message').textContent='Vedhem AI is included with Pro. Upgrade in Settings to start creating.';
  }
- async function refresh(){try{access=await api('/api/billing/status');$('#billing-message').textContent='';}catch(error){access=null;$('#billing-message').textContent=error.message;$('#ai-lock-message').textContent=error.message;}paint();if(!access)$('#ai-lock-message').textContent='We could not verify your plan. Open Settings to retry.';return access;}
+ async function refresh(){
+  if(refreshing)return refreshing;
+  const buttons=[$('#billing-refresh'),$('#ai-pricing-refresh')],labels=buttons.map(b=>b.textContent);
+  buttons.forEach(b=>{b.disabled=true;b.textContent='Checking…';});$('#billing-message').textContent='Checking your plan…';$('#ai-pricing-status').textContent='Checking your access…';
+  refreshing=(async()=>{try{access=await api('/api/billing/status');lastError='';const text=access.admin?'Admin access confirmed.':access.pro?'Pro access confirmed.':'Your current plan is Free.';$('#billing-message').textContent=text;$('#ai-pricing-status').textContent=text;}catch(error){access=null;lastError=error.name==='TimeoutError'?'The plan check timed out. Please try again.':error.message;$('#billing-message').textContent=lastError;$('#ai-pricing-status').textContent=lastError;}finally{paint();buttons.forEach((b,i)=>{b.disabled=false;b.textContent=labels[i];});}return access;})();
+  try{return await refreshing;}finally{refreshing=null;}
+ }
  async function checkout(){if(busy)return;busy=true;paint();try{
   if(!access?.aiReady)throw Error('AI service setup is pending. Checkout is unavailable until it is ready.');
   if(!window.Razorpay){checkoutLoading=checkoutLoading||new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=resolve;s.onerror=()=>{checkoutLoading=null;reject(Error('Could not load secure checkout.'));};document.head.append(s);});await checkoutLoading;}
@@ -1026,7 +1032,7 @@ window.dx = (() => {
  }catch(error){$('#billing-message').textContent=error.message;}finally{busy=false;paint();}}
  $('#billing-upgrade').onclick=checkout;$('#billing-refresh').onclick=refresh;
  $('#ai-access-retry').onclick=()=>dx.aiOpen?.();
- dx.billing={get access(){return access;},api,refresh,async allowed(){const a=await refresh();return !!(a?.pro||a?.admin);}};
+ dx.billing={get access(){return access;},get error(){return lastError;},api,refresh,async allowed(){const a=await refresh();return !!(a?.pro||a?.admin);}};
 })();
 
 ;
@@ -1101,7 +1107,7 @@ window.dx = (() => {
   $('#ai-pricing-close').onclick=closePricing;pricing.addEventListener('cancel',e=>{e.preventDefault();closePricing();});
   $('#ai-pricing-view').onclick=()=>pricing.close();
   let opening=0;
-  dx.aiOpen=async()=>{const turn=++opening;resize();const access=await dx.billing.refresh();if(turn!==opening||location.hash!=='#ai')return;$('#ai-pricing-status').textContent=access?'':'We could not verify your access. Refresh access to try again.';if(!(access?.pro||access?.admin)&&!pricing.open)pricing.showModal();};
+  dx.aiOpen=async()=>{const turn=++opening;resize();const access=await dx.billing.refresh();if(turn!==opening||location.hash!=='#ai')return;$('#ai-pricing-status').textContent=access?(access.pro||access.admin?'Access confirmed.':'Your current plan is Free.'):(dx.billing.error||'We could not verify your access. Try again.');if(!(access?.pro||access?.admin)&&!pricing.open)pricing.showModal();};
   $('#ai-pricing-refresh').onclick=dx.aiOpen;
   addEventListener('hashchange',()=>{if(location.hash!=='#ai'){opening++;if(pricing.open)pricing.close();}});
   $('#ai-export').onclick=()=>{if(!messages.length){status('Your conversation will appear here once you start chatting.');return;}const url=URL.createObjectURL(new Blob([messages.map(m=>(m.role==='user'?'You':'Vedhem AI')+':\n'+m.content).join('\n\n')],{type:'text/plain'})),a=document.createElement('a');a.href=url;a.download='vedhem-ai-chat.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
