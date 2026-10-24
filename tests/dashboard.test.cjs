@@ -764,3 +764,72 @@ test('scripts separate library browsing from writing and keep details optional o
   assert.equal(await page.locator('#sc-notes').inputValue(),'Keep the opening shot simple.');
   assert.deepEqual(errors,[]);
 });
+
+test('a video plan creates one linked script, carries its brief, and completes only the script task when ready',async t=>{
+  const {page,errors}=await setup(t,{width:1440});await open(page,'planner');
+  await page.locator('#pl-new').click();await page.locator('#post-title').fill('My first YouTube setup');
+  await page.locator('#post-audience').fill('Creators filming their first video');await page.locator('#post-hook').fill('You can start with the camera you already own.');
+  await page.locator('#post-notes').fill('Show the lighting, sound, and camera placement.');
+  await page.locator('#tab-production').click();await page.locator('#post-task-template').click();
+  await page.locator('#post-script-open').click();await page.locator('#v-scripts').waitFor({state:'visible'});
+  assert.equal(await page.locator('#post-editor').evaluate(el=>el.open),false);
+  assert.equal(await page.locator('#sc-title').inputValue(),'My first YouTube setup');
+  assert.match(await page.locator('#sc-body').inputValue(),/camera you already own/);assert.match(await page.locator('#sc-body').inputValue(),/lighting, sound/);
+  assert.equal(await page.locator('#sc-audience').inputValue(),'Creators filming their first video');
+  const firstId=await page.evaluate(()=>JSON.parse(localStorage.getItem('vedhem-scripts-v1:'+dx.user.id)).scripts[0].id);
+  await page.locator('#sc-body').fill('A complete spoken script that belongs to this video.');
+  await page.locator('#sc-view-plan').click();await page.locator('#post-editor').waitFor({state:'visible'});
+  assert.equal(await page.locator('#post-script-open').innerText(),'Open script');
+  await page.locator('#post-script-open').click();await page.locator('#v-scripts').waitFor({state:'visible'});
+  assert.equal(await page.locator('#sc-body').inputValue(),'A complete spoken script that belongs to this video.');
+  await page.locator('#sc-details-toggle').click();await chooseOption(page,'#sc-stage','ready');
+  await page.waitForFunction(()=>dx.items[0]?.tasks?.find(t=>t.text==='Write the script & opening hook')?.done);
+  const tasks=await page.evaluate(()=>dx.items[0].tasks);assert.equal(tasks.filter(t=>t.done).length,1);assert.equal(tasks.length,6);
+  await page.reload();await page.locator('#sc-editor').waitFor({state:'visible'});
+  const scripts=await page.evaluate(()=>JSON.parse(localStorage.getItem('vedhem-scripts-v1:'+dx.user.id)).scripts);
+  assert.equal(scripts.length,1);assert.equal(scripts[0].id,firstId);assert.equal(scripts[0].planId,await page.evaluate(()=>dx.items[0].id));
+  await page.setViewportSize({width:390,height:844});await noOverflow(page);await page.locator('#sc-view-plan').click();
+  await page.locator('#post-editor').waitFor({state:'visible'});await noOverflow(page);assert.equal(await page.locator('#post-title').inputValue(),'My first YouTube setup');
+  assert.deepEqual(errors,[]);
+});
+
+test('existing scripts link without copying, reject occupied plans, and survive plan deletion and undo',async t=>{
+  const {page,errors}=await setup(t,{width:1440});await open(page,'scripts');await newScript(page);
+  await page.locator('#sc-title').fill('An existing script');await page.locator('#sc-body').fill('Keep these original words.');
+  await page.evaluate(async()=>{await dx.saveItem({t:'The linked video',s:'draft'});await dx.saveItem({t:'Another video',s:'idea'});});
+  await page.locator('#sc-link-plan').click();
+  const planId=await page.evaluate(()=>dx.items.find(i=>i.t==='The linked video').id);
+  await chooseOption(page,'#sc-link-video',planId);await page.locator('#sc-link-form [type=submit]').click();
+  await page.locator('#sc-link-dialog').waitFor({state:'hidden'});assert.match(await page.locator('#sc-plan-label').innerText(),/The linked video/);
+  assert.equal(await page.locator('#sc-body').inputValue(),'Keep these original words.');
+  await scriptAction(page,'#sc-duplicate');assert.equal(await page.locator('#sc-view-plan').isVisible(),false);
+  await page.locator('#sc-link-plan').click();await chooseOption(page,'#sc-link-video',planId);await page.locator('#sc-link-form [type=submit]').click();
+  assert.match(await page.locator('#sc-link-error').innerText(),/already has a script/);await page.locator('#sc-link-close').click();
+  await page.locator('#sc-back').click();await page.locator('.sc-list-item').filter({hasText:'An existing script'}).filter({hasNotText:'(copy)'}).click();
+  await page.locator('#sc-view-plan').click();await page.locator('#post-editor').waitFor({state:'visible'});await page.locator('#post-delete').click();
+  await page.locator('#post-editor').waitFor({state:'hidden'});await navigate(page,'scripts');
+  assert.match(await page.locator('#sc-plan-label').innerText(),/plan removed/);assert.equal(await page.locator('#sc-body').inputValue(),'Keep these original words.');
+  await page.locator('#pl-undo-go').click();await page.waitForFunction(()=>dx.items.some(i=>i.t==='The linked video'));
+  assert.equal(await page.locator('#sc-view-plan').isVisible(),true);
+  await page.locator('#sc-unlink-plan').click();assert.equal(await page.locator('#sc-view-plan').isVisible(),false);
+  assert.equal(await page.evaluate(()=>dx.items.length),2);assert.equal(await page.locator('#sc-body').inputValue(),'Keep these original words.');
+  assert.deepEqual(errors,[]);
+});
+
+test('planner can attach an existing ready script and invalid video plans create no dangling scripts',async t=>{
+  const {page,errors}=await setup(t,{width:390});await open(page,'scripts');await newScript(page);
+  await page.locator('#sc-title').fill('A finished script');await page.locator('#sc-body').fill('A finished recording script.');
+  await page.locator('#sc-details-toggle').click();await chooseOption(page,'#sc-stage','ready');await page.locator('#sc-details-close').click();
+  await navigate(page,'planner');await page.locator('#pl-new').click();await page.locator('#post-title').fill('Video to connect');
+  await page.locator('#post-script-link').click();await page.locator('#sc-link-dialog').waitFor({state:'visible'});
+  const scriptId=await page.evaluate(()=>JSON.parse(localStorage.getItem('vedhem-scripts-v1:'+dx.user.id)).scripts[0].id);
+  await chooseOption(page,'#sc-link-script',scriptId);await page.locator('#sc-link-form [type=submit]').click();
+  await page.locator('#sc-link-dialog').waitFor({state:'hidden'});await page.waitForFunction(()=>dx.items[0]?.tasks?.some(t=>t.done));
+  assert.equal(await page.locator('#sc-body').inputValue(),'A finished recording script.');
+  await navigate(page,'planner');await page.locator('#pl-new').click();await page.locator('#post-title').fill('Missing date');
+  await chooseOption(page,'#post-state','scheduled');await page.locator('#post-script-open').click();
+  assert.match(await page.locator('#post-error').innerText(),/Choose a date/);
+  assert.equal(await page.evaluate(()=>dx.items.length),1);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('vedhem-scripts-v1:'+dx.user.id)).scripts.length),1);
+  assert.deepEqual(errors,[]);
+});

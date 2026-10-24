@@ -10,7 +10,7 @@
     tutorial: '## The result\n[Show what the viewer will achieve.]\n\n\n## Before you begin\n[Tools, materials or knowledge they need.]\n\n\n## Step 1\n[One action and a clear demonstration.]\n\n\n## Step 2\n[Build on the first step.]\n\n\n## Common mistake\n[Help the viewer avoid a likely problem.]\n\n\n## Recap & next step\n[Show the finished result and what to try next.]\n',
     story: '## The opening moment\n[Drop the viewer into a specific scene.]\n\n\n## What I wanted\n[Set up the goal and why it mattered.]\n\n\n## What got in the way\n[Build tension with an obstacle.]\n\n\n## The turning point\n[What changed? Show the moment.]\n\n\n## What changed for me\n[Resolve the story with a takeaway the viewer can use.]\n'
   };
-  let key, raw = null, docs = [], active = null, blocked = false, unsaved = false, deleted = [];
+  let key, raw = null, docs = [], active = null, blocked = false, unsaved = false, deleted = [], rendered = false;
   const current = () => docs.find(d => d.id === active);
   const message = text => { $('#sc-save-state').textContent = text; };
   const spoken = text => text.replace(/^#{1,6}\s+.*$/gm, '').replace(/\[[^\]]*\]/g, '').trim();
@@ -28,7 +28,7 @@
     try {
       const stored = localStorage.getItem(key), parsed = stored ? JSON.parse(stored) : {scripts: []};
       if (!Array.isArray(parsed.scripts) || parsed.scripts.some(d => !d || typeof d.id !== 'string' || typeof d.body !== 'string')) throw Error();
-      docs = parsed.scripts.map(d => ({...d, title: String(d.title || '').slice(0,160), audience: String(d.audience || ''), takeaway: String(d.takeaway || ''), notes: String(d.notes || ''), stage: ['draft','ready','recorded'].includes(d.stage) ? d.stage : 'draft', pace: Math.min(220,Math.max(80,Number(d.pace)||140))}));
+      docs = parsed.scripts.map(d => ({...d, planId: typeof d.planId === 'string' ? d.planId : '', title: String(d.title || '').slice(0,160), audience: String(d.audience || ''), takeaway: String(d.takeaway || ''), notes: String(d.notes || ''), stage: ['draft','ready','recorded'].includes(d.stage) ? d.stage : 'draft', pace: Math.min(220,Math.max(80,Number(d.pace)||140))}));
       raw = stored; blocked = false; unsaved = false; $('#sc-recovery').hidden = true;
       return true;
     } catch { recovery('Your saved scripts could not be read. Your existing storage has not been overwritten. Export any open script before reloading.'); return false; }
@@ -39,7 +39,7 @@
     try {
       if (localStorage.getItem(key) !== raw) { recovery('Scripts changed in another tab. Your open version is kept here. Save it as a new copy or load the saved scripts.'); return false; }
       const next = JSON.stringify({version: 1, scripts: docs});
-      localStorage.setItem(key, next); raw = next; unsaved = false; message('Saved on this device'); return true;
+      localStorage.setItem(key, next); raw = next; unsaved = false; message('Saved on this device'); document.dispatchEvent(new Event('scriptschange')); return true;
     } catch { message('Not saved · export a copy'); dx.notice('Script storage is unavailable or full. Keep this tab open and export your scripts before leaving.', true); return false; }
   }
   function list() {
@@ -88,7 +88,7 @@
     $('#sc-outline').innerHTML = headings.length ? headings.map(h => `<button type="button" data-sc-offset="${h.index}">${esc(h[1])}</button>`).join('') : '<p>Add ## headings to give your story a shape.</p>';
   }
   function show(id) {
-    active = id; const doc = current();
+    rendered = true; active = id; const doc = current();
     editor.hidden = !doc; $('#sc-library-screen').hidden = !!doc;
     details(false); $('#sc-find-panel').hidden = true; $('#sc-find-toggle').setAttribute('aria-expanded','false');
     try { doc ? sessionStorage.setItem(key+':open',doc.id) : sessionStorage.removeItem(key+':open'); } catch {}
@@ -98,19 +98,21 @@
       if (!blocked) message(unsaved ? 'Not saved · export a copy' : 'Saved on this device');
       stats(); window.dxSelects?.refresh(editor);
     }
-    list(); requestAnimationFrame(resizeWriting);
+    $('#sc-link-status').textContent = ''; renderPlanLink(); list(); requestAnimationFrame(resizeWriting);
   }
   function update() {
     const doc = current(); if (!doc) return;
+    const previousStage = doc.stage;
     for (const [name, el] of Object.entries(fields)) doc[name] = name === 'pace' ? Math.min(220,Math.max(80,Number(el.value)||140)) : el.value;
-    doc.updatedAt = new Date().toISOString(); persist(); stats(); list(); resizeWriting();
+    doc.updatedAt = new Date().toISOString(); const saved = persist(); stats(); list(); resizeWriting(); renderPlanLink();
+    if (saved && previousStage !== doc.stage && doc.stage !== 'draft') syncScriptTask(doc).catch(error => $('#sc-link-status').textContent = error.message);
   }
   function add(template = 'blank', source) {
     if (blocked) { dx.notice('Resolve the script storage notice before creating another script.', true); return; }
     if (docs.length >= 100) { dx.notice('Your library holds 100 scripts. Export and remove finished scripts to make room.', true); return; }
     const now = new Date().toISOString();
     const doc = {title:'',body:templates[template] ?? '',audience:'',takeaway:'',notes:'',stage:'draft',pace:140,pinned:false,...source,id:crypto.randomUUID(),createdAt:now,updatedAt:now};
-    docs.push(doc); persist(); $('#sc-search').value = ''; $('#sc-filter').value = 'all'; $('#sc-filter').dispatchEvent(new Event('change')); show(doc.id); $('#sc-title').focus();
+    docs.push(doc); const saved = persist(); $('#sc-search').value = ''; $('#sc-filter').value = 'all'; $('#sc-filter').dispatchEvent(new Event('change')); show(doc.id); $('#sc-title').focus(); return saved ? doc : null;
   }
   function focusMode(on) {
     if(on) details(false);
@@ -177,7 +179,7 @@
     if (matches) { body.focus(); body.select(); insert(next); }
     $('#sc-find-status').textContent = `${matches} ${matches === 1 ? 'replacement' : 'replacements'} made. Undo in the editor to revert.`;
   });
-  $('#sc-duplicate').addEventListener('click',() => { const doc = current(); if(doc) add('blank',{...doc,title:(doc.title || 'Untitled script').slice(0,153)+' (copy)'}); });
+  $('#sc-duplicate').addEventListener('click',() => { const doc = current(); if(doc) add('blank',{...doc,planId:'',title:(doc.title || 'Untitled script').slice(0,153)+' (copy)'}); });
   $('#sc-delete').addEventListener('click',() => {
     const doc = current(); if (!doc || blocked) return;
     if (!confirm(`Delete “${doc.title || 'Untitled script'}”? You can undo this until you leave this page.`)) return;
@@ -213,7 +215,7 @@
     const previous = docs;
     if (!load()) return;
     if (docs.length >= 100) { docs = previous; recovery('The saved library is full. Export your open script, then load saved scripts to make room.'); return; }
-    add('blank',{...copy,title:(copy.title || 'Untitled script').slice(0,148)+' (recovered)'});
+    add('blank',{...copy,planId:'',title:(copy.title || 'Untitled script').slice(0,148)+' (recovered)'});
   });
   addEventListener('storage',e => {
     if (!key || (e.key !== key && e.key !== null) || e.newValue === raw) return;
@@ -256,12 +258,92 @@
     menu.addEventListener('click',e => { if(e.target.closest('button')) menu.open = false; });
     document.addEventListener('click',e => { if(!menu.contains(e.target)) menu.open = false; });
   });
+  function ensure() {
+    if (!dx.user) return false;
+    if (!key) { key = 'vedhem-scripts-v1:'+dx.user.id; return load(); }
+    return !blocked;
+  }
+  const scriptTask = task => /\b(?:write|writing|draft|finish|prepare)\b.*\bscript\b|\bscript\b.*\b(?:writing|draft)\b/i.test(task.text);
+  function renderPlanLink() {
+    const doc = current(); if (!doc) return;
+    const plan = dx.items.find(i => i.id === doc.planId);
+    $('#sc-plan-label').textContent = plan ? plan.t : doc.planId ? 'Video plan removed · your script is kept' : 'No video plan linked';
+    $('#sc-view-plan').hidden = !plan; $('#sc-link-plan').hidden = !!plan;
+    $('#sc-unlink-plan').hidden = !doc.planId;
+    $('#sc-sync-task').hidden = !plan || doc.stage === 'draft' || (plan.tasks || []).some(t => scriptTask(t) && t.done);
+  }
+  async function syncScriptTask(doc) {
+    if (!doc.planId || doc.stage === 'draft') return;
+    const plan = dx.items.find(i => i.id === doc.planId); if (!plan) return;
+    const tasks = structuredClone(plan.tasks || []), matches = tasks.filter(scriptTask);
+    if (matches.length) { if (matches.every(t => t.done)) return; matches.forEach(t => t.done = true); }
+    else {
+      if (tasks.length >= 8) throw Error('Your script is saved. The plan already has 8 tasks; make room or mark its script-writing task complete manually.');
+      tasks.push({text:'Write the script & opening hook',done:true});
+    }
+    await dx.saveItem({...plan,tasks});
+    $('#sc-link-status').textContent = 'Script-writing task completed in your video plan.'; renderPlanLink();
+  }
+  function check() {
+    if (!ensure() || blocked) throw Error('Resolve the script storage notice before linking a video plan.');
+  }
+  function linkDialog({planId = '', scriptId = ''} = {}) {
+    check();
+    $('#sc-link-error').textContent = '';
+    $('#sc-link-script').innerHTML = '<option value="">Choose a script</option>'+docs.map(d => `<option value="${esc(d.id)}">${esc(d.title || 'Untitled script')}${d.planId ? ' · linked' : ''}</option>`).join('');
+    $('#sc-link-video').innerHTML = '<option value="">Choose a video plan</option>'+dx.items.map(i => `<option value="${esc(i.id)}">${esc(i.t)}</option>`).join('');
+    $('#sc-link-script').value = scriptId; $('#sc-link-video').value = planId;
+    window.dxSelects?.refresh($('#sc-link-dialog')); $('#sc-link-dialog').showModal();
+  }
+  dx.scripts = {
+    check,
+    hasScripts() { return ensure() && docs.length > 0; },
+    forPlan(id) { if (!id || !ensure()) return null; return docs.find(d => d.planId === id) || null; },
+    linkDialog,
+    openForPlan(id) {
+      check(); const plan = dx.items.find(i => i.id === id); if (!plan) throw Error('This video plan is no longer available.');
+      let doc = docs.find(d => d.planId === id);
+      if (!doc) doc = add('blank',{planId:id,title:plan.t,audience:plan.audience || '',body:'## Hook\n'+(plan.hook || '')+'\n\n## Story\n'+(plan.notes || '')+'\n\n## Call to action\n'});
+      if (!doc) throw Error('Could not save the script. Check Scripts storage before continuing.');
+      location.hash = 'scripts'; show(doc.id); return doc.id;
+    }
+  };
+  $('#sc-link-plan').addEventListener('click',() => { try { linkDialog({scriptId:active}); } catch(error) { $('#sc-link-status').textContent = error.message; } });
+  $('#sc-link-close').addEventListener('click',() => $('#sc-link-dialog').close());
+  $('#sc-link-form').addEventListener('submit',async e => {
+    e.preventDefault(); const button = e.target.querySelector('[type=submit]'); button.disabled = true;
+    try {
+      check(); const doc = docs.find(d => d.id === $('#sc-link-script').value), plan = dx.items.find(i => i.id === $('#sc-link-video').value);
+      if (!doc || !plan) throw Error('Choose an existing script and video plan.');
+      const other = docs.find(d => d.planId === plan.id && d.id !== doc.id);
+      if (other) throw Error('This video plan already has a script. Unlink it before choosing another.');
+      if (doc.planId && doc.planId !== plan.id && dx.items.some(i => i.id === doc.planId)) throw Error('This script is already linked to another video plan. Unlink it first.');
+      const before = doc.planId; doc.planId = plan.id;
+      if (!persist()) { doc.planId = before; throw Error('The link was not saved. Export your script and resolve the storage notice.'); }
+      $('#sc-link-dialog').close(); location.hash = 'scripts'; show(doc.id);
+      $('#sc-link-status').textContent = 'Linked to your video plan.';
+      await syncScriptTask(doc);
+    } catch(error) {
+      if ($('#sc-link-dialog').open) $('#sc-link-error').textContent = error.message;
+      else $('#sc-link-status').textContent = error.message;
+    } finally { button.disabled = false; }
+  });
+  $('#sc-unlink-plan').addEventListener('click',() => {
+    const doc = current(); if (!doc) return;
+    try { check(); const before = doc.planId; doc.planId = ''; if (!persist()) {doc.planId = before; return;} renderPlanLink(); $('#sc-link-status').textContent = 'Unlinked. Your script and video plan are both kept.'; }
+    catch(error) { $('#sc-link-status').textContent = error.message; }
+  });
+  $('#sc-view-plan').addEventListener('click',() => {
+    const doc = current(), plan = dx.items.find(i => i.id === doc?.planId); if (!plan) {renderPlanLink(); return;}
+    focusMode(false); location.hash = 'planner'; dx.editPost(plan.id);
+  });
+  $('#sc-sync-task').addEventListener('click',async e => {e.target.disabled = true;try{check();if(unsaved)throw Error('Save your script before updating the checklist.');await syncScriptTask(current());}catch(error){$('#sc-link-status').textContent=error.message;}finally{e.target.disabled=false;}});
+  document.addEventListener('workspacechange',renderPlanLink);
   dx.views.scripts = {draw() {
-    if (key) return;
-    key = 'vedhem-scripts-v1:'+dx.user.id;
-    if (load()) {
+    if (!ensure()) return;
+    if (!rendered) {
       let remembered; try { remembered = sessionStorage.getItem(key+':open'); } catch {}
       show(docs.some(d => d.id === remembered) ? remembered : null);
-    }
+    } else renderPlanLink();
   }};
 })();

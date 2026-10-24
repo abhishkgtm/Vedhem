@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Vedhem">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light";if(localStorage.getItem("vedhem-sb")==="min")document.documentElement.dataset.sb="min"}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="dashboard-app.css?v=40a2ea213950">
+<link rel="stylesheet" href="dashboard-app.css?v=a72b64605630">
 </head>
 <body>
 
@@ -123,6 +123,7 @@
         <div id="sc-editor" hidden>
           <header class="sc-editor-top"><button class="sc-back" id="sc-back" type="button">← <span>All scripts</span></button><span id="sc-save-state" role="status" aria-live="polite">Saved on this device</span><div class="sc-actions"><button class="btn line sm" id="sc-focus" type="button" aria-pressed="false">Focus</button><button class="btn sm" id="sc-read" type="button">Rehearse</button><details class="sc-menu sc-more"><summary aria-label="Script actions" title="Script actions">•••</summary><div><button type="button" id="sc-copy">Copy text</button><button type="button" id="sc-export">Export .txt</button><button type="button" id="sc-markdown">Export .md</button><button type="button" id="sc-duplicate">Duplicate</button><button type="button" id="sc-delete">Delete script</button></div></details></div></header>
           <div class="sc-recovery" id="sc-recovery" hidden><p id="sc-recovery-text" role="alert"></p><button class="btn line sm" id="sc-recover-copy" type="button">Save as a new copy</button><button class="btn line sm" id="sc-reload" type="button">Load saved scripts</button></div>
+          <div class="sc-plan-link" id="sc-plan-link"><span id="sc-plan-label">No video plan linked</span><div><button class="sc-text-link" id="sc-view-plan" type="button" hidden>View video plan →</button><button class="sc-text-link" id="sc-link-plan" type="button">Link to video plan</button><button class="sc-text-link" id="sc-unlink-plan" type="button" hidden>Unlink</button><button class="sc-text-link" id="sc-sync-task" type="button" hidden>Update checklist</button></div><p id="sc-link-status" role="status"></p></div>
           <div class="sc-editor-layout">
             <div class="sc-page">
               <div class="sc-toolbar" role="group" aria-label="Script writing tools"><button type="button" data-sc-insert="heading" title="Insert a section heading">＋ Section</button><button type="button" data-sc-insert="cue" title="Insert a visual direction">Visual cue</button><button type="button" id="sc-find-toggle" aria-expanded="false" aria-controls="sc-find-panel">Find</button><button type="button" id="sc-details-toggle" aria-expanded="false" aria-controls="sc-details">Details <span aria-hidden="true">☷</span></button></div>
@@ -186,6 +187,8 @@
 
 <div class="planner-undo" id="pl-undo" role="status" hidden><span id="pl-undo-text"></span><button class="btn line sm" id="pl-undo-go" type="button">Undo delete</button></div>
 
+<dialog id="sc-link-dialog" aria-labelledby="sc-link-title"><form id="sc-link-form" class="studio-form"><div class="card-heading"><h3 id="sc-link-title">Link a script to a video plan</h3><button class="dx-ico" id="sc-link-close" type="button" aria-label="Close script linking">×</button></div><label>Script<select id="sc-link-script" required></select></label><label>Video plan<select id="sc-link-video" required></select></label><p class="db-note">Scripts and their links are saved on this device. Marking a linked script ready completes the plan’s script-writing task.</p><p id="sc-link-error" role="alert"></p><button class="btn sm" type="submit">Link script</button></form></dialog>
+
 <dialog id="sc-template-dialog" aria-labelledby="sc-template-title">
   <div class="card-heading"><div><p class="eyebrow">A fresh start</p><h3 id="sc-template-title">What are you writing?</h3></div><button class="dx-ico" type="button" id="sc-template-close" aria-label="Close templates">×</button></div>
   <p class="db-sub">Choose a starting point. Make every word your own.</p>
@@ -203,6 +206,7 @@
     <input type="hidden" id="post-id"><label class="post-title-label">Working title<input id="post-title" maxlength="160" placeholder="A title your viewer would click" required></label>
     <div class="form-grid"><label>Stage<select id="post-state"><option value="idea">Idea</option><option value="draft">In production</option><option value="scheduled">Scheduled</option><option value="published">Published</option></select></label><label>Format<select id="post-format"><option value="Video">Video</option><option value="Short">Short</option><option value="Other">Custom</option><option value="Carousel" hidden>Carousel</option><option value="Image" hidden>Image</option><option value="Text" hidden>Text</option></select></label></div>
     <div class="post-tabs" role="tablist" aria-label="Video planning steps"><button type="button" role="tab" id="tab-brief" data-post-tab="brief" aria-controls="panel-brief" aria-selected="true">1. Brief</button><button type="button" role="tab" id="tab-production" data-post-tab="production" aria-controls="panel-production" aria-selected="false" tabindex="-1">2. Production</button><button type="button" role="tab" id="tab-publish" data-post-tab="publish" aria-controls="panel-publish" aria-selected="false" tabindex="-1">3. Publish</button></div>
+    <div class="post-script-link"><div><b>Script</b><p id="post-script-label">Keep your video and script together.</p></div><div><button class="btn line sm" id="post-script-open" type="button">Write script</button><button class="sc-text-link" id="post-script-link" type="button">Link existing</button></div></div>
     <section id="panel-brief" class="post-panel" role="tabpanel" aria-labelledby="tab-brief">
       <p class="post-section-help">Make the promise clear before you start creating.</p>
       <label>Who is this for?<input id="post-audience" maxlength="240" placeholder="e.g. New creators editing their first video"></label>
@@ -236,6 +240,6 @@
 </dialog>
 
 <script src="vendor/supabase-2.45.4.js" defer></script>
-<script src="dashboard-app.js?v=c9f0c6a2db3f" defer></script>
+<script src="dashboard-app.js?v=43372a5c29ce" defer></script>
 </body>
 </html>

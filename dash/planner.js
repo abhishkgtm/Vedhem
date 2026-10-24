@@ -39,6 +39,7 @@
     for(const field of ['audience','hook','thumbnail'])$('#post-'+field).value=next[field]||'';
     tasks=structuredClone(next.tasks||[]);drawTasks();dateHint();$('#post-error').textContent='';
     $('#editor-title').textContent=item.id?'Your video plan':'Plan a new video';$('#post-delete').hidden=!item.id;$('#post-duplicate').hidden=!item.id;
+    updateScriptLink();
     showTab(overrides.s==='scheduled'?'publish':'brief');baseline=JSON.stringify(values());dxSelects.refresh($('#post-editor'));$('#post-editor').showModal();$('#post-title').focus();
   };
   dx.editPost=id=>{const item=dx.items.find(i=>i.id===id);if(item)openEditor(item);};
@@ -110,9 +111,38 @@
   $('#post-task-template').addEventListener('click',()=>{tasks=readTasks();for(const text of youtubeTasks){if(tasks.length<8&&!tasks.some(t=>t.text===text))tasks.push({text,done:false});}drawTasks();});
   $('#post-tasks').addEventListener('click',e=>{const b=e.target.closest('[data-task-remove]');if(!b)return;tasks=readTasks();tasks.splice(Number(b.dataset.taskRemove),1);drawTasks();$('#post-task-add').focus();});
   $('#post-tasks').addEventListener('change',()=>{tasks=readTasks();$('#post-task-count').textContent=tasks.length?tasks.filter(t=>t.done).length+'/'+tasks.length:'';});
+  const updateScriptLink=()=>{
+    const linked=dx.scripts?.forPlan($('#post-id').value);
+    $('#post-script-open').textContent=linked?'Open script':'Write script';
+    $('#post-script-label').textContent=linked?(linked.title||'Untitled script'):'Keep your video and script together.';
+    $('#post-script-link').hidden=!!linked||!dx.scripts?.hasScripts();
+  };
+  document.addEventListener('scriptschange',()=>{if($('#post-editor').open)updateScriptLink();});
+  const savePlan=async()=>{
+    if(!$('#post-form').reportValidity())throw Error('Give your video a title before opening its script.');
+    const input=values();
+    if(input.s==='scheduled'&&!input.date){showTab('publish');$('#post-date').focus();throw Error('Choose a date before scheduling.');}
+    if(input.id&&JSON.stringify(dx.items.find(i=>i.id===input.id))!==original)throw Error('This post changed while you were editing. Copy your notes, then close and reopen it to see the latest version.');
+    input.id=input.id||crypto.randomUUID();
+    try{await dx.saveItem(input);}finally{
+      const saved=dx.items.find(i=>i.id===input.id);
+      if(saved){$('#post-id').value=saved.id;original=JSON.stringify(saved);baseline=JSON.stringify(values());}
+    }
+    return dx.items.find(i=>i.id===input.id);
+  };
+  for(const [id,linkExisting] of [['post-script-open',false],['post-script-link',true]])$('#'+id).addEventListener('click',async e=>{
+    e.target.disabled=true;$('#post-error').textContent='';
+    try{
+      dx.scripts.check();
+      const plan=await savePlan();
+      if(linkExisting){$('#post-editor').close();dx.scripts.linkDialog({planId:plan.id});}
+      else{dx.scripts.openForPlan(plan.id);$('#post-editor').close();}
+    }catch(error){$('#post-error').textContent=error.message;}
+    finally{e.target.disabled=false;updateScriptLink();}
+  });
   $('#post-form').addEventListener('submit',async e=>{
     e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
-    try{const input=values();if(input.s==='scheduled'&&!input.date){showTab('publish');$('#post-date').focus();throw Error('Choose a date before scheduling.');}if(input.id&&JSON.stringify(dx.items.find(i=>i.id===input.id))!==original)throw Error('This post changed while you were editing. Copy your notes, then close and reopen it to see the latest version.');await dx.saveItem(input);$('#post-editor').close();}
+    try{await savePlan();$('#post-editor').close();}
     catch(err){$('#post-error').textContent=err.message;}finally{b.disabled=false;}
   });
   $('#post-duplicate').addEventListener('click',async()=>{
