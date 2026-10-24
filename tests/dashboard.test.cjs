@@ -26,7 +26,7 @@ test.after(async()=>{await browser?.close();if(server)await new Promise(r=>serve
 async function setup(t,{width=390,cloud=true,account=user,channelError=false,syncDelay=0,insertDelay=0,serviceWorkers='block',authenticated=true}={}) {
   const context=await browser.newContext({viewport:{width,height:844},serviceWorkers,reducedMotion:'reduce'});
   t.after(()=>context.close());
-  const state={row:null,channelError,requests:0,profile:structuredClone(account),writes:0,aiCalls:0,aiMessages:[],aiDelay:0,aiError:false,snapshot:structuredClone(snapshot)};
+  const state={row:null,channelError,requests:0,profile:structuredClone(account),writes:0,aiCalls:0,aiMessages:[],aiDelay:0,aiError:false,snapshot:structuredClone(snapshot),pro:true,admin:false};
   const json=(route,body,status=200)=>route.fulfill({status,headers:{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'},body:JSON.stringify(body)});
   await context.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url());
@@ -52,6 +52,8 @@ async function setup(t,{width=390,cloud=true,account=user,channelError=false,syn
       return json(route,{});
     }
     if(url.hostname==='127.0.0.1'&&url.port==='3001'){
+      if(url.pathname==='/api/billing/status')return json(route,{pro:state.pro,admin:state.admin,used:0,limit:100,expiresAt:'2099-01-01',checkoutReady:true,aiReady:true});
+      if(url.pathname==='/api/ai/chat'){state.aiCalls++;state.aiMessages.push(req.postDataJSON().messages);if(state.aiDelay)await new Promise(r=>setTimeout(r,state.aiDelay));try{return state.aiError?json(route,{error:'Fixture failure'},429):json(route,{choices:[{message:{content:'A clear, useful draft from the provider.'}}]});}catch{return;}}
       if(url.pathname==='/api/channel'){state.requests++;return state.channelError?json(route,{error:'Temporary quota failure'},503):json(route,state.snapshot);}
       if(url.pathname==='/api/lookup')return json(route,[{channelId:id,handle:'creator',name:'Creator channel',avatar:'',subscribers:42}]);
     }
@@ -131,7 +133,7 @@ test('device fallback survives reload without claiming account sync',async t=>{
 });
 test('Vedhem AI makes a provider request and saves the reviewed draft, without persisting a key',async t=>{
   const {page,state,errors}=await setup(t);await open(page,'ai');
-  await page.locator('#ai-settings').evaluate(el=>el.open=true);await page.locator('#ai-key').fill('fixture-key');await page.locator('#ai-brief').fill('A launch video for independent creators');
+  await page.locator('#ai-brief').fill('A launch video for independent creators');
   await page.locator('#ai-generate').click();await page.locator('.ai-assistant').waitFor();
   await page.locator('.ai-assistant [data-action=save]').click();await page.locator('#post-form [type=submit]').click();await page.waitForFunction(()=>window.dx.items.length===1);await page.locator('#post-editor').waitFor({state:'hidden'});
   assert.equal(state.aiCalls,1);assert.equal(state.row.payload.items[0].s,'draft');
@@ -300,12 +302,12 @@ test('Vedhem AI carries conversation context and keeps the chat safe and tab-loc
   const {page,state,errors}=await setup(t);await open(page,'ai');
   await page.locator('#ai-brief').fill('Help with a launch');await page.locator('#ai-generate').click();
   assert.equal(await page.locator('#ai-brief').inputValue(),'Help with a launch');assert.equal(state.aiCalls,0);
-  await page.locator('#ai-key').fill('fixture-key');await page.locator('#ai-settings').evaluate(el=>el.open=false);
+
   await page.locator('#ai-generate').click();await page.locator('.ai-assistant').waitFor();
   await page.locator('#ai-brief').fill('Now make it shorter');await page.locator('#ai-brief').press('Enter');
   await page.waitForFunction(()=>document.querySelectorAll('.ai-assistant').length===2);
-  assert.deepEqual(state.aiMessages[1].map(m=>m.role),['system','user','assistant','user']);
-  assert.match(state.aiMessages[1][2].content,/useful draft/);
+  assert.deepEqual(state.aiMessages[1].map(m=>m.role),['user','assistant','user']);
+  assert.match(state.aiMessages[1][1].content,/useful draft/);
   assert.equal((await page.evaluate(()=>JSON.stringify(localStorage))).includes('fixture-key'),false);
   await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/mobile-ai-chat.png'),fullPage:true});
   page.once('dialog',dialog=>dialog.accept());await page.locator('#ai-new').click();assert.equal(await page.locator('.ai-message').count(),0);
@@ -314,9 +316,9 @@ test('Vedhem AI carries conversation context and keeps the chat safe and tab-loc
 });
 test('AI provider errors can be retried without duplicating the user message',async t=>{
   const {page,state}=await setup(t);state.aiError=true;await open(page,'ai');
-  await page.locator('#ai-settings').evaluate(el=>el.open=true);await page.locator('#ai-key').fill('fixture-key');
+
   await page.locator('#ai-brief').fill('Try an idea');await page.locator('#ai-generate').click();await page.locator('#ai-retry').waitFor();
-  assert.match(await page.locator('#ai-status').innerText(),/quota/);state.aiError=false;await page.locator('#ai-retry').click();await page.locator('.ai-assistant').waitFor();
+  assert.match(await page.locator('#ai-status').innerText(),/Fixture failure/);state.aiError=false;await page.locator('#ai-retry').click();await page.locator('.ai-assistant').waitFor();
   assert.equal(await page.locator('.ai-user').count(),1);assert.equal(state.aiCalls,2);
 });
 
@@ -337,7 +339,7 @@ test('post editor protects unsaved changes and detects a newer edit',async t=>{
 });
 test('AI reply can be stopped and retried',async t=>{
   const {page,state,errors}=await setup(t);state.aiDelay=2000;await open(page,'ai');
-  await page.locator('#ai-settings').evaluate(el=>el.open=true);await page.locator('#ai-key').fill('fixture-key');
+
   await page.locator('#ai-brief').fill('Find a good angle');await page.locator('#ai-generate').click();
   await page.locator('#ai-stop').click();await page.locator('#ai-retry').waitFor();assert.match(await page.locator('#ai-status').innerText(),/stopped/);
   state.aiDelay=0;await page.locator('#ai-retry').click();await page.locator('.ai-assistant').waitFor();
@@ -559,7 +561,7 @@ test('dropdown arrows stay inset across dashboard, dialogs, themes and viewport 
   }
   await page.setViewportSize({width:390,height:844});await page.locator('[data-pl-view=list]').click();
   await page.screenshot({path:path.join(__dirname,'artifacts/youtube-planner-mobile-dark.png'),fullPage:true});
-  await navigate(page,'ai');await page.locator('#ai-settings').evaluate(el=>el.open=true);await checkSelects();
+  await navigate(page,'ai');await noOverflow(page);
   assert.deepEqual(errors,[]);
 });
 
@@ -879,3 +881,5 @@ test('unconfigured team storage shows a setup message and personal planner remai
  const {page}=await setup(t);await open(page,'workspace');await page.waitForFunction(()=>document.querySelector('#team-status').textContent.includes('not enabled'));
  await navigate(page,'planner');await page.locator('#pl-t').fill('My personal video');await page.locator('#pl-add [type=submit]').click();await page.waitForFunction(()=>dx.items.some(i=>i.t==='My personal video'));
 });
+
+ test('free accounts see the Pro lock and verified admin entitlement unlocks AI',async t=>{const {page,state}=await setup(t);state.pro=false;await open(page,'ai');await page.locator('#ai-lock').waitFor({state:'visible'});assert.equal(await page.locator('.ai-chat').isVisible(),false);await navigate(page,'settings');await page.waitForFunction(()=>document.querySelector('#billing-plan').textContent==='Vedhem Free');state.admin=true;state.pro=true;await page.locator('#billing-refresh').click();await page.waitForFunction(()=>document.querySelector('#billing-plan').textContent.includes('Admin'));await navigate(page,'ai');await page.locator('.ai-chat').waitFor({state:'visible'});});

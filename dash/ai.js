@@ -1,7 +1,6 @@
-// A tab-local conversation. Keys are never stored or sent through Vedhem's servers.
+// A tab-local conversation; authenticated server checks Pro before provider access.
 (() => {
-  const {$}=dx;let messages=[],busy=false,controller=null,requestId=0;
-  const system={role:'system',content:'You are Vedhem AI, a practical creative partner for YouTube creators. Help with YouTube video and Shorts ideas, hooks, scripts, titles, descriptions and realistic content plans. Ask concise questions when context is missing. YouTube is the only social media service promoted by Vedhem. Help with custom creative briefs too, even without a channel connection. Do not name or promote other social media services in your replies; if the user mentions one, refer to custom content generically and continue helping. Never claim integrations beyond YouTube. Be clear and specific. Never invent facts, performance statistics or endorsements. Keep responses useful and concise.'};
+  const {$}=dx;let messages=[],busy=false,controller=null,requestId=0,submitting=false;
   const status=text=>$('#ai-status').textContent=text;
   const scroll=()=>{const log=$('#ai-messages');log.scrollTop=log.scrollHeight;};
   const resize=()=>{const input=$('#ai-brief');input.style.height='auto';input.style.height=Math.min(160,input.scrollHeight)+'px';};
@@ -20,18 +19,18 @@
     if(busy){const pending=document.createElement('p');pending.className='ai-thinking';pending.textContent='Vedhem AI is thinking…';log.append(pending);}scroll();
   };
   const controls=()=>{
-    $('#ai-generate').disabled=busy;$('#ai-stop').hidden=!busy;$('#ai-provider').disabled=busy;
+    $('#ai-generate').disabled=busy||!dx.billing.access?.pro;$('#ai-stop').hidden=!busy;
     $('#ai-messages').setAttribute('aria-busy',String(busy));
   };
   const reply=async()=>{
     if(busy)return;
-    const key=$('#ai-key').value.trim();if(!key){$('#ai-settings').open=true;$('#ai-key').focus();status('Connect your provider to start chatting.');return;}
-    const provider=$('#ai-provider').value,url=provider==='openai'?'https://api.openai.com/v1/chat/completions':'https://api.x.ai/v1/chat/completions';
+    if(!dx.billing.access?.pro){status('Vedhem Pro is required to use AI.');return;}
     const current=++requestId,activeController=new AbortController();busy=true;controller=activeController;const timeout=setTimeout(()=>activeController.abort('timeout'),60000);
     controls();$('#ai-retry').hidden=true;status('');draw();
     try{
-      const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},signal:activeController.signal,body:JSON.stringify({model:provider==='openai'?'gpt-4o-mini':'grok-3-mini',max_tokens:1200,messages:[system,...messages.slice(-16).map(({role,content})=>({role,content}))]})});
-      if(!res.ok)throw Error(res.status===401?'Your provider key was rejected. Check AI connection and try again.':res.status===429?'Your provider quota or rate limit was reached. Try again later.':'The provider could not reply. Check your provider account and try again.');
+      const {data:session}=await vedhemSb.auth.getSession();
+      const res=await fetch(vedhemConfig.apiBase+'/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.session.access_token},signal:activeController.signal,body:JSON.stringify({messages:messages.slice(-16).map(({role,content})=>({role,content}))})});
+      if(!res.ok){const error=await res.json();throw Error(error.error||'Vedhem AI could not reply.');}
       const data=await res.json(),text=data.choices?.[0]?.message?.content;
       if(typeof text!=='string'||!text.trim())throw Error('The provider returned an empty reply. Try again.');
       if(current!==requestId)return;
@@ -43,15 +42,14 @@
     }finally{clearTimeout(timeout);if(current===requestId){busy=false;controller=null;controls();draw();$('#ai-brief').focus({preventScroll:true});}}
   };
   $('#ai-form').addEventListener('submit',async e=>{
-    e.preventDefault();const input=$('#ai-brief'),text=input.value.trim();if(!text||busy)return;
-    if(!$('#ai-key').value.trim()){$('#ai-settings').open=true;$('#ai-key').focus();status('Connect your provider to start chatting. Your message is kept below.');return;}
+    e.preventDefault();const input=$('#ai-brief'),text=input.value.trim();if(!text||busy||submitting)return;submitting=true;try{
+    if(!await dx.billing.allowed()){status('Vedhem Pro is required. Your message is kept below.');return;}
     if(messages.length>=80){status('Start a new chat to keep your conversation manageable. Copy any replies you want to keep first.');return;}
-    messages.push({role:'user',content:text});input.value='';resize();await reply();
+    messages.push({role:'user',content:text});input.value='';resize();await reply();}finally{submitting=false;}
   });
   $('#ai-brief').addEventListener('input',resize);
   $('#ai-brief').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!busy)$('#ai-form').requestSubmit();}});
   document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{$('#ai-brief').value=b.dataset.prompt;resize();$('#ai-brief').focus();}));
-  $('#ai-key').addEventListener('input',()=>{$('#ai-connection-state').textContent=$('#ai-key').value.trim()?'Ready in this tab':'Connect your provider';});
   $('#ai-stop').addEventListener('click',()=>controller?.abort());$('#ai-retry').addEventListener('click',reply);
   $('#ai-new').addEventListener('click',()=>{
     if((messages.length||$('#ai-brief').value.trim())&&!confirm('Start a new chat? This conversation is only kept in this tab.'))return;
@@ -64,5 +62,5 @@
     const prompt=messages.slice(0,Number(button.dataset.index)).findLast(m=>m.role==='user');
     dx.newPost({t:(prompt?.content||'Vedhem AI draft').slice(0,120),ch:'YouTube',s:'draft',notes:message.content});
   });
-  dx.views.ai={draw(){resize();}};
+  dx.views.ai={draw(){resize();dx.billing.refresh();}};
 })();

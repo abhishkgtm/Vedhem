@@ -152,5 +152,5 @@
     $('#set-storage').textContent = $('#storage-status').textContent;
   });
   let drawnConnections;
-  dx.views.settings = { draw() { const signature = JSON.stringify(dx.connections); if (signature !== drawnConnections) { drawnConnections = signature; draw(); } $('#set-storage').textContent = $('#storage-status').textContent + '. Export a copy whenever you need it.'; } };
+  dx.views.settings = { draw() { dx.billing.refresh(); const signature = JSON.stringify(dx.connections); if (signature !== drawnConnections) { drawnConnections = signature; draw(); } $('#set-storage').textContent = $('#storage-status').textContent + '. Export a copy whenever you need it.'; } };
 })();

@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "test": "npm run build && node --test tests/dashboard.test.cjs tests/team-security.test.cjs",
+    "test": "npm run build && node --test tests/dashboard.test.cjs tests/team-security.test.cjs tests/billing-security.test.cjs",
     "build": "node scripts/build-site.cjs"
   },
   "devDependencies": {
