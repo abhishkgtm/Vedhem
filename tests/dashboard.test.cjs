@@ -887,3 +887,35 @@ test('unconfigured team storage shows a setup message and personal planner remai
  test('AI pricing modal blurs the background and paid chat presents identity and working shortcuts',async t=>{const {page,state,errors}=await setup(t,{width:390});state.pro=false;await open(page,'ai');await page.locator('#ai-pricing-dialog').waitFor({state:'visible'});assert.match(await page.locator('#ai-pricing-dialog').innerText(),/₹2,999/);assert.match(await page.locator('#ai-pricing-dialog').evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),/blur/);await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/ai-pricing-mobile.png'),fullPage:true});await page.locator('#ai-pricing-view').click();await page.locator('#v-settings').waitFor({state:'visible'});assert.equal(await page.locator('#ai-pricing-dialog').evaluate(el=>el.open),false);state.pro=true;await navigate(page,'ai');await page.waitForFunction(()=>!document.querySelector('.ai-chat').inert);assert.match(await page.locator('.ai-heading h2').innerText(),/Hello,/);await page.locator('.ai-compose-tools [data-prompt]').first().click();assert.match(await page.locator('#ai-brief').inputValue(),/hook/);await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/ai-chat-mobile.png'),fullPage:true});state.aiReady=false;assert.deepEqual(errors,[]);});
 
 test('verified database admin can open chat when billing backend is unavailable',async t=>{const {page,context,errors}=await setup(t);await context.route('**/api/billing/status',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Billing is not configured yet.'})}));await context.route('**/rest/v1/rpc/billing_access',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({pro:true,admin:true,used:0,limit:100,expiresAt:null})}));await open(page,'settings');await page.waitForFunction(()=>document.querySelector('#billing-plan').textContent.includes('Admin'));await navigate(page,'ai');await page.waitForFunction(()=>!document.querySelector('.ai-chat').inert);assert.equal(await page.locator('#ai-pricing-dialog').evaluate(el=>el.open),false);await page.locator('#ai-brief').fill('My draft');await page.locator('#ai-generate').click();await page.waitForFunction(()=>document.querySelector('#ai-status').textContent.includes('Replies will be available'));assert.equal(await page.locator('#ai-brief').inputValue(),'My draft');assert.deepEqual(errors,[]);});
+
+test('charcoal dark mode defines page, card and input surfaces consistently across every page',async t=>{
+ const contrast=(fg,bg)=>{const l=s=>{const rgb=s.match(/[\d.]+/g).slice(0,3).map(n=>{const v=Number(n)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;};return (Math.max(l(fg),l(bg))+.05)/(Math.min(l(fg),l(bg))+.05);};
+ const publicPages=['index','about','contact','privacy','login','signup','forgot','reset'];
+ const {page,context,errors}=await setup(t,{width:1440,authenticated:false});await context.addInitScript(()=>localStorage.setItem('vedhem-theme','dark'));
+ let sharedBackground;
+ for(const width of [1440,390]){
+  await page.setViewportSize({width,height:900});
+  for(const name of publicPages){
+   await page.goto(base+'/'+name+'.html');await page.locator('body').waitFor({state:'visible'});
+   const colors=await page.evaluate(()=>{const s=getComputedStyle(document.body),card=document.querySelector('.au-card,.pv-card,.ct-form,.ab-box,.card');return{background:s.backgroundColor,text:s.color,card:card?getComputedStyle(card).backgroundColor:null};});
+   assert.notEqual(colors.background,'rgb(0, 0, 0)',name+' must use charcoal instead of pure black');
+   sharedBackground??=colors.background;assert.equal(colors.background,sharedBackground,'Every page must use the same dark canvas');
+   assert.ok(contrast(colors.text,colors.background)>=4.5,name+' body text must have readable contrast');
+   if(colors.card){assert.notEqual(colors.card,colors.background,name+' cards must be distinct from the page');assert.ok(contrast(colors.text,colors.card)>=4.5);}
+   await noOverflow(page);
+   if(width===1440&&name==='index')await page.screenshot({path:path.join(__dirname,'artifacts/dark-home-desktop.png')});
+   if(width===390&&name==='login')await page.screenshot({path:path.join(__dirname,'artifacts/dark-login-mobile.png'),fullPage:true});
+  }
+ }
+ const account=structuredClone(user);account.user_metadata.onboarded=false;const onboarding=await setup(t,{account});await onboarding.context.addInitScript(()=>localStorage.setItem('vedhem-theme','dark'));await onboarding.page.goto(base+'/onboarding.html');await onboarding.page.locator('.ob').waitFor({state:'visible'});assert.equal(await onboarding.page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),sharedBackground);
+ const dashboard=await setup(t,{width:1440});await dashboard.context.addInitScript(()=>localStorage.setItem('vedhem-theme','dark'));await open(dashboard.page,'overview');
+ const layers=await dashboard.page.evaluate(()=>{const color=s=>getComputedStyle(document.querySelector(s)).backgroundColor;return {page:color('.dx-main'),card:color('.db-card'),nav:color('.dx-side')};});
+ assert.equal(layers.page,sharedBackground);assert.notEqual(layers.page,layers.card);assert.notEqual(layers.nav,layers.card);
+ await dashboard.page.screenshot({path:path.join(__dirname,'artifacts/dark-dashboard-desktop.png'),fullPage:true});
+ for(const section of ['overview','analytics','planner','scripts','ai','map','calendar','workspace','settings']){await navigate(dashboard.page,section);await noOverflow(dashboard.page);}
+ await navigate(dashboard.page,'planner');await dashboard.page.locator('#pl-new').click();
+ const dialog=await dashboard.page.locator('#post-editor').evaluate(el=>({background:getComputedStyle(el).backgroundColor,text:getComputedStyle(el).color}));assert.notEqual(dialog.background,layers.page);assert.ok(contrast(dialog.text,dialog.background)>=4.5);
+ await dashboard.page.setViewportSize({width:390,height:844});await noOverflow(dashboard.page);await dashboard.page.screenshot({path:path.join(__dirname,'artifacts/dark-project-dialog-mobile.png'),fullPage:true});
+ await dashboard.page.locator('#editor-close').click();await dashboard.page.locator('.theme').click();assert.equal(await dashboard.page.locator('html').getAttribute('data-theme'),'light');assert.notEqual(await dashboard.page.locator('.dx-main').evaluate(el=>getComputedStyle(el).backgroundColor),sharedBackground);
+ assert.deepEqual(errors,[]);assert.deepEqual(dashboard.errors,[]);assert.deepEqual(onboarding.errors,[]);
+});

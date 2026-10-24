@@ -345,7 +345,7 @@ body,header,.card,.plan,.quote,.vs>div,.slides,.mini{transition:background-color
 }
 
 /* dark theme */
-[data-theme=dark]{color-scheme:dark;--ink:#f5f5f5;--paper:#0b0b0b;--g9:#121212;--g7:#cfcfcf;--g6:#a6a6a6;--g5:#8c8c8c;--g4:#767676;--g3:#3a3a3a;--g2:#262626;--g1:#1a1a1a}
+[data-theme=dark]{color-scheme:dark}
 [data-theme=dark] header{background:rgba(11,11,11,.88)}
 [data-theme=dark] .card,[data-theme=dark] .plan,[data-theme=dark] .vs>div,[data-theme=dark] .mnav{background:#111}
 [data-theme=dark] .card{border-color:#333;box-shadow:0 30px 60px -24px rgba(0,0,0,.6)}

@@ -12,6 +12,8 @@ Connect this frontend project to `abhishkgtm/Vedhem`, production branch `main`, 
 
 ## Development
 
+Dark-mode colours are defined in `dark-theme.css` and shared by every public page and the dashboard bundle. The palette separates page, navigation, card, raised, inset and hover surfaces; edit those shared tokens to keep the site consistent. Light-mode styling and black/white text selection stay independent.
+
 Use Node 24.5+ and Python 3 in the cloud environment. Run `npm ci` for browser-test dependencies, then run `npm run build` after editing dashboard sources. The build combines local dashboard scripts and styles into `dashboard-app.js` and `dashboard-app.css`; commit the updated bundles and HTML with their sources. The build adds content hashes to asset URLs so cached dashboard code cannot mask interface updates. Then:
 
 1. In this repository: `python3 -m http.server 8000 --bind 127.0.0.1 --directory public`.
