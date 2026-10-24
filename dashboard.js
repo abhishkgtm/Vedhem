@@ -3,7 +3,7 @@
   const sb=window.vedhemSb, app=document.querySelector('.dx');
   if(!sb) { location.replace('login.html'); return; }
   const {$,$$}=dx;
-  const views={overview:'Overview',planner:'Planner',scripts:'Scripts',map:'Content map',ai:'Vedhem AI',calendar:'Calendar',analytics:'Analytics',settings:'Settings'};
+  const views={overview:'Overview',planner:'Planner',scripts:'Scripts',map:'Content map',ai:'Vedhem AI',calendar:'Calendar',analytics:'Analytics',settings:'Settings',team:'Team workspace'};
   const root=document.documentElement, side=$('#dx-side'), main=$('.dx-main'), burger=$('#dx-burger'), col=$('#dx-col');
   let shown=null, token=0, timer, leaving=false, initializing=false;
   const leave=()=>{if(leaving)return;leaving=true;clearInterval(timer);location.replace('login.html');};

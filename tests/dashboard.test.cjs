@@ -833,3 +833,49 @@ test('planner can attach an existing ready script and invalid video plans create
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('vedhem-scripts-v1:'+dx.user.id)).scripts.length),1);
   assert.deepEqual(errors,[]);
 });
+
+async function setupTeam(t,{role='owner'}={}){
+ const fixture=await setup(t,{width:390}),{context}=fixture;
+ const team={workspace:{id:'shared-workspace',name:'Creator team',owner_id:role==='owner'?user.id:'someone-else',created_at:new Date().toISOString()},projects:[],comments:[],invites:[],conflict:false};
+ await context.route('**/rest/v1/**',async route=>{
+  const req=route.request(),url=new URL(req.url()),name=url.pathname.split('/').at(-1),args=req.method()==='POST'?req.postDataJSON():{};
+  const json=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
+  if(name==='team_workspaces')return json([team.workspace]);if(name==='team_projects')return json(team.projects);if(name==='team_invites')return json(team.invites);if(name==='team_comments')return json(team.comments);
+  if(name==='team_people')return json([{user_id:user.id,email:user.email,role}]);
+  if(name==='team_invite'){team.invites.push({id:'invite',email:args.invite_email,role:args.invite_role,expires_at:'2099-01-01'});return json(null);}
+  if(name==='team_project_save'){
+   if(team.conflict)return json({message:'Project changed or was removed. Copy your draft, then reload the project.'},409);
+   const row={id:args.project_id||'project-1',workspace_id:team.workspace.id,data:args.project_data,revision:2,updated_at:new Date().toISOString()};team.projects=team.projects.filter(p=>p.id!==row.id).concat(row);return json(row);
+  }
+  if(name==='team_comment'){team.comments.push({id:'comment',project_id:args.project_id,user_id:user.id,body:args.comment_body,created_at:new Date().toISOString()});return json(null);}
+  return route.fallback();
+ });return {...fixture,team};
+}
+test('team workspace supports owner invitations, shared scripts, assignments and discussion on phones',async t=>{
+ const {page,team,errors}=await setupTeam(t);await open(page,'team');await page.locator('[data-workspace]').click();
+ await page.locator('#team-owner').waitFor({state:'visible'});await page.locator('#team-email').fill('writer@example.test');await page.locator('#team-invite [type=submit]').click();
+ await page.waitForFunction(()=>document.querySelector('#team-pending').textContent.includes('writer@example.test'));assert.equal(team.invites[0].role,'editor');
+ await page.locator('#team-new-project').click();await page.locator('#team-project-title').fill('A shared video');await page.locator('#team-script').fill('A script the team can edit.');
+ await chooseOption(page,'#team-assignee',user.id);await page.locator('#team-task-add').click();await page.getByLabel('Production task 1',{exact:true}).fill('Write script');await page.getByLabel('Complete task 1',{exact:true}).check();await page.locator('#team-task-add').click();await page.getByLabel('Production task 2',{exact:true}).fill('Record video');await page.locator('#team-project-save').click();
+ await page.locator('#team-editor').waitFor({state:'hidden'});await page.locator('[data-project]').click();
+ assert.equal(await page.locator('#team-script').inputValue(),'A script the team can edit.');assert.equal(team.projects[0].data.assignee,user.id);assert.equal(team.projects[0].data.tasks[0].done,true);
+ await page.locator('#team-comment-body').fill('The opening is ready for review.');await page.locator('#team-comment-form [type=submit]').click();
+ await page.waitForFunction(()=>document.querySelector('#team-comment-list').textContent.includes('ready for review'));await noOverflow(page);
+ await page.screenshot({path:path.join(__dirname,'artifacts/team-project-mobile.png'),fullPage:true});assert.deepEqual(errors,[]);
+});
+test('team revision conflicts preserve editable text and provide draft export',async t=>{
+ const {page,team}=await setupTeam(t);team.projects=[{id:'project-1',revision:1,data:{title:'Concurrent video',script:'Original',tasks:[],stage:'draft'}}];await open(page,'team');await page.locator('[data-workspace]').click();await page.locator('[data-project]').click();
+ await page.locator('#team-script').fill('My unsaved draft');team.conflict=true;await page.locator('#team-project-save').click();
+ await page.waitForFunction(()=>document.querySelector('#team-project-error').textContent.includes('Project changed'));assert.match(await page.locator('#team-project-error').innerText(),/Project changed/);assert.equal(await page.locator('#team-script').inputValue(),'My unsaved draft');
+ const downloading=page.waitForEvent('download');await page.locator('#team-draft-export').click();const downloaded=await downloading;assert.match(fs.readFileSync(await downloaded.path(),'utf8'),/My unsaved draft/);
+ page.once('dialog',d=>d.dismiss());await page.locator('#team-editor-close').click();assert.equal(await page.locator('#team-editor').evaluate(el=>el.open),true);
+});
+test('team viewers can read scripts and comment while editing and owner controls stay unavailable',async t=>{
+ const {page,team}=await setupTeam(t,{role:'viewer'});team.projects=[{id:'project-1',revision:1,data:{title:'Read and review',script:'Review this script',tasks:[],stage:'review'}}];await open(page,'team');await page.locator('[data-workspace]').click();await page.locator('[data-project]').click();
+ assert.equal(await page.locator('#team-project-fields').evaluate(el=>el.disabled),true);assert.equal(await page.locator('#team-project-save').isVisible(),false);assert.equal(await page.locator('#team-owner').isVisible(),false);
+ await page.locator('#team-comment-body').fill('A viewer can give feedback');await page.locator('#team-comment-form [type=submit]').click();await page.waitForFunction(()=>document.querySelector('#team-comment-list').textContent.includes('give feedback'));
+});
+test('unconfigured team storage shows a setup message and personal planner remains usable',async t=>{
+ const {page}=await setup(t);await open(page,'team');await page.waitForFunction(()=>document.querySelector('#team-status').textContent.includes('not enabled'));
+ await navigate(page,'planner');await page.locator('#pl-t').fill('My personal video');await page.locator('#pl-add [type=submit]').click();await page.waitForFunction(()=>dx.items.some(i=>i.t==='My personal video'));
+});

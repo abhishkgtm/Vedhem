@@ -3,10 +3,11 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "test": "npm run build && node --test tests/dashboard.test.cjs",
+    "test": "npm run build && node --test tests/dashboard.test.cjs tests/team-security.test.cjs",
     "build": "node scripts/build-site.cjs"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.5.11",
     "@supabase/supabase-js": "2.45.4",
     "playwright": "1.62.1"
   }

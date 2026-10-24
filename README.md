@@ -48,3 +48,16 @@ Deploy Backend-Vedhem before the frontend, keeping the existing Vercel `YOUTUBE_
 `npm test` exercises the actual pages and Supabase SDK in Chromium with deterministic HTTP fixtures, including mobile layouts, persistence, refresh failure behavior, onboarding and provider requests. It does not send real account or provider requests. Use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to select Chromium, or install the Playwright browser with `npx playwright install chromium` when system Chromium is unavailable.
 
 Live verification additionally needs the deployed API and an authenticated account with the migration installed. Public channel linking does not prove ownership or grant access to private analytics. Watch time, impressions, revenue and historical daily growth require a future YouTube OAuth integration.
+
+
+## Shared team workspaces
+
+Team workspace is available from Settings. It is a separate shared area for video projects, scripts, assignments, checklists and comments; the existing Planner and Scripts remain personal. Owners can explicitly copy their personal video projects and their linked device scripts into a team workspace. Copies retain source IDs to skip already imported projects on retry. Standalone scripts are not imported.
+
+**Activation:** run `supabase/migrations/20261024_team_workspaces.sql` once in the existing Supabase project's SQL editor. No Supabase administration connection is available in this development session; deploying the frontend does not apply SQL. Until activation, the Team screen shows a setup message and personal work remains available.
+
+Each member uses their own verified account. Owners invite an email as Editor or Viewer; invitations appear in the recipient's Team screen and expire in 7 days. This release does not send invitation emails. Owners can change roles, remove members, or revoke invitations. Editors can change and delete shared projects. Viewers can read and comment. Membership policies protect reads; checked RPCs protect every mutation, including concurrent membership removal and revision conflicts. Owner removal/demotion is blocked. Ownership transfer, workspace deletion, project-specific access, attachments and simultaneous text editing are not included in this release. Account deletion is blocked by foreign keys while the user owns shared workspace records; do not remove those constraints to work around it.
+
+Shared project changes require explicit Save; a stale revision keeps the draft open for export. Refresh loads teammate updates. There is no offline shared editing. Unsaved project drafts are protected on close and page exit. A shared project holds its script directly, independently of personal script links. Deleting a shared project removes its shared script and discussion after confirmation.
+
+`npm test` runs the browser suite and PostgreSQL-based security tests using PGlite. Those security tests verify cross-account isolation, invitation email/expiry enforcement, owner protection, viewer restrictions, editor revocation, and stale revisions. Fixtures exercise UI behavior without accessing real accounts; live multi-user validation still requires applying the migration and two verified accounts.
