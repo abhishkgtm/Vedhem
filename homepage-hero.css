@@ -1,15 +1,4 @@
-/* Spacious editorial hero, based on the supplied reference. */
-main>.hero-editorial{padding:clamp(64px,7vw,96px) 0 64px;--hero-dot:rgba(0,0,0,.10)}
-[data-theme=dark] main>.hero-editorial{--hero-dot:rgba(255,255,255,.14)}
-main>.hero-editorial::before{display:none!important}
-main>.hero-editorial::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(circle,var(--hero-dot) 1.5px,transparent 1.7px) 10px 10px/52px 52px;mask-image:linear-gradient(#000 55%,transparent);-webkit-mask-image:linear-gradient(#000 55%,transparent);opacity:1}
-.hero-editorial>.wrap{max-width:1120px;padding-inline:32px}
-.hero-editorial .hero-text{display:block;min-height:0;padding:0;text-align:left}
-.hero-editorial .hero-text>h1{font-family:var(--head);font-size:clamp(68px,10.8vw,152px);font-weight:800;letter-spacing:-.065em;line-height:1.04;max-width:none;white-space:normal;margin:0;text-align:left}
-.hero-editorial h1 s{color:#a3a3a3;text-decoration-thickness:.075em}
-[data-theme=dark] .hero-editorial h1 s{color:#818181}
-.hero-editorial .hero-text>.lead{max-width:100%;margin:56px 0 0;font-size:clamp(22px,2.7vw,34px);line-height:1.6;color:var(--g6);text-align:left;hyphens:none}
-.hero-editorial .hero-text>.cta{display:flex;flex-direction:row;justify-content:flex-start;align-items:stretch;flex-wrap:wrap;gap:24px;margin:48px 0 0}
-.hero-editorial .cta .btn{min-width:300px;min-height:88px;width:auto;padding:20px 30px;font-size:clamp(20px,2vw,26px);font-weight:600;border-radius:18px}
-.hero-editorial .hero-agency-note{margin-top:38px;font-size:clamp(17px,2vw,25px);color:var(--g5);text-align:left;hyphens:none}
-@media(max-width:700px){main>.hero-editorial{padding:54px 0 48px}.hero-editorial>.wrap{padding-inline:24px}.hero-editorial .hero-text>h1{font-size:clamp(36px,11.4vw,76px);line-height:1.06;letter-spacing:-.055em}.hero-editorial .hero-text>.lead{font-size:18px;line-height:1.65;margin-top:28px}.hero-editorial .hero-text>.cta{gap:12px;margin-top:30px;flex-direction:column}.hero-editorial .cta .btn{min-width:0;width:100%;min-height:58px;padding:14px 20px;font-size:17px;border-radius:12px}.hero-editorial .hero-agency-note{margin-top:24px;font-size:14px}}
+/* Reference copy within the restored slideshow layout. */
+.hero-text h1 s{color:#a3a3a3;-webkit-text-fill-color:currentColor;text-decoration-thickness:.075em}
+[data-theme=dark] .hero-text h1 s{color:#818181}
+@media(max-width:380px){.hero-text h1{white-space:normal}}

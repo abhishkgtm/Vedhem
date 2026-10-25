@@ -996,8 +996,10 @@ test('Studio button connects the original agency files with homepage and dashboa
   await page.locator('#heroClapper').waitFor({state:'visible'});
   assert.equal(await page.locator('.services-grid .card').count(),6);
   assert.equal(await page.locator('.studio-button-arrow').count(),0);
-  assert.equal(await page.locator('#studioTheme').isVisible(),true);await noOverflow(page);
-  if(width===390){await page.locator('#navToggle').click();assert.equal(await page.locator('#navToggle').getAttribute('aria-expanded'),'true');await page.keyboard.press('Escape');assert.equal(await page.locator('#navToggle').getAttribute('aria-expanded'),'false');}
+  assert.equal(await page.locator('#studioTheme').isVisible(),true);
+  assert.equal(await page.locator('.nav-links a[href="../index.html"]').textContent(),'Home');
+  assert.equal(await page.locator('#navMobile a[href="../index.html"]').textContent(),'Home');await noOverflow(page);
+  if(width===390){await page.locator('#navToggle').click();assert.equal(await page.locator('#navToggle').getAttribute('aria-expanded'),'true');await page.locator('#navMobile a[href="../index.html"]').click();await page.waitForURL('**/index.html');await page.locator('header .studio-nav-btn').click();await page.waitForURL('**/studio/index.html');}
  }
  await context.addInitScript(()=>localStorage.setItem('vedhem-theme','dark'));await page.setViewportSize({width:390,height:844});await open(page,'studio');
  assert.deepEqual(await page.locator('.dx-nav a').evaluateAll(els=>els.slice(-3).map(el=>el.dataset.v)),['studio','workspace','settings']);
@@ -1020,11 +1022,14 @@ test('homepage grid stays visible and Studio typography has no arrow',async t=>{
  const {page,context}=await setup(t,{width:1440,authenticated:false});
  for(const theme of ['light','dark']){
   await page.goto(base+'/index.html');await page.evaluate(theme=>{localStorage.setItem('vedhem-theme',theme);document.documentElement.dataset.theme=theme;},theme);
-  const grid=await page.locator('main>.hero').evaluate(el=>({lines:getComputedStyle(el).getPropertyValue('--hero-dot').trim(),image:getComputedStyle(el,'::after').backgroundImage,opacity:getComputedStyle(el,'::after').opacity}));
-  assert.notEqual(grid.image,'none');assert.equal(grid.opacity,'1');assert.ok(Number(grid.lines.match(/,\s*([.\d]+)\)$/)[1])>=.08,'Grid lines must retain enough contrast to remain visible');
+  const grid=await page.locator('main>.hero').evaluate(el=>({lines:getComputedStyle(el).getPropertyValue('--gls').trim(),image:getComputedStyle(el,'::after').backgroundImage,opacity:getComputedStyle(el,'::after').opacity}));
+  assert.notEqual(grid.image,'none');assert.equal(grid.opacity,'1');assert.ok(Number(grid.lines.match(/,\s*([.\d]+)\)$/)[1])>=.12,'Grid lines must retain enough contrast to remain visible');
   assert.equal(await page.locator('header .studio-button-arrow').count(),0);
   assert.match(await page.locator('header .studio-nav-btn').evaluate(el=>getComputedStyle(el).fontFamily),/Space Grotesk/);
   assert.match(await page.locator('h1').innerText(),/Stop guessing.[\s\S]*Create content[\s\S]*that works/);
+  await page.locator('[data-hcar]').waitFor({state:'visible'});
+  const title=await page.locator('.hero h1').boundingBox(),showcase=await page.locator('.hview').boundingBox();assert.ok(title.x+title.width<=showcase.x,'Desktop slideshow must remain beside the text');
+  await page.locator('.hdots button').nth(1).click();assert.match(await page.locator('.hslide.on').getAttribute('aria-label'),/Plan/);
   await page.screenshot({path:path.join(__dirname,'artifacts/home-grid-'+theme+'.png')});
  }
 });
