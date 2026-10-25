@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Vedhem">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light";if(localStorage.getItem("vedhem-sb")==="min")document.documentElement.dataset.sb="min"}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="dashboard-app.css?v=dc5dc5519e15">
+<link rel="stylesheet" href="dashboard-app.css?v=51430926a2ac">
 </head>
 <body>
 
@@ -42,6 +42,7 @@
   </symbol>
 </svg>
 
+<div id="dashboard-loading" class="vd-page-loading" role="status">Loading your workspace…</div>
 <div class="dx" hidden>
   <aside class="dx-side" id="dx-side" aria-label="Dashboard">
     <div class="dx-brand">
@@ -152,7 +153,7 @@
       </section>
       <section class="dx-view ai-locked" id="v-ai" aria-label="Vedhem AI" hidden>
         <canvas id="ai-wave" aria-hidden="true"></canvas>
-        <div id="ai-lock" role="status" data-loading="true" hidden><p id="ai-lock-message">Getting things ready…</p><span class="ai-access-dots" aria-hidden="true"><i></i><i></i><i></i></span><button class="btn line sm" id="ai-access-retry" type="button" hidden>Try again</button></div>
+        <div id="ai-lock" role="status" data-loading="true" hidden><p id="ai-lock-message">Getting things ready…</p><button class="btn line sm" id="ai-access-retry" type="button" hidden>Try again</button></div>
         <div class="ai-chat" inert hidden>
           <div class="ai-heading ai-conversation-tools" hidden><button class="btn line sm" id="ai-export" type="button">Export chat</button><button class="btn line sm" id="ai-new" type="button">＋ New chat</button></div>
 
@@ -266,6 +267,6 @@
 </dialog>
 
 <script src="vendor/supabase-2.45.4.js" defer></script>
-<script src="dashboard-app.js?v=7125eb66abc1" defer></script>
+<script src="dashboard-app.js?v=e2e1ab4815bc" defer></script>
 </body>
 </html>

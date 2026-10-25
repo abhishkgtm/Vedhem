@@ -73,7 +73,7 @@
     if(initializing)return;initializing=true;
     if(!session.user.user_metadata?.onboarded){location.replace('/onboarding'+studioEntry());return;}
     dx.connections=dx.normalizeConnections(session.user.user_metadata?.connections||{});
-    profile(session.user);app.hidden=false;
+    profile(session.user);app.hidden=false;$('#dashboard-loading').hidden=true;
     dx.init(session.user);await route();dx.refresh(true);
     // The cached auth session can contain an older profile. Revalidate without blocking the UI.
     const cachedMetadata=JSON.stringify(dx.user.user_metadata);

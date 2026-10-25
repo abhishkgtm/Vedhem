@@ -1169,3 +1169,29 @@ test('Clean public routes preserve legacy queries and fragments and load Studio 
  for(const route of ['/','/about','/studio']){await page.goto(base+route);assert.equal(await page.locator('a[href]').evaluateAll(links=>links.filter(link=>link.origin===location.origin&&link.pathname.endsWith('.html')).length),0);}
  assert.deepEqual(errors,[]);
 });
+
+test('Branded logo loaders follow AI and button lifecycles and respect reduced motion',async t=>{
+ const {page,context,state,errors}=await setup(t,{width:390});let releasePlan;
+ const plan=new Promise(resolve=>{releasePlan=resolve;});
+ await context.route('**/api/billing/status',async route=>{await plan;return route.fulfill({contentType:'application/json',body:JSON.stringify({pro:true,admin:true,aiReady:true,checkoutReady:false,used:0,limit:100})});});
+ await page.goto(base+'/dashboard#ai');await page.locator('#ai-lock>.vd-loader').waitFor({state:'visible'});assert.equal(await page.locator('#dashboard-loading').isVisible(),false);
+ assert.equal(await page.locator('#ai-lock .vd-loader-part').count(),2);assert.equal(await page.locator('#ai-lock>.vd-loader').getAttribute('aria-hidden'),'true');
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ assert.match(await page.locator('#ai-lock .vd-loader-part').first().evaluate(el=>getComputedStyle(el).animationName),/vd-logo-resolve/);
+ for(const theme of ['light','dark']){await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);await page.screenshot({path:path.join(__dirname,'artifacts/logo-loading-ai-'+theme+'.png')});}
+ await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('#ai-lock .vd-loader-part').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+ releasePlan();await page.locator('.ai-chat').waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('#ai-lock>.vd-loader'));
+ state.aiDelay=1000;await page.locator('#ai-brief').fill('A logo loading test');await page.locator('#ai-brief').press('Enter');await page.locator('.ai-thinking>.vd-loader').waitFor({state:'visible'});await page.locator('.ai-assistant').waitFor({state:'visible'});assert.equal(await page.locator('.ai-thinking').count(),0);
+ await page.locator('#ai-export').evaluate(el=>el.setAttribute('aria-busy','true'));await page.locator('#ai-export>.vd-loader').waitFor({state:'visible'});await page.locator('#ai-export').evaluate(el=>el.removeAttribute('aria-busy'));await page.waitForFunction(()=>!document.querySelector('#ai-export>.vd-loader'));
+ await noOverflow(page);assert.deepEqual(errors,[]);
+});
+
+test('Public sign-in shows the same logo while pending and removes it on failure',async t=>{
+ const {page,context}=await setup(t,{authenticated:false});let release;
+ const pending=new Promise(resolve=>{release=resolve;});
+ await context.route('**/auth/v1/token?*',async route=>{await pending;return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:'invalid_grant',error_description:'Invalid login credentials'})});});
+ await page.goto(base+'/login');await page.locator('#email').fill('creator@example.test');await page.locator('#password').fill('Example123');await page.locator('.au-submit').click();await page.locator('.au-submit>.vd-loader').waitFor({state:'visible'});
+ assert.match(await page.locator('.au-submit').innerText(),/Logging in/);release();await page.waitForFunction(()=>!document.querySelector('.au-submit>.vd-loader'));assert.match(await page.locator('.au-note').innerText(),/Wrong email or password/);assert.equal(await page.locator('.au-submit').isEnabled(),true);
+ await context.route('**/auth/v1/signup?*',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({user:{id:user.id,identities:[{id:'fixture'}]},session:null})}));
+ await page.goto(base+'/signup');await page.locator('#name').fill('Creator');await page.locator('#email').fill('creator@example.test');await page.locator('#password').fill('Example123');await page.locator('.au-submit').click();await page.waitForFunction(()=>document.querySelector('.au-note').textContent.includes('Check your email'));await page.waitForFunction(()=>!document.querySelector('.au-submit>.vd-loader'));assert.equal(await page.locator('.au-submit').isDisabled(),true,'Completed signup stays locked without looking busy');
+});

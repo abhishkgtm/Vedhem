@@ -95,13 +95,13 @@
 
   // Finish: mark the account as onboarded and save the YouTube channel
   const finish = async () => {
-    openBtn.disabled = true; $('#ob-skip').disabled = true; $('#ob-err').hidden = true;
+    openBtn.disabled = true; openBtn.setAttribute('aria-busy','true'); $('#ob-skip').disabled = true; $('#ob-skip').setAttribute('aria-busy','true'); $('#ob-err').hidden = true;
     try {
       const { error } = await sb.auth.updateUser({ data: { onboarded: true, plan: 'free', connections: conn } });
       if (error) throw error;
       go(destination);
     } catch (e) {
-      $('#ob-err').hidden = false;
+      $('#ob-err').hidden = false; openBtn.removeAttribute('aria-busy'); $('#ob-skip').removeAttribute('aria-busy');
       openBtn.disabled = !conn.youtube; $('#ob-skip').disabled = false;
     }
   };
