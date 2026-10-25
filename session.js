@@ -9,7 +9,8 @@
   window.vedhemSb = sb;
 
   const loginLinks = document.querySelectorAll('.acts a.login, .mnav a[href="login.html"]');
-  const ctaLinks = document.querySelectorAll('.acts a.btn.sm, .mnav a.btn');
+  // Only the signup action becomes Dashboard; Studio and other buttons keep their destinations.
+  const ctaLinks = document.querySelectorAll('.acts a[href="signup.html"], .mnav a[href="signup.html"]');
 
   const paint = on => {
     loginLinks.forEach(a => {

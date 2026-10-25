@@ -979,10 +979,17 @@ test('Studio button connects the original agency files with homepage and dashboa
  for(const width of [390,900,1440]){
   await page.setViewportSize({width,height:900});await page.goto(base+'/index.html');
   assert.equal(await page.locator('nav.links a[href="studio/index.html"]').count(),0);
+  await page.waitForFunction(()=>document.querySelector('.acts a[href="dashboard.html"]')?.textContent==='Dashboard');
+  assert.equal(await page.locator('header .acts a[href="dashboard.html"]').count(),1,'Only one header button may become Dashboard');
+  assert.equal(await page.locator('header .acts .studio-nav-btn').innerText(),'Studio');
+  assert.equal(await page.locator('header .acts .studio-nav-btn').getAttribute('href'),'studio/index.html');
   assert.equal(await page.locator('header .acts .studio-nav-btn').isVisible(),true);
   await noOverflow(page);
   await page.locator('#studio').screenshot({path:path.join(__dirname,'artifacts/studio-home-'+width+'.png')});
-  await page.locator('#studio .btn').click();await page.waitForURL('**/studio/index.html');
+  await page.locator('header .acts .studio-nav-btn').click();await page.waitForURL('**/studio/index.html');
+  const original=fs.readFileSync(path.resolve(__dirname,'../studio/index.html'),'utf8');
+  assert.equal(await (await page.request.get(page.url())).text(),original,'Studio must serve the unchanged uploaded HTML');
+  for(const file of ['style.css','script.js'])assert.equal(await (await page.request.get(new URL(file,page.url()).href)).text(),fs.readFileSync(path.resolve(__dirname,'../studio',file),'utf8'),'Studio must load its own '+file);
   await page.locator('.tabs button[data-ch=youtube]').click();assert.equal(await page.locator('#count').innerText(),'2');
   assert.equal(await page.locator('.rows li:visible').count(),2);
   if(width===390){await page.locator('.burger').click();assert.equal(await page.locator('.burger').getAttribute('aria-expanded'),'true');await page.locator('.burger').click();assert.equal(await page.locator('.burger').getAttribute('aria-expanded'),'false');}
