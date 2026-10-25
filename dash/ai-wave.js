@@ -1,4 +1,4 @@
-// A seamless diagonal travelling wave. Stop drawing off-page; reduced-motion visitors get a static frame.
+// One diagonal dot patch travels northwest to southeast, then re-enters off-screen. Stop drawing off-page; reduced-motion visitors get a static frame.
 (() => {
  const section=document.getElementById('v-ai'),canvas=document.getElementById('ai-wave'),ctx=canvas.getContext('2d');
  if(!ctx)return;
@@ -8,14 +8,18 @@
  function draw(time){
   if(!width||!height)return;
   ctx.clearRect(0,0,width,height);ctx.fillStyle=document.documentElement.dataset.theme==='dark'?'#ffffff':'#0a0a0a';
-  const gap=width<500?24:28,t=motion.matches?0:time*.0012;
+  const gap=width<500?24:28,diagonal=Math.hypot(width,height),vx=width/diagonal,vy=height/diagonal;
+  const band=Math.max(70,Math.min(120,width*.11)),spread=Math.max(120,Math.min(width,height)*.42);
+  const progress=motion.matches?.5:(time/8500+.35)%1,front=progress*(diagonal+band*6)-band*3;
   for(let level=0;level<5;level++){
-   ctx.beginPath();ctx.globalAlpha=.09+level*.045;
+   ctx.beginPath();ctx.globalAlpha=(level+1)*.065;
    for(let y=12;y<height;y+=gap)for(let x=12;x<width;x+=gap){
-    const phase=(x+y)*.013-t;
-    const wave=Math.sin(phase)*.8+Math.sin(phase*2)*.2,k=Math.max(0,Math.min(1,(wave+1)*.5));
+    const offset=(x*vx+y*vy-front)/band,cross=(-x*vy+y*vx)/spread;
+    const k=Math.exp(-.5*(offset*offset+cross*cross));
+    if(k<.06)continue;
     if(Math.min(4,Math.floor(k*5))!==level)continue;
-    const radius=.75+k*.9,px=x+wave*11,py=y+wave*11;ctx.moveTo(px+radius,py);ctx.arc(px,py,radius,0,Math.PI*2);
+    const lift=offset*Math.exp(-.5*offset*offset)*12;
+    const radius=.75+k*.9,px=x+vx*lift,py=y+vy*lift;ctx.moveTo(px+radius,py);ctx.arc(px,py,radius,0,Math.PI*2);
    }
    ctx.fill();
   }
