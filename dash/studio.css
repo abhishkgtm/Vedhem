@@ -10,3 +10,5 @@
 .st-chat-controls label{flex:0 1 180px;min-width:120px;max-width:100%}
 .st-chat-controls #st-assignment-label{flex-basis:210px}
 @media(max-width:640px){.st-chat-controls label{flex-basis:calc(50% - 6px);min-width:110px}.st-chat-controls #st-assignment-label{flex-basis:100%}.st-chat-controls .btn{flex-grow:0}}
+
+.st-chat-titlebar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}.st-chat-titlebar>div{min-width:0;flex:1 1 160px}.dx .st-chat-titlebar #st-delete{display:inline-flex;align-items:center;gap:8px;min-height:42px;flex:none;white-space:nowrap}

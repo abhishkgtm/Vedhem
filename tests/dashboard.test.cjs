@@ -1075,18 +1075,54 @@ test('Studio clients send enquiries and staff use a protected inbox with assignm
   if(name==='studio_bootstrap')data={role,staff:role==='admin'?[employee]:[]};
   if(name==='studio_list')data=rows;
   if(name==='studio_history')data=messages;
-  if(name==='studio_create'){const id='11111111-1111-4111-8111-111111111123';rows=[{id,subject:body.title,service:body.category,status:'new',assigned_to:null,client_email:'client@example.test',unread:0}];messages=[{id:1,body:body.message,kind:'message',author:'client',sender_id:user.id,created_at:new Date().toISOString()}];data=id;}
+  if(name==='studio_create'){const id='11111111-1111-4111-8111-111111111123';rows=[{id,subject:body.title,client_id:user.id,service:body.category,status:'new',assigned_to:null,client_email:'client@example.test',unread:0}];messages=[{id:1,body:body.message,kind:'message',author:'client',sender_id:user.id,created_at:new Date().toISOString()}];data=id;}
   if(name==='studio_send'){if(failure)return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({message:'Try again shortly.'})});messages.push({id:messages.length+1,body:body.message,kind:body.private_note?'note':'message',author:role==='client'?'client':'agency',sender_id:user.id,created_at:new Date().toISOString()});data=messages.length;}
   if(name==='studio_update'){rows[0].status=body.new_status;rows[0].assigned_to=body.assignee;}
+  if(name==='studio_delete'){if(failure)return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({message:'Please retry deletion.'})});rows=rows.filter(q=>q.id!==body.enquiry);messages=[];}
   return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
  });
  await open(page,'studio');await page.locator('#st-new').waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('#st-new').disabled);
  await page.locator('#st-new').click();await page.locator('#st-subject').fill('Thumbnail design');await page.locator('#st-first').fill('I need three thumbnails. <script>unsafe()</script>');await page.locator('#st-create [type=submit]').click();await page.locator('#st-chat').waitFor({state:'visible'});await page.waitForFunction(()=>document.querySelector('#st-messages').textContent.includes('three thumbnails'));
  assert.equal(await page.locator('#st-messages script').count(),0);assert.equal(await page.locator('#st-note-label').isVisible(),false);
  failure=true;await page.locator('#st-body').fill('My follow-up');await page.locator('#st-reply [type=submit]').click();await page.waitForFunction(()=>document.querySelector('#st-status').textContent.includes('Try again'));assert.equal(await page.locator('#st-body').inputValue(),'My follow-up');failure=false;await page.locator('#st-reply [type=submit]').click();await page.waitForFunction(()=>document.querySelector('#st-body').value==='');
- role='staff';await navigate(page,'overview');await navigate(page,'studio');await page.waitForFunction(()=>document.querySelector('#st-heading').textContent==='Studio inbox');await page.locator('[data-st-thread]').click();await page.locator('#st-take').click();await page.waitForFunction(()=>!document.querySelector('#st-body').disabled);await page.locator('#st-note').check();await page.locator('#st-body').fill('Private design handoff');await page.locator('#st-reply [type=submit]').click();await page.waitForFunction(()=>document.querySelector('.st-message.note'));
+ assert.equal(await page.locator('#st-delete').isVisible(),true);rows[0].client_id=employee.id;
+ role='staff';await navigate(page,'overview');await navigate(page,'studio');await page.waitForFunction(()=>document.querySelector('#st-heading').textContent==='Studio inbox');await page.locator('[data-st-thread]').click();assert.equal(await page.locator('#st-delete').isVisible(),false);await page.locator('#st-take').click();await page.waitForFunction(()=>!document.querySelector('#st-body').disabled);await page.locator('#st-note').check();await page.locator('#st-body').fill('Private design handoff');await page.locator('#st-reply [type=submit]').click();await page.waitForFunction(()=>document.querySelector('.st-message.note'));
  await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/studio-staff-chat-mobile.png'),fullPage:true});
  role='admin';await navigate(page,'overview');await navigate(page,'studio');await page.locator('#st-admin').waitFor({state:'visible'});await page.locator('#st-admin summary').click();assert.match(await page.locator('#st-staff-list').innerText(),/designer@example.test/);
  for(const width of [390,1440,320]){await page.setViewportSize({width,height:844});await noOverflow(page);const header=await page.locator('.st-chat-heading').boundingBox(),log=await page.locator('#st-messages').boundingBox();assert.ok(header.y+header.height<=log.y,'Assignment and status must stay above the chat');assert.equal(await page.locator('.st-chat-heading #st-assignment').count(),1);await page.locator('.st-chat-heading').screenshot({path:path.join(__dirname,'artifacts/studio-chat-controls-'+width+'.png')});}
+ assert.equal(await page.locator('#st-delete').isVisible(),true);
+ page.once('dialog',dialog=>dialog.dismiss());await page.locator('#st-delete').click();assert.equal(await page.locator('[data-st-thread]').count(),1);
+ failure=true;page.once('dialog',dialog=>dialog.accept());await page.locator('#st-delete').click();await page.waitForFunction(()=>document.querySelector('#st-status').textContent.includes('retry deletion'));assert.equal(await page.locator('[data-st-thread]').count(),1);
+ failure=false;page.once('dialog',dialog=>dialog.accept());await page.locator('#st-delete').click();await page.waitForFunction(()=>document.querySelector('#st-status').textContent==='Enquiry deleted.');assert.equal(await page.locator('[data-st-thread]').count(),0);assert.equal(await page.locator('#st-chat').isVisible(),false);
  assert.deepEqual(errors,[]);
+});
+
+
+test('Studio contact login opens the inbox for existing sessions and survives new-account onboarding',async t=>{
+ const existing=await setup(t,{width:320});await existing.page.goto(base+'/studio/index.html#contact');
+ const button=existing.page.locator('#contact .studio-login');assert.equal(await button.locator('svg').count(),1);
+ await noOverflow(existing.page);await button.scrollIntoViewIfNeeded();await button.screenshot({path:path.join(__dirname,'artifacts/studio-contact-login-light.png')});
+ await existing.page.locator('#studioTheme').click();await button.screenshot({path:path.join(__dirname,'artifacts/studio-contact-login-dark.png')});
+ await button.click();await existing.page.waitForURL('**/dashboard.html#studio');await existing.page.locator('#v-studio').waitFor({state:'visible'});
+ const account=structuredClone(user);account.user_metadata.onboarded=false;const fresh=await setup(t,{account});
+ // Keep fixture storage in step with the profile update, just as the real SDK does.
+ await fresh.context.addInitScript(()=>{if(location.pathname.endsWith('dashboard.html')&&sessionStorage.getItem('finished-onboarding')){const key='sb-czkmhptdwjspmjwbyhoc-auth-token',session=JSON.parse(localStorage.getItem(key));session.user.user_metadata.onboarded=true;localStorage.setItem(key,JSON.stringify(session));}});
+ await fresh.page.goto(base+'/login.html?next=studio');await fresh.page.waitForURL('**/onboarding.html?next=studio');await fresh.page.locator('.ob').waitFor({state:'visible'});
+ await fresh.page.locator('[data-step=welcome] [data-next]').click();await fresh.page.locator('[data-step=plans] [data-next]').click();await fresh.page.evaluate(()=>sessionStorage.setItem('finished-onboarding','1'));await fresh.page.locator('#ob-skip').click();await fresh.page.waitForURL('**/dashboard.html#studio');await fresh.page.locator('#v-studio').waitFor({state:'visible'});
+ assert.equal(fresh.state.profile.user_metadata.onboarded,true);assert.deepEqual(existing.errors,[]);assert.deepEqual(fresh.errors,[]);
+});
+
+test('Studio auth preserves a fixed return destination through password, OAuth and signup and rejects external destinations',async t=>{
+ const {page,context,errors}=await setup(t,{authenticated:false});
+ const encoded=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
+ const session={access_token:encoded({alg:'HS256',typ:'JWT'})+'.'+encoded({sub:user.id,exp:Math.floor(Date.now()/1000)+3600})+'.fixture',refresh_token:'fixture',expires_in:3600,token_type:'bearer',user};
+ let oauthReturn=null,confirmationReturn=null;
+ await context.route('**/auth/v1/token?*',route=>route.fulfill({contentType:'application/json',body:JSON.stringify(session)}));
+ await context.route('**/auth/v1/authorize?*',route=>{oauthReturn=new URL(route.request().url()).searchParams.get('redirect_to');return route.fulfill({contentType:'text/html',body:'Provider fixture'});});
+ await context.route('**/auth/v1/signup?*',route=>{confirmationReturn=new URL(route.request().url()).searchParams.get('redirect_to');return route.fulfill({contentType:'application/json',body:JSON.stringify({user:{...user,identities:[{id:'fixture'}]},session:null})});});
+ await page.goto(base+'/login.html?next=studio');assert.match(await page.locator('.au-switch a').getAttribute('href'),/signup.html\?next=studio$/);
+ await page.locator('[data-provider=google]').click();await page.waitForURL('**/auth/v1/authorize?*');assert.equal(oauthReturn,base+'/login.html?next=studio');
+ await page.goto(base+'/signup.html?next=studio');await page.locator('#name').fill('Creator');await page.locator('#email').fill(user.email);await page.locator('#password').fill('StrongPass123');await page.locator('.au-submit').click();await page.waitForFunction(()=>document.querySelector('.au-note').textContent.includes('Check your email'));assert.equal(confirmationReturn,base+'/login.html?next=studio');
+ await page.goto(base+'/login.html?next=studio');await page.locator('#email').fill(user.email);await page.locator('#password').fill('StrongPass123');await page.locator('.au-submit').click();await page.waitForURL('**/dashboard.html#studio');await page.locator('#v-studio').waitFor({state:'visible'});
+ await page.goto(base+'/login.html?next=https://example.test/steal');await page.waitForURL('**/dashboard.html');await page.locator('#v-overview').waitFor({state:'visible'});assert.deepEqual(errors,[]);
 });

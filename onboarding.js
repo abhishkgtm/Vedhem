@@ -8,10 +8,13 @@
   // ----------------------
 
   const sb = window.vedhemSb;
+  const studio = new URLSearchParams(location.search).get('next') === 'studio';
+  const destination = studio ? 'dashboard.html#studio' : 'dashboard.html';
+  const login = studio ? 'login.html?next=studio' : 'login.html';
   const $ = (s, r = document) => r.querySelector(s), $$ = s => document.querySelectorAll(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const go = u => location.replace(u);
-  if (!sb) { go('login.html'); return; }
+  if (!sb) { go(login); return; }
 
   // Steps
   const steps = ['welcome', 'plans', 'connect'], dots = $$('.ob-dots li');
@@ -96,7 +99,7 @@
     try {
       const { error } = await sb.auth.updateUser({ data: { onboarded: true, plan: 'free', connections: conn } });
       if (error) throw error;
-      go('dashboard.html');
+      go(destination);
     } catch (e) {
       $('#ob-err').hidden = false;
       openBtn.disabled = !conn.youtube; $('#ob-skip').disabled = false;
@@ -108,9 +111,9 @@
   // Session guard
   sb.auth.getSession().then(({ data }) => {
     const s = data.session;
-    if (!s) { go('login.html'); return; }
+    if (!s) { go(login); return; }
     const meta = s.user.user_metadata || {};
-    if (meta.onboarded) { go('dashboard.html'); return; }
+    if (meta.onboarded) { go(destination); return; }
     const full = (meta.name || meta.full_name || s.user.email.split('@')[0]).trim();
     $$('[data-name]').forEach(e => { e.textContent = full.split(' ')[0]; });
     $('.ob').hidden = false;

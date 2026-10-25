@@ -350,6 +350,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog .studio-form{width:100%}dialog
 .st-chat-controls #st-assignment-label{flex-basis:210px}
 @media(max-width:640px){.st-chat-controls label{flex-basis:calc(50% - 6px);min-width:110px}.st-chat-controls #st-assignment-label{flex-basis:100%}.st-chat-controls .btn{flex-grow:0}}
 
+.st-chat-titlebar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}.st-chat-titlebar>div{min-width:0;flex:1 1 160px}.dx .st-chat-titlebar #st-delete{display:inline-flex;align-items:center;gap:8px;min-height:42px;flex:none;white-space:nowrap}
+
 /* Matte glass controls: custom DOM menus, never a system select popup. */
 :root{--glass-surface:rgba(248,248,248,.9);--glass-menu:rgba(250,250,250,.96);--glass-edge:rgba(0,0,0,.1);--glass-highlight:rgba(255,255,255,.85);--glass-hover:rgba(0,0,0,.055);--glass-shadow:0 12px 36px -12px #0003,0 2px 8px #0000000a}
 :root[data-theme=dark]{--glass-surface:rgba(42,42,42,.82);--glass-menu:rgba(35,35,35,.96);--glass-edge:rgba(255,255,255,.12);--glass-highlight:rgba(255,255,255,.07);--glass-hover:rgba(255,255,255,.085);--glass-shadow:0 12px 36px -10px #0009,0 2px 8px #0004}

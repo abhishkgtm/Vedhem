@@ -99,3 +99,7 @@ Clients use Dashboard → Studio to create category-based enquiries, reply, see 
 Verified billing admins (including the configured owner) automatically receive the staff inbox and Manage Studio employees. Grant access by verified account email. Employees see unassigned enquiries and those assigned to them; they take an enquiry before replying. Admins can assign any employee and revoke access. Internal notes are excluded from client history and RLS reads. Direct database writes and self-promotion are denied.
 
 Realtime events trigger authorized refreshes, with ten-second polling and manual Refresh as fallbacks. Conversation drafts are kept in the current tab while switching enquiries and are preserved on failed sends. Request IDs make identical retries idempotent. These are asynchronous enquiries, not an online-presence promise.
+
+Run `supabase/migrations/20261025_studio_delete.sql` after the chat migration to enable deletion. Clients may permanently delete their own enquiries, including all messages and read markers; admins may delete any enquiry. Employees cannot delete another client's conversation. The dashboard asks for confirmation first.
+
+Studio contact includes a Vedhem-logo login button. Its allowlisted `next=studio` destination survives password login, Google sign-in, signup/email confirmation and onboarding, opening Dashboard → Studio. Standard sign-in still opens Overview.

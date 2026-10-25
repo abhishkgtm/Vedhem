@@ -1437,6 +1437,7 @@ window.dx = (() => {
  }
  function chat(){
   const q=selected;if(!q)return;
+  $('#st-delete').hidden=role!=='admin'&&q.client_id!==dx.user.id;$('#st-delete').disabled=busy;
   $('#st-title').textContent=q.subject;$('#st-meta').textContent=q.service+' · '+(labels[q.status]||q.status)+(agency()?' · '+(q.client_email||'Client'):'');
   $('#st-close').textContent=q.status==='closed'?'Reopen enquiry':'Close enquiry';$('#st-staff-tools').hidden=!agency();$('#st-note-label').hidden=!agency();$('#st-assignment-label').hidden=role!=='admin';$('#st-take').hidden=!agency()||q.assigned_to===dx.user.id;
   const signature=JSON.stringify([q.id,q.status,q.assigned_to,staff]);if(signature!==controlSignature){controlSignature=signature;
@@ -1476,6 +1477,15 @@ window.dx = (() => {
  $('#st-reply').onsubmit=async event=>{event.preventDefault();if(busy||!selected)return;const id=selected.id,body=$('#st-body').value.trim();if(!body)return;busy=true;const button=$('#st-reply [type=submit]');button.disabled=true;const privateNote=agency()&&$('#st-note').checked,signature=JSON.stringify([body,privateNote]);let pending=nonces.get(id);if(pending?.signature!==signature){pending={signature,id:crypto.randomUUID()};nonces.set(id,pending);}try{await rpc('studio_send',{enquiry:id,message:body,private_note:privateNote,nonce:pending.id});nonces.delete(id);drafts.delete(id);if(selected?.id===id){$('#st-body').value='';$('#st-note').checked=false;}await refresh();status('Message sent.');}catch(error){status(error.message+' Your message is kept here.',true);}finally{busy=false;if(selected)chat();}};
  async function update(statusValue,assignee){if(!selected||busy)return;busy=true;try{await rpc('studio_update',{enquiry:selected.id,new_status:statusValue,assignee});await refresh();status('Enquiry updated.');}catch(error){status(error.message,true);}finally{busy=false;if(selected)chat();}}
  $('#st-close').onclick=()=>update(selected?.status==='closed'?'new':'closed',agency()?(role==='admin'?selected?.assigned_to:dx.user.id):null);
+ $('#st-delete').onclick=async()=>{
+  if(!selected||busy)return;const id=selected.id;
+  if(!confirm('Delete this enquiry and all its messages? This cannot be undone.'))return;
+  busy=true;$('#st-delete').disabled=true;
+  try{await rpc('studio_delete',{enquiry:id});drafts.delete(id);nonces.delete(id);enquiries=enquiries.filter(q=>q.id!==id);
+   if(selected?.id===id){selected=null;history=[];loadTurn++;controlSignature='';$('#st-body').value='';$('#st-chat').hidden=true;$('#st-empty').hidden=false;}
+   list();status('Enquiry deleted.');
+  }catch(error){status(error.message,true);}finally{busy=false;if(selected)chat();}
+ };
  $('#st-take').onclick=()=>update(selected?.status,dx.user.id);$('#st-update').onclick=()=>update($('#st-state').value,role==='admin'?$('#st-assignment').value||null:dx.user.id);
  $('#st-older').onclick=async()=>{if(!selected||!history.length)return;const id=selected.id;$('#st-older').disabled=true;try{const older=await rpc('studio_history',{enquiry:id,before_id:history[0].id});if(selected?.id!==id)return;history=[...older,...history];$('#st-older').hidden=older.length<100;chat();}catch(error){status(error.message,true);}finally{$('#st-older').disabled=false;}};
  $('#st-staff-form').onsubmit=async event=>{event.preventDefault();const button=$('#st-staff-form [type=submit]');button.disabled=true;try{await rpc('studio_staff_set',{email_address:$('#st-staff-email').value,enabled:true});$('#st-staff-email').value='';await home();status('Employee access granted.');}catch(error){status(error.message,true);}finally{button.disabled=false;}};
@@ -1488,12 +1498,13 @@ window.dx = (() => {
 // Authenticated shell, accessible mobile navigation and shared-data refresh.
 (() => {
   const sb=window.vedhemSb, app=document.querySelector('.dx');
-  if(!sb) { location.replace('login.html'); return; }
+  const studioEntry=()=>location.hash==='#studio'?'?next=studio':'';
+  if(!sb) { location.replace('login.html'+studioEntry()); return; }
   const {$,$$}=dx;
   const views={overview:'Overview',planner:'Planner',scripts:'Scripts',map:'Content map',ai:'Vedhem AI',calendar:'Calendar',analytics:'Analytics',settings:'Settings',workspace:'Workspace',studio:'Studio'};
   const root=document.documentElement, side=$('#dx-side'), main=$('.dx-main'), burger=$('#dx-burger'), col=$('#dx-col');
   let shown=null, token=0, timer, leaving=false, initializing=false;
-  const leave=()=>{if(leaving)return;leaving=true;clearInterval(timer);location.replace('login.html');};
+  const leave=()=>{if(leaving)return;leaving=true;clearInterval(timer);location.replace('login.html'+studioEntry());};
   const load=n=>Promise.resolve();
   const route=async()=>{
     const requested=location.hash.slice(1), v=requested==='team'?'workspace':views[requested]?requested:'overview', t=++token;
@@ -1557,7 +1568,7 @@ window.dx = (() => {
   };
   const start=async session=>{
     if(initializing)return;initializing=true;
-    if(!session.user.user_metadata?.onboarded){location.replace('onboarding.html');return;}
+    if(!session.user.user_metadata?.onboarded){location.replace('onboarding.html'+studioEntry());return;}
     dx.connections=dx.normalizeConnections(session.user.user_metadata?.connections||{});
     profile(session.user);app.hidden=false;
     dx.init(session.user);await route();dx.refresh(true);

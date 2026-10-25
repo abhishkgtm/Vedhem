@@ -72,3 +72,11 @@ p,blockquote{text-align:left;hyphens:none;line-height:1.75}
 @media(prefers-reduced-transparency:reduce){[data-theme=dark] .nav-wrap::before{background:#212121}[data-theme=light] .nav-wrap::before{background:#fff}}
 
 @media(min-width:860px){.nav-wrap .nav-links{display:flex}.nav-wrap .nav-cta{display:inline-flex}.nav-wrap .nav-toggle{display:none}}
+
+/* A direct, accessible route from the contact section to the client inbox. */
+.studio-contact-account{margin-top:28px;max-width:360px}
+.studio-contact-account .studio-login{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;max-width:100%;font-weight:600;white-space:normal}
+.studio-login svg{flex:none;width:30px;height:15px}
+.studio-contact-account p{font-size:13px;line-height:1.6;color:var(--fg-muted);margin-top:12px}
+.studio-login:focus-visible{outline:2px solid var(--fg);outline-offset:4px}
+@media(max-width:380px){.studio-contact-account .studio-login{width:100%;padding-inline:14px}}

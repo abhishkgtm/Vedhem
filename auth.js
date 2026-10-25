@@ -1,7 +1,15 @@
 // Login, signup, forgot password and reset password: field checks, password toggle, strength meter and Supabase.
 // The Supabase client is created in session.js (window.vedhemSb).
 (() => {
-  const AFTER_AUTH = 'dashboard.html'; // where users go once logged in
+  // Only a known destination is accepted; never redirect to an arbitrary URL.
+  const studio = new URLSearchParams(location.search).get('next') === 'studio';
+  const AFTER_AUTH = studio ? 'dashboard.html#studio' : 'dashboard.html';
+  const authURL = page => new URL(page + (studio ? '?next=studio' : ''), location.href).href;
+  if (studio) document.querySelectorAll('a[href]').forEach(link => {
+    if (['login.html', 'signup.html', 'forgot.html', 'reset.html'].includes(link.getAttribute('href'))) {
+      link.href = authURL(link.getAttribute('href'));
+    }
+  });
 
   const form = document.querySelector('.au-form');
   if (!form) return;
@@ -97,7 +105,7 @@
     try {
       const { error } = await sb.auth.signInWithOAuth({
         provider: b.dataset.provider,
-        options: { redirectTo: new URL('login.html', location.href).href }
+        options: { redirectTo: authURL('login.html') }
       });
       if (error) throw error;
     } catch (x) {
@@ -144,7 +152,7 @@
           password: data.password,
           options: {
             data: { name: data.name },
-            emailRedirectTo: new URL('login.html', location.href).href // confirmation link lands here, then continues to AFTER_AUTH
+            emailRedirectTo: authURL('login.html') // retain Studio intent through email confirmation
           }
         });
         if (error) { say(friendly(error.message), true); busy(false); return; }
@@ -159,7 +167,7 @@
 
       } else if (kind === 'forgot') {
         const { error } = await sb.auth.resetPasswordForEmail(data.email, {
-          redirectTo: new URL('reset.html', location.href).href
+          redirectTo: authURL('reset.html')
         });
         if (error) { say(friendly(error.message), true); busy(false); return; }
         // Same message whether or not the account exists, so nobody can probe which emails are registered
