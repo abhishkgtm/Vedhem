@@ -886,9 +886,37 @@ test('unconfigured team storage shows a setup message and personal planner remai
 
  test('AI pricing modal blurs the background and paid chat presents identity and working shortcuts',async t=>{const {page,state,errors}=await setup(t,{width:390});state.pro=false;await open(page,'ai');await page.locator('#ai-pricing-dialog').waitFor({state:'visible'});assert.match(await page.locator('#ai-pricing-dialog').innerText(),/₹2,999/);assert.match(await page.locator('#ai-pricing-dialog').evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),/blur/);await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/ai-pricing-mobile.png'),fullPage:true});await page.locator('#ai-pricing-view').click();await page.locator('#v-settings').waitFor({state:'visible'});assert.equal(await page.locator('#ai-pricing-dialog').evaluate(el=>el.open),false);state.pro=true;await navigate(page,'ai');await page.waitForFunction(()=>!document.querySelector('.ai-chat').inert);assert.match(await page.locator('.ai-heading h2').innerText(),/Hello,/);await page.locator('.ai-compose-tools [data-prompt]').first().click();assert.match(await page.locator('#ai-brief').inputValue(),/hook/);await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/ai-chat-mobile.png'),fullPage:true});state.aiReady=false;assert.deepEqual(errors,[]);});
 
+test('AI pricing opens before a slow plan check and free chat never paints',async t=>{
+ const {page,context,state,errors}=await setup(t);state.pro=false;
+ let release;const pending=new Promise(resolve=>release=resolve);t.after(()=>release());
+ await context.route('**/api/billing/status',async route=>{await pending;await route.fulfill({contentType:'application/json',body:JSON.stringify({pro:false,admin:false})});});
+ await context.addInitScript(()=>{
+  window.chatFrames=0;
+  const sample=()=>{for(const el of document.querySelectorAll('#v-ai .ai-heading,#v-ai .ai-chat'))if(el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'){window.chatFrames++;break;}requestAnimationFrame(sample);};requestAnimationFrame(sample);
+ });
+ await open(page,'ai');await page.locator('#ai-pricing-dialog').waitFor({state:'visible'});
+ assert.equal(await page.locator('#ai-pricing-refresh').isDisabled(),true,'Pricing must already be visible while access is still pending');
+ assert.equal(await page.locator('.ai-chat').isVisible(),false);assert.equal(await page.locator('.ai-heading').isVisible(),false);
+ release();await page.waitForFunction(()=>document.querySelector('#ai-pricing-status').textContent.includes('Free'));
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ assert.equal(await page.evaluate(()=>window.chatFrames),0,'A free account must never paint the chat, including the first frame');
+ await page.locator('#ai-pricing-close').click();await page.locator('#v-overview').waitFor({state:'visible'});
+ await navigate(page,'ai');await page.locator('#ai-pricing-dialog').waitFor({state:'visible'});
+ await page.locator('#ai-pricing-refresh').click();await page.waitForFunction(()=>!document.querySelector('#ai-pricing-refresh').disabled);
+ assert.equal(await page.evaluate(()=>window.chatFrames),0);assert.deepEqual(errors,[]);
+});
+
+test('returning to AI hides an earlier Pro chat until the new access check completes',async t=>{
+ const {page,context,errors}=await setup(t);await open(page,'ai');await page.locator('.ai-chat').waitFor({state:'visible'});await navigate(page,'overview');
+ let release;const pending=new Promise(resolve=>release=resolve);t.after(()=>release());
+ await context.route('**/api/billing/status',async route=>{await pending;await route.fulfill({contentType:'application/json',body:JSON.stringify({pro:false,admin:false})});});
+ await navigate(page,'ai');assert.equal(await page.locator('.ai-chat').isVisible(),false);assert.equal(await page.locator('.ai-heading').isVisible(),false);
+ release();await page.locator('#ai-pricing-dialog').waitFor({state:'visible'});assert.equal(await page.locator('.ai-chat').isVisible(),false);assert.deepEqual(errors,[]);
+});
+
 test('verified database admin can open chat when billing backend is unavailable',async t=>{const {page,context,errors}=await setup(t);await context.route('**/api/billing/status',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Billing is not configured yet.'})}));await context.route('**/rest/v1/rpc/billing_access',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({pro:true,admin:true,used:0,limit:100,expiresAt:null})}));await open(page,'settings');await page.waitForFunction(()=>document.querySelector('#billing-plan').textContent.includes('Admin'));await navigate(page,'ai');await page.waitForFunction(()=>!document.querySelector('.ai-chat').inert);assert.equal(await page.locator('#ai-pricing-dialog').evaluate(el=>el.open),false);await page.locator('#ai-brief').fill('My draft');await page.locator('#ai-generate').click();await page.waitForFunction(()=>document.querySelector('#ai-status').textContent.includes('Replies will be available'));assert.equal(await page.locator('#ai-brief').inputValue(),'My draft');assert.deepEqual(errors,[]);});
 
-test('charcoal dark mode defines page, card and input surfaces consistently across every page',async t=>{
+test('black dark-mode canvas keeps layered cards and controls consistent across every page',async t=>{
  const contrast=(fg,bg)=>{const l=s=>{const rgb=s.match(/[\d.]+/g).slice(0,3).map(n=>{const v=Number(n)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;};return (Math.max(l(fg),l(bg))+.05)/(Math.min(l(fg),l(bg))+.05);};
  const publicPages=['index','about','contact','privacy','login','signup','forgot','reset'];
  const {page,context,errors}=await setup(t,{width:1440,authenticated:false});await context.addInitScript(()=>localStorage.setItem('vedhem-theme','dark'));
@@ -898,7 +926,7 @@ test('charcoal dark mode defines page, card and input surfaces consistently acro
   for(const name of publicPages){
    await page.goto(base+'/'+name+'.html');await page.locator('body').waitFor({state:'visible'});
    const colors=await page.evaluate(()=>{const s=getComputedStyle(document.body),card=document.querySelector('.au-card,.pv-card,.ct-form,.ab-box,.card');return{background:s.backgroundColor,text:s.color,card:card?getComputedStyle(card).backgroundColor:null};});
-   assert.notEqual(colors.background,'rgb(0, 0, 0)',name+' must use charcoal instead of pure black');
+   assert.equal(colors.background,'rgb(0, 0, 0)',name+' must use a pure-black base');
    sharedBackground??=colors.background;assert.equal(colors.background,sharedBackground,'Every page must use the same dark canvas');
    assert.ok(contrast(colors.text,colors.background)>=4.5,name+' body text must have readable contrast');
    if(colors.card){assert.notEqual(colors.card,colors.background,name+' cards must be distinct from the page');assert.ok(contrast(colors.text,colors.card)>=4.5);}
@@ -912,7 +940,12 @@ test('charcoal dark mode defines page, card and input surfaces consistently acro
  const layers=await dashboard.page.evaluate(()=>{const color=s=>getComputedStyle(document.querySelector(s)).backgroundColor;return {page:color('.dx-main'),card:color('.db-card'),nav:color('.dx-side')};});
  assert.equal(layers.page,sharedBackground);assert.notEqual(layers.page,layers.card);assert.notEqual(layers.nav,layers.card);
  await dashboard.page.screenshot({path:path.join(__dirname,'artifacts/dark-dashboard-desktop.png'),fullPage:true});
- for(const section of ['overview','analytics','planner','scripts','ai','map','calendar','workspace','settings']){await navigate(dashboard.page,section);await noOverflow(dashboard.page);}
+ for(const section of ['overview','analytics','planner','scripts','ai','map','calendar','workspace','settings']){
+  await navigate(dashboard.page,section);await noOverflow(dashboard.page);
+  const selected=dashboard.page.locator('.dx-nav a[aria-current=page]');await selected.hover();
+  assert.equal(await selected.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(56, 56, 56)','Selected sections must stay grey on hover');
+  await dashboard.page.mouse.move(1000,0);
+ }
  await navigate(dashboard.page,'planner');await dashboard.page.locator('#pl-new').click();
  const dialog=await dashboard.page.locator('#post-editor').evaluate(el=>({background:getComputedStyle(el).backgroundColor,text:getComputedStyle(el).color}));assert.notEqual(dialog.background,layers.page);assert.ok(contrast(dialog.text,dialog.background)>=4.5);
  await dashboard.page.setViewportSize({width:390,height:844});await noOverflow(dashboard.page);await dashboard.page.screenshot({path:path.join(__dirname,'artifacts/dark-project-dialog-mobile.png'),fullPage:true});

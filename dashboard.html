@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Vedhem">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light";if(localStorage.getItem("vedhem-sb")==="min")document.documentElement.dataset.sb="min"}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="dashboard-app.css?v=6b80283f300f">
+<link rel="stylesheet" href="dashboard-app.css?v=25e25f3630fe">
 </head>
 <body>
 
@@ -149,10 +149,10 @@
         <input class="content-search" id="map-search" type="search" placeholder="Search your published content…" aria-label="Search published content">
         <ol class="tl" id="tl"></ol>
       </section>
-      <section class="dx-view" id="v-ai" aria-label="Vedhem AI" hidden>
-        <div class="ai-heading"><div><p class="eyebrow">Your creative workspace</p><h2>Hello, <span data-name>Creator</span></h2><p class="ai-heading-note">A little clarity. A stronger story. Your next video.</p></div><div class="ai-header-actions"><button class="btn line sm" id="ai-export" type="button">Export chat</button><button class="btn line sm" id="ai-new" type="button">＋ New chat</button></div></div>
-        <div id="ai-lock" role="status"><p id="ai-lock-message">Checking your access…</p><button class="btn line sm" id="ai-access-retry" type="button">Retry</button></div>
-        <div class="ai-chat" inert>
+      <section class="dx-view ai-locked" id="v-ai" aria-label="Vedhem AI" hidden>
+        <div class="ai-heading" hidden><div><p class="eyebrow">Your creative workspace</p><h2>Hello, <span data-name>Creator</span></h2><p class="ai-heading-note">A little clarity. A stronger story. Your next video.</p></div><div class="ai-header-actions"><button class="btn line sm" id="ai-export" type="button">Export chat</button><button class="btn line sm" id="ai-new" type="button">＋ New chat</button></div></div>
+        <div id="ai-lock" role="status" hidden><p id="ai-lock-message">Checking your access…</p><button class="btn line sm" id="ai-access-retry" type="button">Retry</button></div>
+        <div class="ai-chat" inert hidden>
           <div class="ai-welcome" id="ai-welcome"><span class="ai-mark" aria-hidden="true"><svg class="i ai-brand"><use href="#i-ai"/></svg></span><h3>What are we creating today?</h3><p>A fresh angle, a stronger hook, or a plan for what’s next.</p><div class="ai-prompts"><button type="button" data-prompt="Help me brainstorm five original video ideas for my audience. Ask about my niche first."><span aria-hidden="true">✧</span><b>Find a fresh idea</b><small>Something your audience will care about.</small></button><button type="button" data-prompt="Help me write a stronger opening hook for a video. Ask me what the video is about."><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></span><b>Make the hook count</b><small>Give viewers a reason to stay.</small></button><button type="button" data-prompt="Help me plan a realistic week of content. Ask about my goals and available time."><span aria-hidden="true">☷</span><b>Plan what’s next</b><small>Turn your ideas into a clear plan.</small></button></div></div>
           <div class="ai-messages" id="ai-messages" role="log" aria-label="Conversation with Vedhem AI" aria-live="polite"></div>
           <form id="ai-form" class="ai-composer"><label class="sr-only" for="ai-brief">Message Vedhem AI</label><textarea id="ai-brief" rows="2" maxlength="3000" placeholder="Ask anything about your next video…" required></textarea><div class="ai-composer-actions"><div class="ai-compose-tools" role="group" aria-label="Writing tools"><button type="button" data-prompt="Help me write an opening hook for my video. Ask me about the topic first.">Hook</button><button type="button" data-prompt="Suggest engaging, accurate titles for my video. Ask about the video first.">Titles</button><button type="button" data-prompt="Help me outline a YouTube video script. Ask about my topic and audience first.">Script</button><label class="sr-only" for="ai-style">Reply style</label><select id="ai-style"><option value="balanced">Auto</option><option value="concise">Concise</option><option value="detailed">Detailed</option></select></div><button class="btn line sm" id="ai-stop" type="button" hidden>Stop</button><button class="btn sm" id="ai-generate" type="submit" aria-label="Send message">Send ↑</button></div></form>
@@ -254,6 +254,6 @@
 </dialog>
 
 <script src="vendor/supabase-2.45.4.js" defer></script>
-<script src="dashboard-app.js?v=e748b04c04db" defer></script>
+<script src="dashboard-app.js?v=e687b39f4137" defer></script>
 </body>
 </html>

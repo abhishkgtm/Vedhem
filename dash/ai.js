@@ -69,7 +69,17 @@
   $('#ai-pricing-close').onclick=closePricing;pricing.addEventListener('cancel',e=>{e.preventDefault();closePricing();});
   $('#ai-pricing-view').onclick=()=>pricing.close();
   let opening=0;
-  dx.aiOpen=async()=>{const turn=++opening;resize();const access=await dx.billing.refresh();if(turn!==opening||location.hash!=='#ai')return;$('#ai-pricing-status').textContent=access?(access.pro||access.admin?'Access confirmed.':'Your current plan is Free.'):(dx.billing.error||'We could not verify your access. Try again.');if(!(access?.pro||access?.admin)&&!pricing.open)pricing.showModal();};
+  dx.aiOpen=async()=>{
+    const turn=++opening,verified=!!(dx.billing.access?.pro||dx.billing.access?.admin);
+    // Never paint the chat before the fresh entitlement check completes.
+    dx.billing.lock();
+    if(verified){$('#ai-lock-message').textContent='Checking your access…';$('#ai-lock').hidden=false;}
+    else if(!pricing.open)pricing.showModal();
+    const access=await dx.billing.refresh();
+    if(turn!==opening||location.hash!=='#ai')return;
+    resize();$('#ai-pricing-status').textContent=access?(access.pro||access.admin?'Access confirmed.':'Your current plan is Free.'):(dx.billing.error||'We could not verify your access. Try again.');
+    if(!(access?.pro||access?.admin)&&!pricing.open)pricing.showModal();
+  };
   $('#ai-pricing-refresh').onclick=dx.aiOpen;
   addEventListener('hashchange',()=>{if(location.hash!=='#ai'){opening++;if(pricing.open)pricing.close();}});
   $('#ai-export').onclick=()=>{if(!messages.length){status('Your conversation will appear here once you start chatting.');return;}const url=URL.createObjectURL(new Blob([messages.map(m=>(m.role==='user'?'You':'Vedhem AI')+':\n'+m.content).join('\n\n')],{type:'text/plain'})),a=document.createElement('a');a.href=url;a.download='vedhem-ai-chat.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
