@@ -1114,10 +1114,10 @@ window.dx = (() => {
     const turn=++opening;
     // An unverified plan is neither Free nor Pro. Keep both interfaces gated.
     dx.billing.lock();
-    if(!pricing.open){$('#ai-lock-message').textContent='Checking your access…';$('#ai-access-retry').hidden=true;$('#ai-lock').hidden=false;}
+    if(!pricing.open){$('#ai-lock').dataset.loading='true';$('#ai-lock-message').textContent='Getting things ready…';$('#ai-access-retry').hidden=true;$('#ai-lock').hidden=false;}
     const access=await dx.billing.refresh();
     if(turn!==opening||location.hash!=='#ai')return;
-    resize();
+    $('#ai-lock').dataset.loading='false';resize();
     if(!access){
       if(pricing.open)pricing.close();
       $('#ai-lock-message').textContent=dx.billing.error||'We could not verify your access. Try again.';
