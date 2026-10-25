@@ -995,6 +995,9 @@ test('Studio button connects the original agency files with homepage and dashboa
   for(const file of ['style.css','script.js'])assert.equal(await (await page.request.get(new URL(file,page.url()).href)).text(),fs.readFileSync(path.resolve(__dirname,'../studio',file),'utf8'),'Studio must load its own '+file);
   await page.locator('#heroClapper').waitFor({state:'visible'});
   assert.equal(await page.locator('.services-grid .card').count(),6);
+  const first=await page.locator('#marqueeTrack1 .testimonial-card:not([aria-hidden]) .testimonial-name').allTextContents(),second=await page.locator('#marqueeTrack2 .testimonial-card:not([aria-hidden]) .testimonial-name').allTextContents();
+  assert.equal(first.length,4);assert.equal(second.length,4);assert.equal(first.some(name=>second.includes(name)),false);
+  assert.match(await page.locator('#testimonials .testimonial-disclosure').innerText(),/fictional/);
   assert.equal(await page.locator('.studio-button-arrow').count(),0);
   assert.equal(await page.locator('#studioTheme').isVisible(),true);
   assert.equal(await page.locator('.nav-links a[href="../index.html"]').textContent(),'Home');
@@ -1028,7 +1031,7 @@ test('homepage grid stays visible and Studio typography has no arrow',async t=>{
   assert.match(await page.locator('header .studio-nav-btn').evaluate(el=>getComputedStyle(el).fontFamily),/Space Grotesk/);
   assert.match(await page.locator('h1').innerText(),/Stop guessing.[\s\S]*Create content[\s\S]*that works/);
   await page.locator('[data-hcar]').waitFor({state:'visible'});
-  const title=await page.locator('.hero h1').boundingBox(),showcase=await page.locator('.hview').boundingBox();assert.ok(title.x+title.width<=showcase.x,'Desktop slideshow must remain beside the text');
+  const title=await page.locator('.hero h1').boundingBox(),showcase=await page.locator('.hview').boundingBox();assert.ok(title.x+title.width<=showcase.x,'Desktop slideshow must remain beside the text');assert.ok(Math.abs(title.y-showcase.y)<12,'Text and slideshow must share a top alignment');
   await page.locator('.hdots button').nth(1).click();assert.match(await page.locator('.hslide.on').getAttribute('aria-label'),/Plan/);
   await page.screenshot({path:path.join(__dirname,'artifacts/home-grid-'+theme+'.png')});
  }

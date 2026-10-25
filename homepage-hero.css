@@ -2,3 +2,11 @@
 .hero-text h1 s{color:#a3a3a3;-webkit-text-fill-color:currentColor;text-decoration-thickness:.075em}
 [data-theme=dark] .hero-text h1 s{color:#818181}
 @media(max-width:380px){.hero-text h1{white-space:normal}}
+
+/* Give the text one consistent measure and align its top with the slideshow. */
+.hero .hero-copy{width:100%;min-width:0;text-align:left}
+.hero .hero-copy h1{font-weight:650;letter-spacing:-.04em;line-height:1.08;margin:0;max-width:100%}
+.hero .hero-copy>.lead{max-width:42ch;margin:24px 0 0;font-size:clamp(16px,1.35vw,20px);line-height:1.7;text-align:left;hyphens:none}
+.hero .hero-copy>.cta{margin:28px 0 0;gap:14px;justify-content:flex-start}
+@media(min-width:860px){.hero .hero-text{grid-template-rows:auto;align-content:center;align-items:start}.hero .hero-text>.hcar{grid-row:1;align-self:start}.hero .hero-text>.hero-copy{grid-column:1;grid-row:1;justify-self:stretch;align-self:start}.hero .hero-copy h1{font-size:clamp(38px,4.15vw,64px)}.hero .hero-copy .cta .btn{min-height:52px;padding:0 26px;font-size:.95rem;border-radius:12px}}
+@media(max-width:859px){.hero .hero-copy h1{font-size:clamp(30px,8.3vw,46px);white-space:normal}.hero .hero-copy>.lead{margin-top:16px;font-size:15px;line-height:1.65}.hero .hero-copy>.cta{margin-top:22px}}

@@ -28,11 +28,46 @@ const WORK_ITEMS = [
 
 // Sample placeholder quotes — swap in real client testimonials whenever you have them.
 const TESTIMONIALS = [
-  { quote: "VEDHEM took my channel from random uploads to an actual content calendar. Views doubled inside six weeks.", name: "PriDroid Gaming", role: "YouTube Creator" },
-  { quote: "One team, one thread, zero back-and-forth between five different freelancers. Our launch page shipped in four days.", name: "Raghav Sharma", role: "Founder, VESTA" },
-  { quote: "Every thumbnail and reel finally looks like it belongs to the same brand. That consistency alone was worth it.", name: "Suyansh Tanwar", role: "Lifestyle Influencer" },
-  { quote: "Fast turnarounds without the usual back-and-forth. I sent a voice note and got a finished design the next day.", name: "Abhishek Gautam", role: "Entrepreneur" },
-  { quote: "Very affordable services without compromising on quality.", name: "Diksha Jain", role: "Content Strategist" },
+  {
+    "quote": "The first thumbnail draft gave me a clear direction. The small text changes were easy to explain and track.",
+    "name": "Aarav Mehta",
+    "role": "Fictional creator · sample"
+  },
+  {
+    "quote": "I wanted shorter edits without losing the explanation. The pacing in this example feels much closer to what I had in mind.",
+    "name": "Ananya Iyer",
+    "role": "Fictional educator · sample"
+  },
+  {
+    "quote": "Having the captions and graphics planned together would make our weekly posts much easier to review.",
+    "name": "Rohan Desai",
+    "role": "Fictional business owner · sample"
+  },
+  {
+    "quote": "The brief was straightforward: fewer effects, cleaner cuts and readable subtitles. This is the kind of finish I would look for.",
+    "name": "Emily Carter",
+    "role": "Fictional creator · sample"
+  },
+  {
+    "quote": "I would rather see two considered options than ten rushed ones. A clear reason behind the design makes feedback simpler.",
+    "name": "Kavya Nair",
+    "role": "Fictional founder · sample"
+  },
+  {
+    "quote": "For a small launch, keeping the page, graphics and video consistent matters more to me than adding extra effects.",
+    "name": "Siddharth Rao",
+    "role": "Fictional founder · sample"
+  },
+  {
+    "quote": "A simple review process makes a difference when I am filming during the week. Clear notes help me send useful feedback.",
+    "name": "Meera Kulkarni",
+    "role": "Fictional educator · sample"
+  },
+  {
+    "quote": "The strongest part of a creative handoff is knowing exactly what needs a decision and what is already finished.",
+    "name": "Daniel Brooks",
+    "role": "Fictional producer · sample"
+  }
 ];
 
 const SOCIAL_LINKS = [
@@ -391,8 +426,9 @@ if (copyEmailBtn) {
       items.map((t) => cardHTML(t, true)).join("");
   }
 
-  buildTrack(track1, TESTIMONIALS);
-  buildTrack(track2, [...TESTIMONIALS].reverse());
+  const split = Math.ceil(TESTIMONIALS.length / 2);
+  buildTrack(track1, TESTIMONIALS.slice(0, split));
+  buildTrack(track2, TESTIMONIALS.slice(split));
 })();
 
 /* ---------------------------------------------------------------------
