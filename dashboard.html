@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Vedhem">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light";if(localStorage.getItem("vedhem-sb")==="min")document.documentElement.dataset.sb="min"}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="dashboard-app.css?v=b130843700b0">
+<link rel="stylesheet" href="dashboard-app.css?v=e0a944c224ce">
 </head>
 <body>
 
@@ -175,7 +175,15 @@
         <div id="an-details"></div>
         <section class="db-card db-main"><h3>What the data tells you</h3><ul class="sg" id="an-sg"></ul><p class="db-note">Watch time, impressions, revenue and historical daily growth require a YouTube Analytics OAuth connection and are not shown here.</p></section>
       </section>
-      <section class="dx-view" id="v-studio" aria-label="Vedhem Studio" hidden><p class="eyebrow">The agency side of Vedhem</p><h2>Vedhem Studio</h2><p class="db-sub">A little more support for your next big idea.</p><div class="db-card studio-dashboard-card"><svg class="lg" aria-hidden="true"><use href="#lg"/></svg><h3>Take your next idea further.</h3><p>Explore Vedhem Studio and get in touch about your content project.</p><div class="studio-dashboard-actions"><a class="btn" href="studio/index.html">Explore Studio →</a><a class="btn line" href="contact.html">Discuss a project</a></div></div></section>
+      <section class="dx-view" id="v-studio" aria-label="Vedhem Studio" hidden>
+        <div class="section-heading"><div><p class="eyebrow">Vedhem Studio</p><h2 id="st-heading">Let’s make something great.</h2><p class="db-sub">Talk to our team about your next project. We’ll reply here.</p></div><a class="btn line sm" href="studio/index.html">Explore Studio →</a></div>
+        <p id="st-status" class="db-note" role="status"></p>
+        <div class="st-layout"><aside class="db-card st-sidebar" aria-label="Enquiries"><div class="card-heading"><h3 id="st-inbox-title">Your enquiries</h3><button class="btn line sm" id="st-refresh" type="button">Refresh</button></div><button class="btn sm" id="st-new" type="button" disabled>＋ New enquiry</button><div id="st-list" class="st-list"></div></aside>
+        <div class="db-card st-conversation"><form id="st-create" hidden><h3>Start a conversation</h3><label>What do you need?<select id="st-service"><option>Graphic design</option><option>Video editing</option><option>Social media management</option><option>Advertising</option><option>Website building</option><option>Animation</option><option>Other</option></select></label><label>Project title<input id="st-subject" maxlength="160" required placeholder="Thumbnails for my next videos"></label><label>Your brief<textarea id="st-first" rows="5" maxlength="5000" required placeholder="Tell us about the project, your timeline and budget. You can include reference links."></textarea></label><div class="st-actions"><button class="btn sm" type="submit">Send enquiry</button><button class="btn line sm" id="st-cancel" type="button">Cancel</button></div></form>
+        <div id="st-empty" class="st-empty"><span aria-hidden="true">↗</span><h3>Good work starts with a conversation.</h3><p>Choose an enquiry or start a new one. Messages stay in your account, so you can pick up where you left off.</p><small>Leave a message anytime. Replies depend on team availability.</small></div>
+        <div id="st-chat" hidden><div class="st-chat-heading"><div><h3 id="st-title"></h3><p id="st-meta"></p></div><button class="btn line sm" id="st-close" type="button">Close enquiry</button></div><div class="st-actions" id="st-staff-tools" hidden><button class="btn line sm" id="st-take" type="button">Take enquiry</button><label id="st-assignment-label" hidden>Assigned to<select id="st-assignment"></select></label><label>Status<select id="st-state"><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option></select></label><button class="btn line sm" id="st-update" type="button">Update</button></div><button class="btn line sm" type="button" id="st-older" hidden>Load earlier messages</button><div id="st-messages" class="st-messages" role="log" aria-label="Studio conversation" aria-live="polite"></div><form id="st-reply"><label class="sr-only" for="st-body">Message the agency</label><textarea id="st-body" rows="3" maxlength="5000" required placeholder="Write a message…"></textarea><div class="st-actions"><label id="st-note-label" hidden><input id="st-note" type="checkbox"> Private staff note</label><span id="st-compose-hint"></span><button class="btn sm" type="submit">Send message →</button></div></form></div></div></div>
+        <details id="st-admin" class="db-card" hidden><summary>Manage Studio employees</summary><p class="db-note">Grant inbox access to a person who has signed up and verified their email. Employees can see unassigned enquiries and those assigned to them.</p><form id="st-staff-form" class="st-actions"><label>Employee email<input id="st-staff-email" type="email" required maxlength="254" placeholder="name@example.com"></label><button class="btn sm" type="submit">Grant staff access</button></form><div id="st-staff-list"></div></details>
+      </section>
       <section class="dx-view" id="v-workspace" aria-label="Workspace" hidden>
         <div class="section-heading"><div><h2>Workspace</h2><p class="db-sub">Plan videos, write scripts and review work together.</p></div><a class="btn line sm" href="#settings">Account settings</a></div>
         <p id="team-status" role="status"></p><div id="team-loading">Loading your workspaces…</div>
@@ -258,6 +266,6 @@
 </dialog>
 
 <script src="vendor/supabase-2.45.4.js" defer></script>
-<script src="dashboard-app.js?v=691182a18020" defer></script>
+<script src="dashboard-app.js?v=400d84389cd7" defer></script>
 </body>
 </html>

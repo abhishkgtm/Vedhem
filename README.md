@@ -89,3 +89,13 @@ The YouTube integration copy audit applies to the workspace and public product p
 To enable `studio.vedhem.com`, connect that hostname in Vercel and DNS, and route it to this directory or deploy `studio/` as a separate static project. Current links use the working same-domain directory and do not depend on subdomain configuration.
 
 The homepage retains its original YouTube headline, description and responsive slideshow layout. Studio desktop and mobile navigation include Home links to the main website.
+
+## Studio enquiry chat and staff inbox
+
+Run `supabase/migrations/20261025_studio_chat.sql` in Supabase SQL Editor after the billing migration. It is rerunnable and enables Realtime publication entries when available. No browser keys or backend secrets are added. Until the migration is installed, Studio displays an unavailable message and never pretends to send enquiries.
+
+Clients use Dashboard → Studio to create category-based enquiries, reply, see unread counts and close/reopen conversations. Explore Studio opens the public agency site. Briefs and messages accept plain text and reference links; file uploading and email notifications are not included. Each list shows the latest 100 accessible enquiries; message history loads in pages of 100.
+
+Verified billing admins (including the configured owner) automatically receive the staff inbox and Manage Studio employees. Grant access by verified account email. Employees see unassigned enquiries and those assigned to them; they take an enquiry before replying. Admins can assign any employee and revoke access. Internal notes are excluded from client history and RLS reads. Direct database writes and self-promotion are denied.
+
+Realtime events trigger authorized refreshes, with ten-second polling and manual Refresh as fallbacks. Conversation drafts are kept in the current tab while switching enquiries and are preserved on failed sends. Request IDs make identical retries idempotent. These are asynchronous enquiries, not an online-presence promise.

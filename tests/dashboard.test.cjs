@@ -1067,3 +1067,25 @@ test('AI canvas is minimal, theme-aware, animated on request and still with redu
  const hidden=await page.locator('#ai-wave').evaluate(el=>el.toDataURL());await page.waitForTimeout(120);assert.equal(await page.locator('#ai-wave').evaluate(el=>el.toDataURL()),hidden);
  assert.deepEqual(errors,[]);
 });
+
+test('Studio clients send enquiries and staff use a protected inbox with assignment and notes',async t=>{
+ const {page,context,errors}=await setup(t,{width:390});let role='client',rows=[],messages=[],failure=false;
+ const employee={id:'22222222-2222-4222-8222-222222222222',email:'designer@example.test'};
+ await context.route('**/rest/v1/rpc/studio_*',route=>{
+  const name=new URL(route.request().url()).pathname.split('/').pop(),body=route.request().postDataJSON();let data=null;
+  if(name==='studio_bootstrap')data={role,staff:role==='admin'?[employee]:[]};
+  if(name==='studio_list')data=rows;
+  if(name==='studio_history')data=messages;
+  if(name==='studio_create'){const id='11111111-1111-4111-8111-111111111123';rows=[{id,subject:body.title,service:body.category,status:'new',assigned_to:null,client_email:'client@example.test',unread:0}];messages=[{id:1,body:body.message,kind:'message',author:'client',sender_id:user.id,created_at:new Date().toISOString()}];data=id;}
+  if(name==='studio_send'){if(failure)return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({message:'Try again shortly.'})});messages.push({id:messages.length+1,body:body.message,kind:body.private_note?'note':'message',author:role==='client'?'client':'agency',sender_id:user.id,created_at:new Date().toISOString()});data=messages.length;}
+  if(name==='studio_update'){rows[0].status=body.new_status;rows[0].assigned_to=body.assignee;}
+  return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
+ });
+ await open(page,'studio');await page.locator('#st-new').waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('#st-new').disabled);
+ await page.locator('#st-new').click();await page.locator('#st-subject').fill('Thumbnail design');await page.locator('#st-first').fill('I need three thumbnails. <script>unsafe()</script>');await page.locator('#st-create [type=submit]').click();await page.locator('#st-chat').waitFor({state:'visible'});await page.waitForFunction(()=>document.querySelector('#st-messages').textContent.includes('three thumbnails'));
+ assert.equal(await page.locator('#st-messages script').count(),0);assert.equal(await page.locator('#st-note-label').isVisible(),false);
+ failure=true;await page.locator('#st-body').fill('My follow-up');await page.locator('#st-reply [type=submit]').click();await page.waitForFunction(()=>document.querySelector('#st-status').textContent.includes('Try again'));assert.equal(await page.locator('#st-body').inputValue(),'My follow-up');failure=false;await page.locator('#st-reply [type=submit]').click();await page.waitForFunction(()=>document.querySelector('#st-body').value==='');
+ role='staff';await navigate(page,'overview');await navigate(page,'studio');await page.waitForFunction(()=>document.querySelector('#st-heading').textContent==='Studio inbox');await page.locator('[data-st-thread]').click();await page.locator('#st-take').click();await page.waitForFunction(()=>!document.querySelector('#st-body').disabled);await page.locator('#st-note').check();await page.locator('#st-body').fill('Private design handoff');await page.locator('#st-reply [type=submit]').click();await page.waitForFunction(()=>document.querySelector('.st-message.note'));
+ await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/studio-staff-chat-mobile.png'),fullPage:true});
+ role='admin';await navigate(page,'overview');await navigate(page,'studio');await page.locator('#st-admin').waitFor({state:'visible'});await page.locator('#st-admin summary').click();assert.match(await page.locator('#st-staff-list').innerText(),/designer@example.test/);assert.deepEqual(errors,[]);
+});
