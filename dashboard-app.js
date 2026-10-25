@@ -1031,15 +1031,15 @@ window.dx = (() => {
 // A tab-local conversation; authenticated server checks Pro before provider access.
 (() => {
   const {$}=dx;let messages=[],busy=false,controller=null,requestId=0,submitting=false;
-  const status=text=>$('#ai-status').textContent=text;
+  const status=text=>{$('#ai-status').textContent=text;$('.ai-feedback').hidden=!text&&$('#ai-retry').hidden;};
   const scroll=()=>{const log=$('#ai-messages');log.scrollTop=log.scrollHeight;};
   const resize=()=>{const input=$('#ai-brief');input.style.height='auto';input.style.height=Math.min(160,input.scrollHeight)+'px';};
   const draw=()=>{
     const log=$('#ai-messages');log.replaceChildren();$('#ai-welcome').hidden=messages.length>0;$('.ai-conversation-tools').hidden=messages.length===0;
     for(let n=0;n<messages.length;n++){
       const message=messages[n],article=document.createElement('article');article.className='ai-message ai-'+message.role;
-      const label=document.createElement('small');label.textContent=message.role==='user'?'You':'Vedhem AI';
-      const content=document.createElement('div');content.className='ai-message-text';content.textContent=message.content;article.append(label,content);
+      article.setAttribute('aria-label',message.role==='user'?'Your message':'Vedhem AI reply');
+      const content=document.createElement('div');content.className='ai-message-text';content.textContent=message.content;article.append(content);
       if(message.role==='assistant'){
         const actions=document.createElement('div');actions.className='ai-message-actions';
         for(const [action,text] of [['copy','Copy'],['save','Add to planner']]){const button=document.createElement('button');button.type='button';button.textContent=text;button.dataset.action=action;button.dataset.index=n;actions.append(button);}article.append(actions);
@@ -1080,7 +1080,7 @@ window.dx = (() => {
     const style=$('#ai-style').value;messages.push({role:'user',content:text+(style==='balanced'?'':style==='concise'?'\n\nPlease keep your reply concise.':'\n\nPlease provide a detailed, structured reply.')});input.value='';resize();await reply();}finally{submitting=false;}
   });
   $('#ai-brief').addEventListener('input',resize);
-  $('#ai-brief').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!busy)$('#ai-form').requestSubmit();}});
+  $('#ai-brief').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!busy)$('#ai-form').requestSubmit();}});
   document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{$('#ai-brief').value=b.dataset.prompt;resize();$('#ai-brief').focus();}));
   $('#ai-stop').addEventListener('click',()=>controller?.abort());$('#ai-retry').addEventListener('click',reply);
   $('#ai-new').addEventListener('click',()=>{

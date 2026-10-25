@@ -307,6 +307,14 @@ test('Vedhem AI carries conversation context and keeps the chat safe and tab-loc
   await page.locator('#ai-brief').fill('Now make it shorter');await page.locator('#ai-brief').press('Enter');
   await page.waitForFunction(()=>document.querySelectorAll('.ai-assistant').length===2);
   assert.deepEqual(state.aiMessages[1].map(m=>m.role),['user','assistant','user']);
+  assert.equal(await page.locator('.ai-message>small').count(),0,'Message authors should not appear as visible tags');
+  assert.equal(await page.locator('.ai-user').first().getAttribute('aria-label'),'Your message');
+  assert.equal(await page.locator('#ai-form').evaluate(el=>el.nextElementSibling),null,'Nothing should sit under the chat bar');
+  assert.equal(await page.locator('.ai-feedback').isVisible(),false,'An idle chat has no status footer');
+  await page.locator('#ai-brief').fill('First line');await page.locator('#ai-brief').press('Shift+Enter');await page.locator('#ai-brief').press('End');await page.locator('#ai-brief').press('a');
+  assert.equal(state.aiCalls,2);assert.match(await page.locator('#ai-brief').inputValue(),/First line\n/);
+  await page.locator('#ai-brief').dispatchEvent('keydown',{key:'Enter',isComposing:true});assert.equal(state.aiCalls,2,'IME composition must not submit');
+
   assert.match(state.aiMessages[1][1].content,/useful draft/);
   assert.equal((await page.evaluate(()=>JSON.stringify(localStorage))).includes('fixture-key'),false);
   await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/mobile-ai-chat.png'),fullPage:true});
@@ -318,6 +326,8 @@ test('AI provider errors can be retried without duplicating the user message',as
   const {page,state}=await setup(t);state.aiError=true;await open(page,'ai');
 
   await page.locator('#ai-brief').fill('Try an idea');await page.locator('#ai-generate').click();await page.locator('#ai-retry').waitFor();
+
+  const feedback=await page.locator('.ai-feedback').boundingBox(),composer=await page.locator('#ai-form').boundingBox();assert.ok(feedback.y+feedback.height<=composer.y,'Errors and retry stay above the chat bar');
   assert.match(await page.locator('#ai-status').innerText(),/Fixture failure/);state.aiError=false;await page.locator('#ai-retry').click();await page.locator('.ai-assistant').waitFor();
   assert.equal(await page.locator('.ai-user').count(),1);assert.equal(state.aiCalls,2);
 });
