@@ -428,7 +428,7 @@ window.dx = (() => {
   };
   const card=i=>{
     const checklist=i.tasks||[],done=checklist.filter(t=>t.done).length;
-    return `<article class="pl-item" data-id="${esc(i.id)}" draggable="${view==='board'}"><button class="pl-open" type="button" data-edit="${esc(i.id)}"><span class="pl-card-meta"><span>${esc(formatLabel(i.format))}</span>${i.priority==='high'?'<span class="priority-tag">High priority</span>':''}</span><b>${esc(i.t)}</b><span class="pl-next-task"><small>${i.s==='published'?'PUBLISHED':nextTask(i)?'NEXT STEP':'NEXT UP'}</small><span>${esc(nextAction(i))}</span></span>${checklist.length?`<span class="pl-progress-track" aria-hidden="true"><i style="width:${done/checklist.length*100}%"></i></span>`:''}<span class="pl-card-details"><time class="${overdue(i)?'is-overdue':''}" ${i.date?`datetime="${esc(i.date)}"`:''}>${overdue(i)?'Overdue · ':''}${i.date?date(i.date):'No date yet'}${i.time?' · '+esc(i.time):''}</time>${checklist.length?`<span class="task-progress" aria-label="${done} of ${checklist.length} tasks completed">✓ ${done}/${checklist.length}</span>`:''}</span></button><div class="pl-card-actions"><label class="sr-only" for="status-${esc(i.id)}">Status for ${esc(i.t)}</label><select id="status-${esc(i.id)}" data-status="${esc(i.id)}">${states.map(([s,l])=>`<option value="${s}" ${i.s===s?'selected':''}>${l}</option>`).join('')}</select><button class="pl-delete" type="button" data-delete="${esc(i.id)}" aria-label="Delete ${esc(i.t)}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg><span>Delete</span></button></div></article>`;
+    return `<article class="pl-item" data-id="${esc(i.id)}" draggable="${view==='board'}"><button class="pl-open" type="button" data-edit="${esc(i.id)}"><span class="pl-card-meta"><span>${esc(formatLabel(i.format))}</span>${i.priority==='high'?'<span class="priority-tag">High priority</span>':''}</span><b>${esc(i.t)}</b><span class="pl-next-task"><small>${i.s==='published'?'PUBLISHED':nextTask(i)?'NEXT STEP':'NEXT UP'}</small><span>${esc(nextAction(i))}</span></span>${checklist.length?`<span class="pl-progress-track" aria-hidden="true"><i style="width:${done/checklist.length*100}%"></i></span>`:''}<span class="pl-card-details"><time class="${overdue(i)?'is-overdue':''}" ${i.date?`datetime="${esc(i.date)}"`:''}>${overdue(i)?'Overdue · ':''}${i.date?date(i.date):'No date yet'}${i.time?' · '+esc(i.time):''}</time>${checklist.length?`<span class="task-progress" aria-label="${done} of ${checklist.length} tasks completed">✓ ${done}/${checklist.length}</span>`:''}</span></button><div class="pl-card-actions"><label class="sr-only" for="status-${esc(i.id)}">Status for ${esc(i.t)}</label><select id="status-${esc(i.id)}" data-status="${esc(i.id)}">${states.map(([s,l])=>`<option value="${s}" ${i.s===s?'selected':''}>${l}</option>`).join('')}</select><button class="pl-delete" type="button" data-delete="${esc(i.id)}" aria-label="Delete ${esc(i.t)}" title="Delete plan"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg></button></div></article>`;
   };
   const draw=()=>{
     dxSelects.refresh();
@@ -531,7 +531,7 @@ window.dx = (() => {
     try{const snapshot=structuredClone(item);await dx.removeItem(item.id);deletions.push(snapshot);if(fromEditor)$('#post-editor').close();showUndo();$('#pl-undo-go').focus({preventScroll:true});}
     catch(e){if(fromEditor)$('#post-error').textContent=e.message;else dx.notice(e.message,true);}
   };
-  $('#post-delete').addEventListener('click',async e=>{e.target.disabled=true;try{await removePost($('#post-id').value,true);}finally{e.target.disabled=false;}});
+  $('#post-delete').addEventListener('click',async e=>{const button=e.currentTarget;button.disabled=true;try{await removePost($('#post-id').value,true);}finally{button.disabled=false;}});
   $('#pl-undo-go').addEventListener('click',async e=>{
     const restored=deletions.at(-1);if(!restored)return;e.target.disabled=true;
     try{if(!dx.items.some(i=>i.id===restored.id))await dx.saveItem(restored);deletions.splice(deletions.indexOf(restored),1);showUndo();reset();dx.notice('Post restored.');if(!deletions.length)document.getElementById('status-'+restored.id+'-control')?.focus({preventScroll:true});}catch(err){dx.notice(err.message,true);}finally{e.target.disabled=false;}
@@ -1111,15 +1111,21 @@ window.dx = (() => {
   $('#ai-pricing-view').onclick=()=>pricing.close();
   let opening=0;
   dx.aiOpen=async()=>{
-    const turn=++opening,verified=!!(dx.billing.access?.pro||dx.billing.access?.admin);
-    // Never paint the chat before the fresh entitlement check completes.
+    const turn=++opening;
+    // An unverified plan is neither Free nor Pro. Keep both interfaces gated.
     dx.billing.lock();
-    if(verified){$('#ai-lock-message').textContent='Checking your access…';$('#ai-lock').hidden=false;}
-    else if(!pricing.open)pricing.showModal();
+    if(!pricing.open){$('#ai-lock-message').textContent='Checking your access…';$('#ai-access-retry').hidden=true;$('#ai-lock').hidden=false;}
     const access=await dx.billing.refresh();
     if(turn!==opening||location.hash!=='#ai')return;
-    resize();$('#ai-pricing-status').textContent=access?(access.pro||access.admin?'Access confirmed.':'Your current plan is Free.'):(dx.billing.error||'We could not verify your access. Try again.');
-    if(!(access?.pro||access?.admin)&&!pricing.open)pricing.showModal();
+    resize();
+    if(!access){
+      if(pricing.open)pricing.close();
+      $('#ai-lock-message').textContent=dx.billing.error||'We could not verify your access. Try again.';
+      $('#ai-access-retry').hidden=false;$('#ai-lock').hidden=false;
+      return;
+    }
+    $('#ai-pricing-status').textContent=access.pro||access.admin?'Access confirmed.':'Your current plan is Free.';
+    if(!(access.pro||access.admin)&&!pricing.open)pricing.showModal();
   };
   $('#ai-pricing-refresh').onclick=dx.aiOpen;
   addEventListener('hashchange',()=>{if(location.hash!=='#ai'){opening++;if(pricing.open)pricing.close();}});

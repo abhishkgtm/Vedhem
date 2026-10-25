@@ -601,7 +601,7 @@ test('every planner card can be deleted directly and undo restores the complete 
   });
   assert.equal(await page.locator('.pl-delete').count(),4);
   const before=structuredClone(state.row.payload.items.find(i=>i.s==='draft'));
-  await page.locator('.pl-delete').filter({hasText:'Delete'}).nth(1).click();
+  await page.locator('.pl-delete').nth(1).click();
   await page.locator('#pl-undo').waitFor();assert.equal(await page.locator('#post-editor').evaluate(el=>el.open),false);
   assert.equal(await page.locator('.pl-item').count(),3);assert.ok(!state.row.payload.items.some(i=>i.id===before.id));
   await page.locator('#pl-undo-go').click();await page.waitForFunction(()=>dx.items.length===4);await page.locator('#pl-undo').waitFor({state:'hidden'});
@@ -886,7 +886,7 @@ test('unconfigured team storage shows a setup message and personal planner remai
 
  test('AI pricing modal blurs the background and paid chat presents identity and working shortcuts',async t=>{const {page,state,errors}=await setup(t,{width:390});state.pro=false;await open(page,'ai');await page.locator('#ai-pricing-dialog').waitFor({state:'visible'});assert.match(await page.locator('#ai-pricing-dialog').innerText(),/₹2,999/);assert.match(await page.locator('#ai-pricing-dialog').evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),/blur/);await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/ai-pricing-mobile.png'),fullPage:true});await page.locator('#ai-pricing-view').click();await page.locator('#v-settings').waitFor({state:'visible'});assert.equal(await page.locator('#ai-pricing-dialog').evaluate(el=>el.open),false);state.pro=true;await navigate(page,'ai');await page.waitForFunction(()=>!document.querySelector('.ai-chat').inert);assert.match(await page.locator('.ai-heading h2').innerText(),/Hello,/);await page.locator('.ai-compose-tools [data-prompt]').first().click();assert.match(await page.locator('#ai-brief').inputValue(),/hook/);await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/ai-chat-mobile.png'),fullPage:true});state.aiReady=false;assert.deepEqual(errors,[]);});
 
-test('AI pricing opens before a slow plan check and free chat never paints',async t=>{
+test('unverified access stays neutral until Free is confirmed and free chat never paints',async t=>{
  const {page,context,state,errors}=await setup(t);state.pro=false;
  let release;const pending=new Promise(resolve=>release=resolve);t.after(()=>release());
  await context.route('**/api/billing/status',async route=>{await pending;await route.fulfill({contentType:'application/json',body:JSON.stringify({pro:false,admin:false})});});
@@ -894,16 +894,36 @@ test('AI pricing opens before a slow plan check and free chat never paints',asyn
   window.chatFrames=0;
   const sample=()=>{for(const el of document.querySelectorAll('#v-ai .ai-heading,#v-ai .ai-chat'))if(el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'){window.chatFrames++;break;}requestAnimationFrame(sample);};requestAnimationFrame(sample);
  });
- await open(page,'ai');await page.locator('#ai-pricing-dialog').waitFor({state:'visible'});
- assert.equal(await page.locator('#ai-pricing-refresh').isDisabled(),true,'Pricing must already be visible while access is still pending');
+ await open(page,'ai');await page.locator('#ai-lock').waitFor({state:'visible'});
+ assert.equal(await page.locator('#ai-pricing-dialog').evaluate(el=>el.open),false,'Unknown access must not display pricing');
  assert.equal(await page.locator('.ai-chat').isVisible(),false);assert.equal(await page.locator('.ai-heading').isVisible(),false);
- release();await page.waitForFunction(()=>document.querySelector('#ai-pricing-status').textContent.includes('Free'));
+ release();await page.locator('#ai-pricing-dialog').waitFor({state:'visible'});await page.waitForFunction(()=>document.querySelector('#ai-pricing-status').textContent.includes('Free'));
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  assert.equal(await page.evaluate(()=>window.chatFrames),0,'A free account must never paint the chat, including the first frame');
  await page.locator('#ai-pricing-close').click();await page.locator('#v-overview').waitFor({state:'visible'});
  await navigate(page,'ai');await page.locator('#ai-pricing-dialog').waitFor({state:'visible'});
  await page.locator('#ai-pricing-refresh').click();await page.waitForFunction(()=>!document.querySelector('#ai-pricing-refresh').disabled);
  assert.equal(await page.evaluate(()=>window.chatFrames),0);assert.deepEqual(errors,[]);
+});
+
+for(const admin of [false,true])test((admin?'Admin':'Paid')+' cold load and repeat AI entry never open pricing',async t=>{
+ const {page,context,errors}=await setup(t);
+ let release;const pending=new Promise(resolve=>release=resolve);t.after(()=>release());
+ await context.route('**/api/billing/status',async route=>{await pending;await route.fulfill({contentType:'application/json',body:JSON.stringify({pro:true,admin,aiReady:true})});});
+ await context.addInitScript(()=>{window.pricingOpens=0;const show=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){if(this.id==='ai-pricing-dialog')window.pricingOpens++;return show.call(this);};});
+ await open(page,'ai');await page.locator('#ai-lock').waitFor({state:'visible'});
+ assert.equal(await page.evaluate(()=>window.pricingOpens),0);assert.equal(await page.locator('.ai-chat').isVisible(),false);
+ release();await page.locator('.ai-chat').waitFor({state:'visible'});
+ await navigate(page,'overview');await navigate(page,'ai');await page.locator('.ai-chat').waitFor({state:'visible'});
+ assert.equal(await page.evaluate(()=>window.pricingOpens),0,'Pricing must never open, even transiently, for verified Pro or admin');assert.deepEqual(errors,[]);
+});
+
+test('failed AI access verification offers retry without pricing or chat',async t=>{
+ const {page,context,errors}=await setup(t);
+ await context.route('**/api/billing/status',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Plan check unavailable.'})}));
+ await context.route('**/rest/v1/rpc/billing_access',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'Unavailable'})}));
+ await open(page,'ai');await page.locator('#ai-access-retry').waitFor({state:'visible'});
+ assert.equal(await page.locator('#ai-pricing-dialog').evaluate(el=>el.open),false);assert.equal(await page.locator('.ai-chat').isVisible(),false);assert.match(await page.locator('#ai-lock-message').innerText(),/unavailable/i);assert.deepEqual(errors,[]);
 });
 
 test('returning to AI hides an earlier Pro chat until the new access check completes',async t=>{

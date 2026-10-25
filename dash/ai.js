@@ -70,15 +70,21 @@
   $('#ai-pricing-view').onclick=()=>pricing.close();
   let opening=0;
   dx.aiOpen=async()=>{
-    const turn=++opening,verified=!!(dx.billing.access?.pro||dx.billing.access?.admin);
-    // Never paint the chat before the fresh entitlement check completes.
+    const turn=++opening;
+    // An unverified plan is neither Free nor Pro. Keep both interfaces gated.
     dx.billing.lock();
-    if(verified){$('#ai-lock-message').textContent='Checking your access…';$('#ai-lock').hidden=false;}
-    else if(!pricing.open)pricing.showModal();
+    if(!pricing.open){$('#ai-lock-message').textContent='Checking your access…';$('#ai-access-retry').hidden=true;$('#ai-lock').hidden=false;}
     const access=await dx.billing.refresh();
     if(turn!==opening||location.hash!=='#ai')return;
-    resize();$('#ai-pricing-status').textContent=access?(access.pro||access.admin?'Access confirmed.':'Your current plan is Free.'):(dx.billing.error||'We could not verify your access. Try again.');
-    if(!(access?.pro||access?.admin)&&!pricing.open)pricing.showModal();
+    resize();
+    if(!access){
+      if(pricing.open)pricing.close();
+      $('#ai-lock-message').textContent=dx.billing.error||'We could not verify your access. Try again.';
+      $('#ai-access-retry').hidden=false;$('#ai-lock').hidden=false;
+      return;
+    }
+    $('#ai-pricing-status').textContent=access.pro||access.admin?'Access confirmed.':'Your current plan is Free.';
+    if(!(access.pro||access.admin)&&!pricing.open)pricing.showModal();
   };
   $('#ai-pricing-refresh').onclick=dx.aiOpen;
   addEventListener('hashchange',()=>{if(location.hash!=='#ai'){opening++;if(pricing.open)pricing.close();}});
