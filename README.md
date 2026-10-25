@@ -80,7 +80,7 @@ Vedhem AI greets the connected channel/account name and presents a responsive ch
 
 ## Studio
 
-The user-supplied agency site is served at `/studio/index.html` (also `/studio/` on Vercel). It keeps its own HTML, CSS and JavaScript in `studio/`; navigation links to missing supplied pages use existing Vedhem pages. Studio is linked from public navigation, the homepage and its own dashboard section (`dash/studio.js`, `dash/studio.css`). Workspace remains second last.
+The user-supplied agency site is served at `/studio/index.html` (also `/studio/` on Vercel). The three files in `studio/` are byte-for-byte copies of the user uploads, including their original content, styles, scripts and links. Referenced extra pages and `assets/logo.png` were not supplied. Studio opens from a dedicated public header button, the homepage and its own dashboard section (`dash/studio.js`, `dash/studio.css`). Workspace remains second last.
 
 The YouTube integration copy audit applies to the workspace and public product pages. The separately supplied multi-channel agency site is explicitly excluded at the top-level `studio/` directory.
 

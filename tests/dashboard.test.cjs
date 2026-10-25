@@ -974,25 +974,23 @@ test('black dark-mode canvas keeps layered cards and controls consistent across 
 });
 
 
-test('Studio connects homepage navigation, its dashboard section and the supplied agency site',async t=>{
+test('Studio button connects the original agency files with homepage and dashboard',async t=>{
  const {page,context,errors}=await setup(t,{width:390});
  for(const width of [390,900,1440]){
   await page.setViewportSize({width,height:900});await page.goto(base+'/index.html');
-  assert.equal(await page.locator('nav.links a[href="studio/index.html"]').count(),1);
-  assert.equal(await page.locator('nav.mnav a[href="studio/index.html"]').count(),1);
+  assert.equal(await page.locator('nav.links a[href="studio/index.html"]').count(),0);
+  assert.equal(await page.locator('header .acts .studio-nav-btn').isVisible(),true);
+  await noOverflow(page);
   await page.locator('#studio').screenshot({path:path.join(__dirname,'artifacts/studio-home-'+width+'.png')});
   await page.locator('#studio .btn').click();await page.waitForURL('**/studio/index.html');
   await page.locator('.tabs button[data-ch=youtube]').click();assert.equal(await page.locator('#count').innerText(),'2');
-  assert.equal(await page.locator('.rows li:visible').count(),2);await noOverflow(page);
-  if(width===390){await page.locator('.burger').click();assert.equal(await page.locator('.burger').getAttribute('aria-expanded'),'true');await page.keyboard.press('Escape');assert.equal(await page.locator('.burger').getAttribute('aria-expanded'),'false');}
+  assert.equal(await page.locator('.rows li:visible').count(),2);
+  if(width===390){await page.locator('.burger').click();assert.equal(await page.locator('.burger').getAttribute('aria-expanded'),'true');await page.locator('.burger').click();assert.equal(await page.locator('.burger').getAttribute('aria-expanded'),'false');}
  }
  await context.addInitScript(()=>localStorage.setItem('vedhem-theme','dark'));await page.setViewportSize({width:390,height:844});await open(page,'studio');
  assert.deepEqual(await page.locator('.dx-nav a').evaluateAll(els=>els.slice(-3).map(el=>el.dataset.v)),['studio','workspace','settings']);
  await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/studio-dashboard-mobile.png'),fullPage:true});
- await page.locator('#v-studio a').first().click();await page.waitForURL('**/studio/index.html');assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');await noOverflow(page);
+ await page.locator('#v-studio a').first().click();await page.waitForURL('**/studio/index.html');assert.equal(await page.locator('h1').innerText(),'Stop guessing. Create content that works.');
  await page.screenshot({path:path.join(__dirname,'artifacts/studio-agency-mobile.png'),fullPage:true});
- for(const href of await page.locator('a[href]').evaluateAll(els=>[...new Set(els.map(el=>el.getAttribute('href')).filter(href=>!href.startsWith('#')))])){
-  const response=await page.request.get(new URL(href,page.url()).href);assert.equal(response.status(),200,'Studio link must resolve: '+href);
- }
  assert.deepEqual(errors,[]);
 });

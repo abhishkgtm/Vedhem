@@ -2,7 +2,7 @@
 // In the page it runs the site scripts; registered as a service worker it makes the site work offline.
 if (typeof window === 'undefined') {
   /* ---------- service worker ---------- */
-  const CACHE = 'vedhem-v27-4dd714df9ce19e1610e6a9b1'; // bump (v2, v3...) after editing any file so installed apps update
+  const CACHE = 'vedhem-v28-4dd714df9ce19e1610e6a9b1'; // bump (v2, v3...) after editing any file so installed apps update
   const SHELL = ['./', 'index.html', 'contact.html', 'about.html', 'login.html', 'signup.html', 'forgot.html', 'reset.html', 'privacy.html', 'dashboard.html', 'dashboard-app.js?v=4dd714df9ce1', 'dashboard-app.css?v=9e1610e6a9b1', 'vendor/supabase-2.45.4.js', 'auth.css', 'legal.css', 'auth.js', 'session.js', 'config.js', 'onboarding.html', 'onboarding.js', 'onboarding.css', 'founder.jpg', 'style.css', 'studio-promo.css', 'studio/index.html', 'studio/style.css', 'studio/script.js', 'dark-theme.css', 'script.js', 'favicon.png'];
   self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

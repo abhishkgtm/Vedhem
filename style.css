@@ -660,4 +660,9 @@ main p{text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:a
 .ctr,.final{text-align-last:center}
 @media(min-width:860px){.hero-text{text-align-last:left}}
 
-@media(min-width:860px) and (max-width:1100px){header .links{gap:16px;font-size:.85rem}}
+
+
+/* Dedicated Studio action, separate from the navigation links. */
+header .studio-nav-btn{min-height:38px;padding:8px 16px;font-size:.85rem}
+@media(min-width:860px) and (max-width:1100px){header .links{gap:14px;font-size:.85rem}.acts{gap:8px}}
+@media(max-width:480px){header .acts>a[href="signup.html"]{display:none}header .studio-nav-btn{padding:8px 12px}}

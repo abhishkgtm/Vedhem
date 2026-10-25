@@ -9,7 +9,7 @@ if (burger) {
     burger.setAttribute('aria-expanded', open);
   });
   document.querySelectorAll('.links a').forEach(a =>
-    a.addEventListener('click', () => {header.classList.remove('open');burger.setAttribute('aria-expanded','false');})
+    a.addEventListener('click', () => header.classList.remove('open'))
   );
 }
 
@@ -29,5 +29,3 @@ tabs.forEach(tab => {
     if (count) count.textContent = shown;
   });
 });
-
-addEventListener('keydown',e=>{if(e.key==='Escape'&&burger){header.classList.remove('open');burger.setAttribute('aria-expanded','false');}});
