@@ -986,7 +986,7 @@ window.dx = (() => {
     const ratio=(p,key)=>valid(p.v)&&Number(p.v)>0&&valid(p[key])?Number(p[key])/Number(p.v)*100:null;
     const bars=(rows,unit)=>{
       const ceiling=Math.max(1,...rows.map(r=>r.value));
-      return rows.map(r=>`<div class="an-bar"><div><span>${esc(r.title)}</span><b>${esc(unit==='%'?pct(r.value):exact.format(r.value))}</b></div><meter min="0" max="${ceiling}" value="${r.value}" aria-label="${esc(r.title)}: ${esc(unit==='%'?pct(r.value):exact.format(r.value))}"></meter></div>`).join('')||'<p class="db-sub">No comparable counts available.</p>';
+      return rows.map(r=>`<div class="an-bar"><div><span>${esc(r.title)}</span><b>${esc(unit==='%'?pct(r.value):exact.format(r.value))}</b></div><meter class="sr-only" min="0" max="${ceiling}" value="${r.value}" aria-label="${esc(r.title)}: ${esc(unit==='%'?pct(r.value):exact.format(r.value))}"></meter><i aria-hidden="true" style="--w:${r.value/ceiling*100}%"></i></div>`).join('')||'<p class="db-sub">No comparable counts available.</p>';
     };
     const viewRows=ranked.map(p=>({title:p.t,value:views>0?Number(p.v)/views*100:0}));
     const interactionRows=ratePosts.filter(p=>Number(p.v)>0).map(p=>({title:p.t,value:(Number(p.l)+Number(p.c))/Number(p.v)*100})).sort((a,b)=>b.value-a.value);
