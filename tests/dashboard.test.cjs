@@ -993,9 +993,11 @@ test('Studio button connects the original agency files with homepage and dashboa
   const original=fs.readFileSync(path.resolve(__dirname,'../studio/index.html'),'utf8');
   assert.equal(await (await page.request.get(page.url())).text(),original,'Studio must serve the unchanged uploaded HTML');
   for(const file of ['style.css','script.js'])assert.equal(await (await page.request.get(new URL(file,page.url()).href)).text(),fs.readFileSync(path.resolve(__dirname,'../studio',file),'utf8'),'Studio must load its own '+file);
-  await page.locator('.tabs button[data-ch=youtube]').click();assert.equal(await page.locator('#count').innerText(),'2');
-  assert.equal(await page.locator('.rows li:visible').count(),2);
-  if(width===390){await page.locator('.burger').click();assert.equal(await page.locator('.burger').getAttribute('aria-expanded'),'true');await page.locator('.burger').click();assert.equal(await page.locator('.burger').getAttribute('aria-expanded'),'false');}
+  await page.locator('#heroClapper').waitFor({state:'visible'});
+  assert.equal(await page.locator('.services-grid .card').count(),6);
+  assert.equal(await page.locator('.studio-button-arrow').count(),0);
+  assert.equal(await page.locator('#studioTheme').isVisible(),true);await noOverflow(page);
+  if(width===390){await page.locator('#navToggle').click();assert.equal(await page.locator('#navToggle').getAttribute('aria-expanded'),'true');await page.keyboard.press('Escape');assert.equal(await page.locator('#navToggle').getAttribute('aria-expanded'),'false');}
  }
  await context.addInitScript(()=>localStorage.setItem('vedhem-theme','dark'));await page.setViewportSize({width:390,height:844});await open(page,'studio');
  assert.deepEqual(await page.locator('.dx-nav a').evaluateAll(els=>els.slice(-3).map(el=>el.dataset.v)),['studio','workspace','settings']);
@@ -1003,7 +1005,25 @@ test('Studio button connects the original agency files with homepage and dashboa
  assert.equal(await page.locator('.dx-side .js-out').count(),0);
  await navigate(page,'settings');assert.equal(await page.locator('#v-settings .js-out').count(),1);await navigate(page,'studio');
  await page.screenshot({path:path.join(__dirname,'artifacts/studio-dashboard-mobile.png'),fullPage:true});
- await page.locator('#v-studio a').first().click();await page.waitForURL('**/studio/index.html');assert.equal(await page.locator('h1').innerText(),'Stop guessing. Create content that works.');
+ await page.locator('#v-studio a').first().click();await page.waitForURL('**/studio/index.html');assert.match(await page.locator('h1').innerText(),/Grow Fast,[\s\S]*Get Leads/);
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+ await page.locator('#studioTheme').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('vedhem-theme')),'light');
+ await page.screenshot({path:path.join(__dirname,'artifacts/studio-light-mobile.png'),fullPage:true});
+ await page.locator('#studioTheme').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
  await page.screenshot({path:path.join(__dirname,'artifacts/studio-agency-mobile.png'),fullPage:true});
  assert.deepEqual(errors,[]);
+});
+
+
+test('homepage grid stays visible and Studio typography has no arrow',async t=>{
+ const {page,context}=await setup(t,{width:1440,authenticated:false});
+ for(const theme of ['light','dark']){
+  await page.goto(base+'/index.html');await page.evaluate(theme=>{localStorage.setItem('vedhem-theme',theme);document.documentElement.dataset.theme=theme;},theme);
+  const grid=await page.locator('main>.hero').evaluate(el=>({lines:getComputedStyle(el).getPropertyValue('--gls').trim(),image:getComputedStyle(el,'::after').backgroundImage,opacity:getComputedStyle(el,'::after').opacity}));
+  assert.notEqual(grid.image,'none');assert.equal(grid.opacity,'1');assert.ok(Number(grid.lines.match(/,\s*([.\d]+)\)$/)[1])>=.12,'Grid lines must retain enough contrast to remain visible');
+  assert.equal(await page.locator('header .studio-button-arrow').count(),0);
+  assert.match(await page.locator('header .studio-nav-btn').evaluate(el=>getComputedStyle(el).fontFamily),/Space Grotesk/);
+  await page.screenshot({path:path.join(__dirname,'artifacts/home-grid-'+theme+'.png')});
+ }
 });

@@ -667,7 +667,15 @@ header a[hidden]{display:none!important}
 header .btn.studio-nav-btn{display:inline-flex;gap:10px;min-height:40px;padding:8px 15px;border:1px solid #4b4b4b;border-radius:12px;background:linear-gradient(155deg,#383838,#1b1b1b);color:#f5f5f5;font-size:.84rem;font-weight:550;box-shadow:inset 0 1px 0 #ffffff20,0 3px 10px #00000018;transition:background .18s,border-color .18s,transform .18s}
 header .btn.studio-nav-btn:hover{background:linear-gradient(155deg,#454545,#292929);border-color:#737373;color:#fff;transform:translateY(-1px)}
 .studio-button-mark{display:block;width:22px;height:13px;fill:currentColor;flex:none}
-.studio-button-arrow{font-size:.95rem;opacity:.65;margin-left:2px}
+
 :root[data-theme=dark] header .btn.studio-nav-btn{border-color:#515151;box-shadow:inset 0 1px 0 #ffffff15,0 3px 10px #0004}
 @media(min-width:860px) and (max-width:1100px){header .links{gap:14px;font-size:.85rem}.acts{gap:8px}}
-@media(max-width:480px){header .acts>a[href="signup.html"],header .acts>a[data-href="signup.html"]{display:none}header .btn.studio-nav-btn{padding:8px 12px;gap:7px}.studio-button-arrow{display:none}}
+@media(max-width:480px){header .acts>a[href="signup.html"],header .acts>a[data-href="signup.html"]{display:none}header .btn.studio-nav-btn{padding:8px 12px;gap:7px}}
+
+:root{--brand-studio-font:'Space Grotesk','Helvetica Neue',Arial,sans-serif}
+header .btn.studio-nav-btn{font-family:var(--brand-studio-font);font-weight:600;letter-spacing:.015em}
+/* Keep the homepage grid visible without placing it over the copy. */
+main>.hero{--gls:rgba(0,0,0,.18);--gl:rgba(0,0,0,.14)}
+[data-theme=dark] main>.hero{--gls:rgba(255,255,255,.20);--gl:rgba(255,255,255,.15)}
+main>.hero::after{opacity:1;z-index:0}
+@media(max-width:859px){main>.hero{--gls:rgba(0,0,0,.15)}[data-theme=dark] main>.hero{--gls:rgba(255,255,255,.18)}}
