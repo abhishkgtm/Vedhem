@@ -1,16 +1,16 @@
-// One diagonal dot patch travels northwest to southeast, then re-enters off-screen. Stop drawing off-page; reduced-motion visitors get a static frame.
+// One diagonal patch runs corner to corner, then instantly restarts in the northwest. Stop drawing off-page; reduced-motion visitors get a static frame.
 (() => {
  const section=document.getElementById('v-ai'),canvas=document.getElementById('ai-wave'),ctx=canvas.getContext('2d');
  if(!ctx)return;
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
- let width=0,height=0,frame=0,last=0;
+ let width=0,height=0,frame=0,last=0,started=null;
  const active=()=>!section.hidden&&!document.hidden;
  function draw(time){
   if(!width||!height)return;
   ctx.clearRect(0,0,width,height);ctx.fillStyle=document.documentElement.dataset.theme==='dark'?'#ffffff':'#0a0a0a';
   const gap=width<500?24:28,diagonal=Math.hypot(width,height),vx=width/diagonal,vy=height/diagonal;
   const band=Math.max(70,Math.min(120,width*.11)),spread=Math.max(120,Math.min(width,height)*.42);
-  const progress=motion.matches?.5:(time/8500+.35)%1,front=progress*(diagonal+band*6)-band*3;
+  const progress=motion.matches ? .5 : ((time-started)/5000)%1,front=progress*diagonal;
   for(let level=0;level<5;level++){
    ctx.beginPath();ctx.globalAlpha=(level+1)*.065;
    for(let y=12;y<height;y+=gap)for(let x=12;x<width;x+=gap){
@@ -26,7 +26,7 @@
   ctx.globalAlpha=1;
  }
  function tick(time){frame=0;if(!active()||motion.matches)return;if(time-last>=33){draw(time);last=time;}frame=requestAnimationFrame(tick);}
- function update(){cancelAnimationFrame(frame);frame=0;if(!active())return;draw(performance.now());if(!motion.matches)frame=requestAnimationFrame(tick);}
+ function update(){cancelAnimationFrame(frame);frame=0;if(!active()){started=null;return;}const now=performance.now();if(started===null)started=now;draw(now);if(!motion.matches)frame=requestAnimationFrame(tick);}
  function size(){const box=section.getBoundingClientRect();if(!box.width||!box.height)return;const ratio=Math.min(devicePixelRatio||1,1.5);width=box.width;height=box.height;canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);update();}
  new ResizeObserver(size).observe(section);
  new MutationObserver(()=>{if(active())size();else update();}).observe(section,{attributes:true,attributeFilter:['hidden']});
