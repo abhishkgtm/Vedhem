@@ -1422,11 +1422,12 @@ window.dx = (() => {
 ;
 // Authenticated enquiry inbox. Every read and mutation is authorized again in PostgreSQL.
 (() => {
- const {$,esc}=dx,sb=window.vedhemSb;let role='client',staff=[],enquiries=[],selected=null,history=[],ready=false,busy=false,refreshing=false,timer=null,channel=null,queued=null,loadTurn=0,createNonce=null,controlSignature='';
+ const {$,esc}=dx,sb=window.vedhemSb;let role='client',staff=[],enquiries=[],selected=null,history=[],ready=false,busy=false,refreshing=false,timer=null,channel=null,queued=null,loadTurn=0,createNonce=null,controlSignature='',deleting=null;
  const drafts=new Map(),nonces=new Map(),labels={new:'New',in_progress:'In progress',closed:'Closed'};
  const agency=()=>role==='staff'||role==='admin';
  const status=(message,error=false)=>{$('#st-status').textContent=message;$('#st-status').dataset.error=error;};
- async function rpc(name,args={}){const {data,error}=await sb.rpc(name,args).abortSignal(AbortSignal.timeout(15000));if(error)throw Error(['PGRST202','PGRST205','42P01','42883'].includes(error.code)?'Studio messaging is not available yet. Please try again later.':error.message||'Could not connect. Your draft is kept here.');return data;}
+ async function rpc(name,args={}){const {data,error}=await sb.rpc(name,args).abortSignal(AbortSignal.timeout(15000));if(error)throw Error(['PGRST202','PGRST205','42P01','42883'].includes(error.code)?(name==='studio_delete'?(role==='admin'?'Deletion is not enabled yet. Run the Studio deletion migration in Supabase, then try again.':'Enquiry deletion is temporarily unavailable. Please contact our team.'):'Studio messaging is not available yet. Please try again later.'):error.message||'Could not connect. Your draft is kept here.');return data;}
+ const deleteFeedback=(message,error=false)=>{const note=$('#st-delete-status');note.textContent=message;note.hidden=!message;note.dataset.error=error;};
  const draft=()=>{if(selected)drafts.set(selected.id,$('#st-body').value);};
  function list(){
   $('#st-list').innerHTML=enquiries.map(q=>`<button class="st-thread" type="button" data-st-thread="${esc(q.id)}" aria-current="${q.id===selected?.id}"><b>${esc(q.subject)}</b><small>${esc(q.service)} · ${esc(labels[q.status]||q.status)}</small>${agency()?`<small>${esc(q.client_email||'Client')} · ${q.assigned_to?'Assigned':'Unassigned'}</small>`:''}${Number(q.unread)>0?`<em>${Number(q.unread)}</em>`:''}</button>`).join('')||'<p class="db-note">No enquiries yet.</p>';
@@ -1437,7 +1438,7 @@ window.dx = (() => {
  }
  function chat(){
   const q=selected;if(!q)return;
-  $('#st-delete').hidden=role!=='admin'&&q.client_id!==dx.user.id;$('#st-delete').disabled=busy;
+  $('#st-delete').hidden=role!=='admin'&&q.client_id!==dx.user.id;$('#st-delete').disabled=busy;$('#st-delete').setAttribute('aria-busy',String(deleting===q.id));$('#st-delete-label').textContent=deleting===q.id?'Deleting…':'Delete enquiry';
   $('#st-title').textContent=q.subject;$('#st-meta').textContent=q.service+' · '+(labels[q.status]||q.status)+(agency()?' · '+(q.client_email||'Client'):'');
   $('#st-close').textContent=q.status==='closed'?'Reopen enquiry':'Close enquiry';$('#st-staff-tools').hidden=!agency();$('#st-note-label').hidden=!agency();$('#st-assignment-label').hidden=role!=='admin';$('#st-take').hidden=!agency()||q.assigned_to===dx.user.id;
   const signature=JSON.stringify([q.id,q.status,q.assigned_to,staff]);if(signature!==controlSignature){controlSignature=signature;
@@ -1450,7 +1451,7 @@ window.dx = (() => {
   if(nearBottom)log.scrollTop=log.scrollHeight;dxSelects.refresh($('#v-studio'));
  }
  async function openThread(id){
-  draft();selected=enquiries.find(q=>q.id===id);if(!selected)return;const turn=++loadTurn;
+  draft();deleteFeedback('');selected=enquiries.find(q=>q.id===id);if(!selected)return;const turn=++loadTurn;
   $('#st-create').hidden=true;$('#st-empty').hidden=true;$('#st-chat').hidden=false;history=[];$('#st-body').value=drafts.get(id)||'';$('#st-note').checked=false;chat();$('#st-messages').textContent='Loading messages…';$('#st-reply [type=submit]').disabled=true;
   try{const rows=await rpc('studio_history',{enquiry:id});if(turn!==loadTurn)return;if(!Array.isArray(rows))throw Error('Could not load messages.');history=rows;$('#st-older').hidden=rows.length<100;chat();$('#st-messages').scrollTop=$('#st-messages').scrollHeight;list();await read();status('');}catch(error){if(turn===loadTurn){status(error.message,true);$('#st-reply [type=submit]').disabled=true;}}
  }
@@ -1480,11 +1481,11 @@ window.dx = (() => {
  $('#st-delete').onclick=async()=>{
   if(!selected||busy)return;const id=selected.id;
   if(!confirm('Delete this enquiry and all its messages? This cannot be undone.'))return;
-  busy=true;$('#st-delete').disabled=true;
+  busy=true;deleting=id;chat();deleteFeedback('Deleting enquiry…');
   try{await rpc('studio_delete',{enquiry:id});drafts.delete(id);nonces.delete(id);enquiries=enquiries.filter(q=>q.id!==id);
    if(selected?.id===id){selected=null;history=[];loadTurn++;controlSignature='';$('#st-body').value='';$('#st-chat').hidden=true;$('#st-empty').hidden=false;}
-   list();status('Enquiry deleted.');
-  }catch(error){status(error.message,true);}finally{busy=false;if(selected)chat();}
+   list();deleteFeedback('');status('Enquiry deleted.');
+  }catch(error){status(error.message,true);if(selected?.id===id){deleteFeedback(error.message,true);$('#st-delete-status').focus();}}finally{busy=false;deleting=null;if(selected)chat();}
  };
  $('#st-take').onclick=()=>update(selected?.status,dx.user.id);$('#st-update').onclick=()=>update($('#st-state').value,role==='admin'?$('#st-assignment').value||null:dx.user.id);
  $('#st-older').onclick=async()=>{if(!selected||!history.length)return;const id=selected.id;$('#st-older').disabled=true;try{const older=await rpc('studio_history',{enquiry:id,before_id:history[0].id});if(selected?.id!==id)return;history=[...older,...history];$('#st-older').hidden=older.length<100;chat();}catch(error){status(error.message,true);}finally{$('#st-older').disabled=false;}};

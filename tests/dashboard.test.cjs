@@ -1068,9 +1068,9 @@ test('AI canvas is minimal, theme-aware, animated on request and still with redu
 });
 
 test('Studio clients send enquiries and staff use a protected inbox with assignment and notes',async t=>{
- const {page,context,errors}=await setup(t,{width:390});let role='client',rows=[],messages=[],failure=false;
+ const {page,context,errors}=await setup(t,{width:390});let role='client',rows=[],messages=[],failure=false,deleteMissing=false,deleteWait=null;
  const employee={id:'22222222-2222-4222-8222-222222222222',email:'designer@example.test'};
- await context.route('**/rest/v1/rpc/studio_*',route=>{
+ await context.route('**/rest/v1/rpc/studio_*',async route=>{
   const name=new URL(route.request().url()).pathname.split('/').pop(),body=route.request().postDataJSON();let data=null;
   if(name==='studio_bootstrap')data={role,staff:role==='admin'?[employee]:[]};
   if(name==='studio_list')data=rows;
@@ -1078,7 +1078,7 @@ test('Studio clients send enquiries and staff use a protected inbox with assignm
   if(name==='studio_create'){const id='11111111-1111-4111-8111-111111111123';rows=[{id,subject:body.title,client_id:user.id,service:body.category,status:'new',assigned_to:null,client_email:'client@example.test',unread:0}];messages=[{id:1,body:body.message,kind:'message',author:'client',sender_id:user.id,created_at:new Date().toISOString()}];data=id;}
   if(name==='studio_send'){if(failure)return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({message:'Try again shortly.'})});messages.push({id:messages.length+1,body:body.message,kind:body.private_note?'note':'message',author:role==='client'?'client':'agency',sender_id:user.id,created_at:new Date().toISOString()});data=messages.length;}
   if(name==='studio_update'){rows[0].status=body.new_status;rows[0].assigned_to=body.assignee;}
-  if(name==='studio_delete'){if(failure)return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({message:'Please retry deletion.'})});rows=rows.filter(q=>q.id!==body.enquiry);messages=[];}
+  if(name==='studio_delete'){if(deleteWait)await deleteWait;if(deleteMissing)return route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({code:'PGRST202',message:'Could not find function'})});if(failure)return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({message:'Please retry deletion.'})});rows=rows.filter(q=>q.id!==body.enquiry);messages=[];}
   return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
  });
  await open(page,'studio');await page.locator('#st-new').waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('#st-new').disabled);
@@ -1093,7 +1093,9 @@ test('Studio clients send enquiries and staff use a protected inbox with assignm
  assert.equal(await page.locator('#st-delete').isVisible(),true);
  page.once('dialog',dialog=>dialog.dismiss());await page.locator('#st-delete').click();assert.equal(await page.locator('[data-st-thread]').count(),1);
  failure=true;page.once('dialog',dialog=>dialog.accept());await page.locator('#st-delete').click();await page.waitForFunction(()=>document.querySelector('#st-status').textContent.includes('retry deletion'));assert.equal(await page.locator('[data-st-thread]').count(),1);
- failure=false;page.once('dialog',dialog=>dialog.accept());await page.locator('#st-delete').click();await page.waitForFunction(()=>document.querySelector('#st-status').textContent==='Enquiry deleted.');assert.equal(await page.locator('[data-st-thread]').count(),0);assert.equal(await page.locator('#st-chat').isVisible(),false);
+ assert.equal(await page.locator('#st-delete-status').isVisible(),true);assert.equal(await page.locator('#st-delete-status').evaluate(el=>el===document.activeElement),true);assert.match(await page.locator('#st-delete-status').innerText(),/retry deletion/);
+ failure=false;deleteMissing=true;page.once('dialog',dialog=>dialog.accept());await page.locator('#st-delete').click();await page.waitForFunction(()=>document.querySelector('#st-delete-status').textContent.includes('Studio deletion migration'));assert.equal(await page.locator('[data-st-thread]').count(),1);assert.equal(await page.locator('#st-delete').isEnabled(),true);
+ deleteMissing=false;let releaseDelete;deleteWait=new Promise(resolve=>{releaseDelete=resolve;});page.once('dialog',dialog=>dialog.accept());await page.locator('#st-delete').click();await page.waitForFunction(()=>document.querySelector('#st-delete-label').textContent==='Deleting…');assert.equal(await page.locator('#st-delete').isDisabled(),true);assert.equal(await page.locator('#st-delete-status').innerText(),'Deleting enquiry…');releaseDelete();await page.waitForFunction(()=>document.querySelector('#st-status').textContent==='Enquiry deleted.');assert.equal(await page.locator('[data-st-thread]').count(),0);assert.equal(await page.locator('#st-chat').isVisible(),false);
  assert.deepEqual(errors,[]);
 });
 

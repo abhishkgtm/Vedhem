@@ -352,6 +352,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog .studio-form{width:100%}dialog
 
 .st-chat-titlebar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}.st-chat-titlebar>div{min-width:0;flex:1 1 160px}.dx .st-chat-titlebar #st-delete{display:inline-flex;align-items:center;gap:8px;min-height:42px;flex:none;white-space:nowrap}
 
+.st-chat-heading .st-delete-status{margin:0;padding:12px 14px;border:1px solid var(--g2);border-radius:10px;background:var(--g1);color:var(--ink);font-size:.78rem;line-height:1.6;overflow-wrap:anywhere}
+.st-delete-status[data-error=true]{border-style:dashed}
+.st-delete-status:focus{outline:2px solid var(--g5);outline-offset:3px}
+#st-delete[aria-busy=true]{cursor:progress;opacity:.7}
+
 /* Matte glass controls: custom DOM menus, never a system select popup. */
 :root{--glass-surface:rgba(248,248,248,.9);--glass-menu:rgba(250,250,250,.96);--glass-edge:rgba(0,0,0,.1);--glass-highlight:rgba(255,255,255,.85);--glass-hover:rgba(0,0,0,.055);--glass-shadow:0 12px 36px -12px #0003,0 2px 8px #0000000a}
 :root[data-theme=dark]{--glass-surface:rgba(42,42,42,.82);--glass-menu:rgba(35,35,35,.96);--glass-edge:rgba(255,255,255,.12);--glass-highlight:rgba(255,255,255,.07);--glass-hover:rgba(255,255,255,.085);--glass-shadow:0 12px 36px -10px #0009,0 2px 8px #0004}
