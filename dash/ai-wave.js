@@ -1,4 +1,4 @@
-// One diagonal patch runs corner to corner, then instantly restarts in the northwest. Stop drawing off-page; reduced-motion visitors get a static frame.
+// One diagonal patch runs corner to corner, then softly resets in the northwest without a pause. Stop drawing off-page; reduced-motion visitors get a static frame.
 (() => {
  const section=document.getElementById('v-ai'),canvas=document.getElementById('ai-wave'),ctx=canvas.getContext('2d');
  if(!ctx)return;
@@ -11,8 +11,10 @@
   const gap=width<500?24:28,diagonal=Math.hypot(width,height),vx=width/diagonal,vy=height/diagonal;
   const band=Math.max(70,Math.min(120,width*.11)),spread=Math.max(120,Math.min(width,height)*.42);
   const progress=motion.matches ? .5 : ((time-started)/5000)%1,front=progress*diagonal;
+  const edge=motion.matches ? 1 : Math.min(1,progress/.035,(1-progress)/.035);
+  const fade=edge*edge*(3-2*edge);
   for(let level=0;level<5;level++){
-   ctx.beginPath();ctx.globalAlpha=(level+1)*.065;
+   ctx.beginPath();ctx.globalAlpha=(level+1)*.06*fade;
    for(let y=12;y<height;y+=gap)for(let x=12;x<width;x+=gap){
     const offset=(x*vx+y*vy-front)/band,cross=(-x*vy+y*vx)/spread;
     const k=Math.exp(-.5*(offset*offset+cross*cross));
