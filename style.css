@@ -659,3 +659,5 @@ html.theming *,html.theming *::before,html.theming *::after{transition:backgroun
 main p{text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:6 3 3;overflow-wrap:break-word}
 .ctr,.final{text-align-last:center}
 @media(min-width:860px){.hero-text{text-align-last:left}}
+
+@media(min-width:860px) and (max-width:1100px){header .links{gap:16px;font-size:.85rem}}

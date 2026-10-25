@@ -5,14 +5,14 @@ require('./build-dashboard.cjs');
 const root = path.resolve(__dirname, '..'), output = path.join(root, 'public');
 const assets = [
   ...fs.readdirSync(root).filter(name => name.endsWith('.html')),
-  'style.css', 'dark-theme.css', 'auth.css', 'legal.css', 'onboarding.css', 'dashboard-app.css',
+  'style.css', 'studio-promo.css', 'dark-theme.css', 'auth.css', 'legal.css', 'onboarding.css', 'dashboard-app.css',
   'script.js', 'session.js', 'config.js', 'auth.js', 'onboarding.js', 'dashboard-app.js',
-  'favicon.png', 'founder.jpg', 'vendor'
+  'favicon.png', 'founder.jpg', 'vendor', 'studio'
 ];
 
 fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output, { recursive: true });
 for (const name of assets) fs.cpSync(path.join(root, name), path.join(output, name), { recursive: true });
 const { checkSiteCopy } = require('./check-site-copy.cjs');
-checkSiteCopy(output);
+checkSiteCopy(output, { skipStudio: true });
 console.log('Static site ready in public/');

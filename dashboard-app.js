@@ -1392,12 +1392,16 @@ window.dx = (() => {
 })();
 
 ;
+// Studio links to the public agency site without sharing account or workspace data.
+(() => { dx.views.studio = { draw() {} }; })();
+
+;
 // Authenticated shell, accessible mobile navigation and shared-data refresh.
 (() => {
   const sb=window.vedhemSb, app=document.querySelector('.dx');
   if(!sb) { location.replace('login.html'); return; }
   const {$,$$}=dx;
-  const views={overview:'Overview',planner:'Planner',scripts:'Scripts',map:'Content map',ai:'Vedhem AI',calendar:'Calendar',analytics:'Analytics',settings:'Settings',workspace:'Workspace'};
+  const views={overview:'Overview',planner:'Planner',scripts:'Scripts',map:'Content map',ai:'Vedhem AI',calendar:'Calendar',analytics:'Analytics',settings:'Settings',workspace:'Workspace',studio:'Studio'};
   const root=document.documentElement, side=$('#dx-side'), main=$('.dx-main'), burger=$('#dx-burger'), col=$('#dx-col');
   let shown=null, token=0, timer, leaving=false, initializing=false;
   const leave=()=>{if(leaving)return;leaving=true;clearInterval(timer);location.replace('login.html');};

@@ -7,11 +7,11 @@ const rules = [
   /\b(?:social\s+media|social\s+platforms?)\s+(?:under|in)\s+(?:one|a\s+single)\s+roof\b/i
 ];
 
-function checkSiteCopy(directory) {
+function checkSiteCopy(directory, { skipStudio = false } = {}) {
   let count = 0;
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const file = path.join(directory, entry.name);
-    if (entry.isDirectory()) { count += checkSiteCopy(file); continue; }
+    if (entry.isDirectory()) { if (skipStudio && entry.name === 'studio') continue; count += checkSiteCopy(file); continue; }
     if (!/\.(?:html|css|js|svg|json|webmanifest)$/.test(entry.name)) continue;
     const raw = fs.readFileSync(file, 'utf8'), text = raw.replace(/<[^>]*>/g, ' ');
     if (rules.some(rule => rule.test(raw) || rule.test(text))) throw Error('YouTube-only copy check failed in ' + file + '. Replace other social platform names and multi-platform claims before deploying.');
@@ -21,4 +21,4 @@ function checkSiteCopy(directory) {
 }
 
 module.exports = { checkSiteCopy };
-if (require.main === module) console.log('YouTube-only copy checked in ' + checkSiteCopy(path.resolve(__dirname, '../public')) + ' site assets.');
+if (require.main === module) console.log('YouTube-only copy checked in ' + checkSiteCopy(path.resolve(__dirname, '../public'), { skipStudio: true }) + ' site assets.');

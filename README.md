@@ -77,3 +77,11 @@ Payments are granted only after HMAC verification and/or a signed webhook plus a
 ## AI presentation
 
 Vedhem AI greets the connected channel/account name and presents a responsive chat composer with Hook, Titles and Script shortcuts, a reply-style selector, New chat and Export chat. Free or unverified access opens an accessible pricing dialog with a blurred backdrop; paid/admin access uses the existing backend entitlement check. Escape returns to Overview, and View plans opens Settings. No provider-key fields are shown. If replies are not configured, the composer preserves the draft and reports that replies are not available; it never fabricates AI output. Pricing displays ₹299/month and ₹2,999/year without feature lists. Yearly checkout is explicitly unavailable: the existing verified payment integration still purchases only a monthly 30-day pass. No yearly charge or automatic subscription is represented as implemented.
+
+## Studio
+
+The user-supplied agency site is served at `/studio/index.html` (also `/studio/` on Vercel). It keeps its own HTML, CSS and JavaScript in `studio/`; navigation links to missing supplied pages use existing Vedhem pages. Studio is linked from public navigation, the homepage and its own dashboard section (`dash/studio.js`, `dash/studio.css`). Workspace remains second last.
+
+The YouTube integration copy audit applies to the workspace and public product pages. The separately supplied multi-channel agency site is explicitly excluded at the top-level `studio/` directory.
+
+To enable `studio.vedhem.com`, connect that hostname in Vercel and DNS, and route it to this directory or deploy `studio/` as a separate static project. Current links use the working same-domain directory and do not depend on subdomain configuration.
