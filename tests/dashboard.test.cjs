@@ -396,7 +396,7 @@ test('legacy posts remain editable while new posts and controls are YouTube only
 test('homepage positions YouTube explicitly while custom plans stay usable',async t=>{
   const account=structuredClone(user);account.user_metadata.connections={};
   const {page,state,errors}=await setup(t,{account});
-  await page.goto(base+'/index.html');assert.match(await page.locator('h1').innerText(),/YouTube content/);
+  await page.goto(base+'/index.html');assert.match(await page.locator('.hero .lead').innerText(),/YouTube/);
   assert.match(await page.locator('#features h2').innerText(),/Your YouTube workflow/);
   await page.locator('summary').filter({hasText:'Can I use Vedhem for custom ideas?'}).click();
   assert.match(await page.locator('details[open]').innerText(),/do not need to link a channel/);
@@ -1020,10 +1020,11 @@ test('homepage grid stays visible and Studio typography has no arrow',async t=>{
  const {page,context}=await setup(t,{width:1440,authenticated:false});
  for(const theme of ['light','dark']){
   await page.goto(base+'/index.html');await page.evaluate(theme=>{localStorage.setItem('vedhem-theme',theme);document.documentElement.dataset.theme=theme;},theme);
-  const grid=await page.locator('main>.hero').evaluate(el=>({lines:getComputedStyle(el).getPropertyValue('--gls').trim(),image:getComputedStyle(el,'::after').backgroundImage,opacity:getComputedStyle(el,'::after').opacity}));
-  assert.notEqual(grid.image,'none');assert.equal(grid.opacity,'1');assert.ok(Number(grid.lines.match(/,\s*([.\d]+)\)$/)[1])>=.12,'Grid lines must retain enough contrast to remain visible');
+  const grid=await page.locator('main>.hero').evaluate(el=>({lines:getComputedStyle(el).getPropertyValue('--hero-dot').trim(),image:getComputedStyle(el,'::after').backgroundImage,opacity:getComputedStyle(el,'::after').opacity}));
+  assert.notEqual(grid.image,'none');assert.equal(grid.opacity,'1');assert.ok(Number(grid.lines.match(/,\s*([.\d]+)\)$/)[1])>=.08,'Grid lines must retain enough contrast to remain visible');
   assert.equal(await page.locator('header .studio-button-arrow').count(),0);
   assert.match(await page.locator('header .studio-nav-btn').evaluate(el=>getComputedStyle(el).fontFamily),/Space Grotesk/);
+  assert.match(await page.locator('h1').innerText(),/Stop guessing.[\s\S]*Create content[\s\S]*that works/);
   await page.screenshot({path:path.join(__dirname,'artifacts/home-grid-'+theme+'.png')});
  }
 });

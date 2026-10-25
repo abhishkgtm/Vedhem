@@ -15,3 +15,30 @@ body{isolation:isolate}.bg-pattern{z-index:0}main,.footer{position:relative;z-in
 @media(prefers-reduced-motion:reduce){.studio-theme{transition:none}}
 /* Portfolio previews keep their own dark artwork surface in either theme. */
 .work-card h3{color:#fff}.work-card .work-cat{color:#b8b8b8}
+
+/* Shared Vedhem typography, measures and spacing. */
+:root{--font-display:'Bricolage Grotesque','Helvetica Neue',Arial,sans-serif;--font-body:'Instrument Sans','Helvetica Neue',Arial,sans-serif;--font-mono:var(--font-body);--container:1180px}
+body{font-size:16px;line-height:1.65}
+h1,h2,h3,h4{letter-spacing:-.035em}
+p,blockquote{text-align:left;hyphens:none;line-height:1.75}
+.eyebrow{font-weight:600;font-size:11px;letter-spacing:.14em}
+.section{padding:88px 32px}.section-head{margin-bottom:40px}
+.hero{padding:132px 32px 72px;gap:48px;min-height:min(900px,100svh)}
+.hero-inner{max-width:560px;transform:none}.hero-title{font-size:clamp(52px,6.6vw,88px);font-weight:700;line-height:1.02;letter-spacing:-.045em;margin-bottom:24px}
+.hero-sub{font-size:18px;line-height:1.75;max-width:45ch;margin-bottom:32px}
+.hero-model{height:min(480px,54vh)}
+.btn{font-family:var(--font-body);border-radius:12px;min-height:46px;padding:12px 22px;font-size:14px}
+.nav{max-width:1116px;border-radius:18px;padding:12px 16px 12px 22px;gap:24px}
+.nav-links a{font-family:var(--font-body);font-size:14px;font-weight:500}.nav-word{font-family:'Space Grotesk',sans-serif}
+.card{padding:32px}.card h3{font-size:22px}.card p{font-size:15px;line-height:1.75}
+.card-tag{font-size:10px;letter-spacing:.1em;margin-bottom:20px}
+.services-grid,.work-grid{gap:16px}
+.about-grid,.contact-grid{gap:64px}.about-text p{max-width:50ch}
+.contact-form{padding:32px;border-radius:16px}.form-row label{font-family:var(--font-body);font-size:12px;letter-spacing:.03em;text-transform:none}
+.footer{padding:36px 32px 48px}
+@media(max-width:960px){.hero{grid-template-columns:1fr;gap:24px;min-height:0}.hero-inner{max-width:640px}.hero-model{height:360px}.section{padding:72px 24px}.about-grid,.contact-grid{gap:36px}}
+@media(max-width:720px){.nav-wrap{top:12px;padding-inline:16px}.nav{gap:12px;padding:10px 12px 10px 16px}.hero{display:flex;flex-direction:column;padding:104px 24px 48px;gap:30px;min-height:0}.hero-model{order:0;height:280px;min-height:280px;width:100%}.hero-inner{order:1;width:100%;min-height:0;transform:none;display:block;padding:0}.hero-title{font-size:clamp(44px,12vw,64px);line-height:1.05;margin-bottom:20px}.hero-sub{font-size:16px;line-height:1.75;margin-bottom:24px}.hero-cta{margin-top:0;gap:12px}.hero-cta .btn{flex:1}.section{padding:56px 24px}.section-head{margin-bottom:28px}h2{font-size:36px}.card{padding:28px 24px}.about-grid,.contact-grid{gap:32px}.contact-form{padding:24px}.footer{padding:28px 24px 36px}}
+@media(max-width:380px){.hero-model{height:240px;min-height:240px}.hero{padding-inline:20px}.section{padding-inline:20px}.hero-cta{flex-direction:column}}
+/* Separate service cards with page space, like the main Vedhem panels. */
+.services-grid{background:none;border:0;overflow:visible}
+.services-grid>.card{border:1px solid var(--line);border-radius:14px}
