@@ -300,10 +300,8 @@ test('planner status controls request a date and drag moves preserve the brief',
 });
 test('Vedhem AI carries conversation context and keeps the chat safe and tab-local',async t=>{
   const {page,state,errors}=await setup(t);await open(page,'ai');
-  await page.locator('#ai-brief').fill('Help with a launch');await page.locator('#ai-generate').click();
-  assert.equal(await page.locator('#ai-brief').inputValue(),'Help with a launch');assert.equal(state.aiCalls,0);
-
-  await page.locator('#ai-generate').click();await page.locator('.ai-assistant').waitFor();
+  await page.waitForFunction(()=>dx.billing.access?.aiReady&&!document.querySelector('.ai-chat').inert);
+  await page.locator('#ai-brief').fill('Help with a launch');await page.locator('#ai-generate').click();await page.locator('.ai-assistant').waitFor();
   await page.locator('#ai-brief').fill('Now make it shorter');await page.locator('#ai-brief').press('Enter');
   await page.waitForFunction(()=>document.querySelectorAll('.ai-assistant').length===2);
   assert.deepEqual(state.aiMessages[1].map(m=>m.role),['user','assistant','user']);
@@ -1137,4 +1135,16 @@ test('Studio auth preserves a fixed return destination through password, OAuth a
  await page.goto(base+'/signup.html?next=studio');await page.locator('#name').fill('Creator');await page.locator('#email').fill(user.email);await page.locator('#password').fill('StrongPass123');await page.locator('.au-submit').click();await page.waitForFunction(()=>document.querySelector('.au-note').textContent.includes('Check your email'));assert.equal(confirmationReturn,base+'/login.html?next=studio');
  await page.goto(base+'/login.html?next=studio');await page.locator('#email').fill(user.email);await page.locator('#password').fill('StrongPass123');await page.locator('.au-submit').click();await page.waitForURL('**/dashboard.html#studio');await page.locator('#v-studio').waitFor({state:'visible'});
  await page.goto(base+'/login.html?next=https://example.test/steal');await page.waitForURL('**/dashboard.html');await page.locator('#v-overview').waitFor({state:'visible'});assert.deepEqual(errors,[]);
+});
+
+
+test('Enter paints an accepted AI message synchronously without waiting for a billing round trip',async t=>{
+ const {page,context,state,errors}=await setup(t,{width:390});await open(page,'ai');await page.waitForFunction(()=>dx.billing.access?.aiReady&&!document.querySelector('.ai-chat').inert);
+ let planRequests=0;await context.route('**/api/billing/status',route=>{planRequests++;return route.fulfill({status:503,contentType:'application/json',body:'{"error":"Plan endpoint is slow"}'});});
+ state.aiDelay=1500;await page.locator('#ai-brief').fill('Send this instantly');
+ const immediate=await page.locator('#ai-brief').evaluate(el=>{el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));return {draft:el.value,message:document.querySelector('.ai-user .ai-message-text')?.textContent,pending:!!document.querySelector('.ai-thinking'),disabled:document.querySelector('#ai-generate').disabled};});
+ assert.deepEqual(immediate,{draft:'',message:'Send this instantly',pending:true,disabled:true});assert.equal(planRequests,0);
+ await page.locator('#ai-brief').press('Enter');await page.locator('.ai-assistant').waitFor();assert.equal(state.aiCalls,1);assert.equal(await page.locator('.ai-user').count(),1);
+ for(const theme of ['light','dark']){await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);await noOverflow(page);const material=await page.locator('#ai-form').evaluate(el=>{const layer=getComputedStyle(el,'::before');return {blur:layer.backdropFilter||layer.webkitBackdropFilter,color:layer.backgroundColor};});assert.match(material.blur,/blur\(18px\)/);assert.match(material.color,theme==='dark'?/44, 44, 44, 0.7/:/255, 255, 255, 0.68/);await page.screenshot({path:path.join(__dirname,'artifacts/ai-matte-'+theme+'-mobile.png')});}
+ assert.deepEqual(errors,[]);
 });

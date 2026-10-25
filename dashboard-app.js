@@ -1072,9 +1072,10 @@ window.dx = (() => {
     }finally{clearTimeout(timeout);if(current===requestId){busy=false;controller=null;controls();draw();$('#ai-brief').focus({preventScroll:true});}}
   };
   $('#ai-form').addEventListener('submit',async e=>{
-    e.preventDefault();const input=$('#ai-brief'),text=input.value.trim();if(!text||busy||submitting)return;submitting=true;const turn=requestId;try{
-    if(!await dx.billing.allowed()){status('Vedhem Pro is required. Your message is kept below.');return;}
-    if(turn!==requestId)return;
+    e.preventDefault();const input=$('#ai-brief'),text=input.value.trim();if(!text||busy||submitting)return;submitting=true;try{
+    // AI entry already verified this plan. Render immediately; the server rechecks
+    // authentication, entitlement and quota on every request.
+    if(!(dx.billing.access?.pro||dx.billing.access?.admin)){status('Vedhem Pro is required. Your message is kept below.');return;}
     if(!dx.billing.access?.aiReady){status('Your chat is ready. Replies will be available when Vedhem AI launches.');return;}
     if(messages.length>=80){status('Start a new chat to keep your conversation manageable. Copy any replies you want to keep first.');return;}
     const style=$('#ai-style').value;messages.push({role:'user',content:text+(style==='balanced'?'':style==='concise'?'\n\nPlease keep your reply concise.':'\n\nPlease provide a detailed, structured reply.')});input.value='';resize();await reply();}finally{submitting=false;}
