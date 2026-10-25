@@ -82,7 +82,7 @@ Vedhem AI opens with “What are we creating today?”, three suggestion cards a
 
 The Studio button uses Space Grotesk at weight 600 (`--brand-studio-font`), as a compact brand accent. Studio headings use Bricolage Grotesque and body copy uses Instrument Sans, matching the main website. It has no arrow.
 
-The user-supplied agency site is served at `/studio/index.html` (also `/studio/` on Vercel). The latest uploaded agency design lives in `studio/`. Its supplied layout, copy, clapperboard and service sections are retained. Theme integration is isolated in `studio/theme.css` and `studio/theme.js`; the canvas script reads the current theme for contrasting dots. Theme choice shares the main website’s `vedhem-theme` preference. Studio opens from a dedicated public header button, the homepage and its own dashboard section (`dash/studio.js`, `dash/studio.css`). Workspace remains second last.
+The user-supplied agency site is served at `/studio/index.html` (also `/studio/` on Vercel). The latest uploaded agency design lives in `studio/`. Its supplied layout, copy, clapperboard and service sections are retained. Theme integration is isolated in `studio/theme.css` and `studio/theme.js`; the canvas script reads the current theme for contrasting dots. Theme choice shares the main website’s `vedhem-theme` preference. Studio opens from the homepage navigation link and Explore Studio landing button, other public header actions, and its own dashboard section (`dash/studio.js`, `dash/studio.css`). Workspace remains second last.
 
 The YouTube integration copy audit applies to the workspace and public product pages. The separately supplied multi-channel agency site is explicitly excluded at the top-level `studio/` directory.
 

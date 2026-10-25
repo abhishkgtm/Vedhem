@@ -360,6 +360,17 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog .studio-form{width:100%}dialog
 @media(prefers-reduced-transparency:reduce){.glass-select-trigger,.glass-menu{background:var(--paper);backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(forced-colors:active){.glass-select-trigger,.glass-menu{background:Canvas;color:CanvasText;border-color:ButtonText;box-shadow:none}.glass-option.is-active{outline:2px solid Highlight;outline-offset:-2px}}
 
+/* Shared button-row rhythm; wrap only when the available width requires it. */
+.dx .section-heading,.dx .card-heading{align-items:center;gap:12px}
+.dx .section-heading>.btn{margin:0;align-self:center;flex:none}
+.dx :is(.set-btns,.team-person-actions,.team-bar,.st-actions,.studio-actions,.sc-actions,.calendar-controls){align-items:center;gap:10px}
+.dx :is(.set-btns,.team-person-actions,.team-bar,.st-actions,.studio-actions,.calendar-controls)>.btn{min-height:42px;margin-block:0;white-space:nowrap;flex-shrink:0}
+.dx .st-chat-heading{align-items:center;gap:12px}
+.dx :is(#st-staff-form,#st-staff-tools){align-items:flex-end;column-gap:12px;row-gap:14px}
+.dx #st-staff-tools .glass-select-trigger{min-height:42px}
+.post-footer,.team-person-actions{align-items:center}
+@media(max-width:640px){.dx :is(.set-btns,.team-person-actions,.team-bar,.st-actions,.studio-actions,.calendar-controls)>.btn{min-height:44px}.dx #st-staff-tools .glass-select-trigger{min-height:44px}.dx .section-heading{row-gap:14px}.dx .set-btns{justify-content:flex-start}}
+
 /* Shared charcoal palette. Loaded last on public pages and bundled last in the dashboard. */
 :root[data-theme=dark]{
   --surface-page:#000000;

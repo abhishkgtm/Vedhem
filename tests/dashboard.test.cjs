@@ -978,20 +978,19 @@ test('Studio button connects the original agency files with homepage and dashboa
  const {page,context,errors}=await setup(t,{width:390});
  for(const width of [320,390,900,1440]){
   await page.setViewportSize({width,height:900});await page.goto(base+'/index.html');
-  assert.equal(await page.locator('nav.links a[href="studio/index.html"]').count(),0);
+  assert.equal(await page.locator('nav.links a[href="studio/index.html"]').count(),1);
+  assert.equal(await page.locator('nav.links a').nth(4).innerText(),'About');assert.equal(await page.locator('nav.links a').nth(5).innerText(),'Studio');
+  assert.equal(await page.locator('nav.mnav a[href="studio/index.html"]').count(),1);
+  assert.equal(await page.locator('.hero .cta a[href="studio/index.html"]').innerText(),'Explore Studio');
   await page.waitForFunction(()=>document.querySelector('.acts a[href="dashboard.html"]')?.textContent==='Dashboard');
   assert.equal(await page.locator('header .acts a[href="dashboard.html"]').count(),1,'Only one header button may become Dashboard');
-  assert.equal(await page.locator('header .acts .studio-nav-btn span').first().innerText(),'Studio');
+  assert.equal(await page.locator('header .acts .studio-nav-btn').count(),0);
   assert.equal(await page.locator('header .login').isVisible(),false,'Signed-in headers must not offer logout');
   assert.equal(await page.locator('header').getByText('Log out',{exact:true}).count(),0);
-  assert.equal(await page.locator('header .acts .studio-nav-btn').getAttribute('href'),'studio/index.html');
-  assert.equal(await page.locator('header .acts .studio-nav-btn').isVisible(),true);
-  assert.equal(await page.locator('.studio-button-mark').getAttribute('width'),'22');assert.equal(await page.locator('.studio-button-mark').getAttribute('height'),'13');
-  const brand=await page.locator('.studio-button-mark').boundingBox();assert.ok(brand.width<=24&&brand.height<=15,'Studio mark must stay compact on load');
   await noOverflow(page);
   await page.locator('header').screenshot({path:path.join(__dirname,'artifacts/studio-header-'+width+'.png')});
   await page.locator('#studio').screenshot({path:path.join(__dirname,'artifacts/studio-home-'+width+'.png')});
-  await page.locator('header .acts .studio-nav-btn').click();await page.waitForURL('**/studio/index.html');
+  await page.locator('.hero .cta a[href="studio/index.html"]').click();await page.waitForURL('**/studio/index.html');
   const original=fs.readFileSync(path.resolve(__dirname,'../studio/index.html'),'utf8');
   assert.equal(await (await page.request.get(page.url())).text(),original,'Studio must serve the unchanged uploaded HTML');
   for(const file of ['style.css','script.js'])assert.equal(await (await page.request.get(new URL(file,page.url()).href)).text(),fs.readFileSync(path.resolve(__dirname,'../studio',file),'utf8'),'Studio must load its own '+file);
@@ -1007,7 +1006,7 @@ test('Studio button connects the original agency files with homepage and dashboa
   assert.equal(await page.locator('#studioTheme').isVisible(),true);
   assert.equal(await page.locator('.nav-links a[href="../index.html"]').textContent(),'Home');
   assert.equal(await page.locator('#navMobile a[href="../index.html"]').textContent(),'Home');await noOverflow(page);
-  if(width===390){await page.locator('#navToggle').click();assert.equal(await page.locator('#navToggle').getAttribute('aria-expanded'),'true');await page.locator('#navMobile a[href="../index.html"]').click();await page.waitForURL('**/index.html');await page.locator('header .studio-nav-btn').click();await page.waitForURL('**/studio/index.html');}
+  if(width===390){await page.locator('#navToggle').click();assert.equal(await page.locator('#navToggle').getAttribute('aria-expanded'),'true');await page.locator('#navMobile a[href="../index.html"]').click();await page.waitForURL('**/index.html');await page.locator('.hero .cta a[href="studio/index.html"]').click();await page.waitForURL('**/studio/index.html');}
  }
  await context.addInitScript(()=>localStorage.setItem('vedhem-theme','dark'));await page.setViewportSize({width:390,height:844});await open(page,'studio');
  assert.deepEqual(await page.locator('.dx-nav a').evaluateAll(els=>els.slice(-3).map(el=>el.dataset.v)),['studio','workspace','settings']);
@@ -1033,7 +1032,7 @@ test('homepage grid stays visible and Studio typography has no arrow',async t=>{
   const grid=await page.locator('main>.hero').evaluate(el=>({lines:getComputedStyle(el).getPropertyValue('--gls').trim(),image:getComputedStyle(el,'::after').backgroundImage,opacity:getComputedStyle(el,'::after').opacity}));
   assert.notEqual(grid.image,'none');assert.equal(grid.opacity,'1');assert.ok(Number(grid.lines.match(/,\s*([.\d]+)\)$/)[1])>=.12,'Grid lines must retain enough contrast to remain visible');
   assert.equal(await page.locator('header .studio-button-arrow').count(),0);
-  assert.match(await page.locator('header .studio-nav-btn').evaluate(el=>getComputedStyle(el).fontFamily),/Space Grotesk/);
+  assert.equal(await page.locator('header nav.links a[href="studio/index.html"]').getAttribute('class'),null);
   assert.match(await page.locator('h1').innerText(),/YouTube content.[\s\S]*A clearer plan/);
   await page.locator('[data-hcar]').waitFor({state:'visible'});
   const title=await page.locator('.hero h1').boundingBox(),showcase=await page.locator('.hview').boundingBox();assert.ok(title.x+title.width<=showcase.x,'Desktop slideshow must remain beside the text');
@@ -1046,7 +1045,7 @@ test('homepage grid stays visible and Studio typography has no arrow',async t=>{
 test('Studio header icon stays compact when the main stylesheet is unavailable',async t=>{
  const {page,context}=await setup(t,{authenticated:false,width:390});
  await context.route('**/style.css?v=header-stable-1',route=>route.fulfill({contentType:'text/css',body:''}));
- await page.goto(base+'/index.html');const icon=await page.locator('header .studio-button-mark').boundingBox(),button=await page.locator('header .studio-nav-btn').boundingBox();
+ await page.goto(base+'/about.html');const icon=await page.locator('header .studio-button-mark').boundingBox(),button=await page.locator('header .studio-nav-btn').boundingBox();
  assert.equal(icon.width,22);assert.equal(icon.height,13);assert.ok(button.width<140&&button.height<50,'A missing or stale stylesheet must not create an oversized Studio button');
 });
 
