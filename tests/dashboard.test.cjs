@@ -986,6 +986,8 @@ test('Studio button connects the original agency files with homepage and dashboa
   assert.equal(await page.locator('header').getByText('Log out',{exact:true}).count(),0);
   assert.equal(await page.locator('header .acts .studio-nav-btn').getAttribute('href'),'studio/index.html');
   assert.equal(await page.locator('header .acts .studio-nav-btn').isVisible(),true);
+  assert.equal(await page.locator('.studio-button-mark').getAttribute('width'),'22');assert.equal(await page.locator('.studio-button-mark').getAttribute('height'),'13');
+  const brand=await page.locator('.studio-button-mark').boundingBox();assert.ok(brand.width<=24&&brand.height<=15,'Studio mark must stay compact on load');
   await noOverflow(page);
   await page.locator('header').screenshot({path:path.join(__dirname,'artifacts/studio-header-'+width+'.png')});
   await page.locator('#studio').screenshot({path:path.join(__dirname,'artifacts/studio-home-'+width+'.png')});
@@ -994,6 +996,9 @@ test('Studio button connects the original agency files with homepage and dashboa
   assert.equal(await (await page.request.get(page.url())).text(),original,'Studio must serve the unchanged uploaded HTML');
   for(const file of ['style.css','script.js'])assert.equal(await (await page.request.get(new URL(file,page.url()).href)).text(),fs.readFileSync(path.resolve(__dirname,'../studio',file),'utf8'),'Studio must load its own '+file);
   await page.locator('#heroClapper').waitFor({state:'visible'});
+  assert.equal((await page.locator('#siteNav').boundingBox()).height,64);
+  assert.equal(await page.locator('#siteNav').evaluate(el=>getComputedStyle(el).borderRadius),'0px');
+  await page.locator('.nav-wrap').screenshot({path:path.join(__dirname,'artifacts/studio-nav-'+width+'.png')});
   assert.equal(await page.locator('.services-grid .card').count(),6);
   const first=await page.locator('#marqueeTrack1 .testimonial-card:not([aria-hidden]) .testimonial-name').allTextContents(),second=await page.locator('#marqueeTrack2 .testimonial-card:not([aria-hidden]) .testimonial-name').allTextContents();
   assert.equal(first.length,4);assert.equal(second.length,4);assert.equal(first.some(name=>second.includes(name)),false);
@@ -1035,4 +1040,12 @@ test('homepage grid stays visible and Studio typography has no arrow',async t=>{
   await page.locator('.hdots button').nth(1).click();assert.match(await page.locator('.hslide.on').getAttribute('aria-label'),/Plan/);
   await page.screenshot({path:path.join(__dirname,'artifacts/home-grid-'+theme+'.png')});
  }
+});
+
+
+test('Studio header icon stays compact when the main stylesheet is unavailable',async t=>{
+ const {page,context}=await setup(t,{authenticated:false,width:390});
+ await context.route('**/style.css?v=header-stable-1',route=>route.fulfill({contentType:'text/css',body:''}));
+ await page.goto(base+'/index.html');const icon=await page.locator('header .studio-button-mark').boundingBox(),button=await page.locator('header .studio-nav-btn').boundingBox();
+ assert.equal(icon.width,22);assert.equal(icon.height,13);assert.ok(button.width<140&&button.height<50,'A missing or stale stylesheet must not create an oversized Studio button');
 });
