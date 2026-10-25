@@ -5,7 +5,7 @@
   const scroll=()=>{const log=$('#ai-messages');log.scrollTop=log.scrollHeight;};
   const resize=()=>{const input=$('#ai-brief');input.style.height='auto';input.style.height=Math.min(160,input.scrollHeight)+'px';};
   const draw=()=>{
-    const log=$('#ai-messages');log.replaceChildren();$('#ai-welcome').hidden=messages.length>0;
+    const log=$('#ai-messages');log.replaceChildren();$('#ai-welcome').hidden=messages.length>0;$('.ai-conversation-tools').hidden=messages.length===0;
     for(let n=0;n<messages.length;n++){
       const message=messages[n],article=document.createElement('article');article.className='ai-message ai-'+message.role;
       const label=document.createElement('small');label.textContent=message.role==='user'?'You':'Vedhem AI';

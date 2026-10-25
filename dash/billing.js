@@ -2,10 +2,10 @@
  const {$}=dx;let access=null,checkoutLoading=null,busy=false,refreshing=null,lastError='';
  async function api(path,body){const {data}=await vedhemSb.auth.getSession();if(!data.session)throw Error('Please sign in again.');const r=await fetch(vedhemConfig.apiBase+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(60000)});const json=await r.json();if(!r.ok)throw Error(json.error||'Could not connect.');return json;}
  function lock(){
-  $('.ai-heading').hidden=true;$('.ai-chat').hidden=true;$('.ai-chat').inert=true;$('#ai-lock').hidden=true;$('#ai-new').disabled=true;$('#ai-export').disabled=true;$('#ai-generate').disabled=true;$('#v-ai').classList.add('ai-locked');
+  $('.ai-chat').hidden=true;$('.ai-chat').inert=true;$('#ai-lock').hidden=true;$('#ai-new').disabled=true;$('#ai-export').disabled=true;$('#ai-generate').disabled=true;$('#v-ai').classList.add('ai-locked');
  }
  function paint(){
-  const pro=!!(access?.pro||access?.admin);if(!pro)lock();else{$('.ai-heading').hidden=false;$('.ai-chat').hidden=false;$('.ai-chat').inert=false;$('#ai-lock').hidden=true;$('#ai-new').disabled=false;$('#ai-export').disabled=false;$('#v-ai').classList.remove('ai-locked');if($('#ai-pricing-dialog').open)$('#ai-pricing-dialog').close();}
+  const pro=!!(access?.pro||access?.admin);if(!pro)lock();else{$('.ai-chat').hidden=false;$('.ai-chat').inert=false;$('#ai-lock').hidden=true;$('#ai-new').disabled=false;$('#ai-export').disabled=false;$('#v-ai').classList.remove('ai-locked');if($('#ai-pricing-dialog').open)$('#ai-pricing-dialog').close();}
   $('#billing-plan').textContent=access?.admin?'Admin · all Pro features unlocked':pro?'Vedhem Pro':access?'Vedhem Free':'Plan not verified';
   $('#billing-usage').textContent=access?.admin?'Admin access':pro?'Pro active':'';
   $('#billing-upgrade').hidden=pro;$('#billing-upgrade').disabled=busy||!access?.checkoutReady;

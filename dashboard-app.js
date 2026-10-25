@@ -999,10 +999,10 @@ window.dx = (() => {
  const {$}=dx;let access=null,checkoutLoading=null,busy=false,refreshing=null,lastError='';
  async function api(path,body){const {data}=await vedhemSb.auth.getSession();if(!data.session)throw Error('Please sign in again.');const r=await fetch(vedhemConfig.apiBase+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(60000)});const json=await r.json();if(!r.ok)throw Error(json.error||'Could not connect.');return json;}
  function lock(){
-  $('.ai-heading').hidden=true;$('.ai-chat').hidden=true;$('.ai-chat').inert=true;$('#ai-lock').hidden=true;$('#ai-new').disabled=true;$('#ai-export').disabled=true;$('#ai-generate').disabled=true;$('#v-ai').classList.add('ai-locked');
+  $('.ai-chat').hidden=true;$('.ai-chat').inert=true;$('#ai-lock').hidden=true;$('#ai-new').disabled=true;$('#ai-export').disabled=true;$('#ai-generate').disabled=true;$('#v-ai').classList.add('ai-locked');
  }
  function paint(){
-  const pro=!!(access?.pro||access?.admin);if(!pro)lock();else{$('.ai-heading').hidden=false;$('.ai-chat').hidden=false;$('.ai-chat').inert=false;$('#ai-lock').hidden=true;$('#ai-new').disabled=false;$('#ai-export').disabled=false;$('#v-ai').classList.remove('ai-locked');if($('#ai-pricing-dialog').open)$('#ai-pricing-dialog').close();}
+  const pro=!!(access?.pro||access?.admin);if(!pro)lock();else{$('.ai-chat').hidden=false;$('.ai-chat').inert=false;$('#ai-lock').hidden=true;$('#ai-new').disabled=false;$('#ai-export').disabled=false;$('#v-ai').classList.remove('ai-locked');if($('#ai-pricing-dialog').open)$('#ai-pricing-dialog').close();}
   $('#billing-plan').textContent=access?.admin?'Admin · all Pro features unlocked':pro?'Vedhem Pro':access?'Vedhem Free':'Plan not verified';
   $('#billing-usage').textContent=access?.admin?'Admin access':pro?'Pro active':'';
   $('#billing-upgrade').hidden=pro;$('#billing-upgrade').disabled=busy||!access?.checkoutReady;
@@ -1035,7 +1035,7 @@ window.dx = (() => {
   const scroll=()=>{const log=$('#ai-messages');log.scrollTop=log.scrollHeight;};
   const resize=()=>{const input=$('#ai-brief');input.style.height='auto';input.style.height=Math.min(160,input.scrollHeight)+'px';};
   const draw=()=>{
-    const log=$('#ai-messages');log.replaceChildren();$('#ai-welcome').hidden=messages.length>0;
+    const log=$('#ai-messages');log.replaceChildren();$('#ai-welcome').hidden=messages.length>0;$('.ai-conversation-tools').hidden=messages.length===0;
     for(let n=0;n<messages.length;n++){
       const message=messages[n],article=document.createElement('article');article.className='ai-message ai-'+message.role;
       const label=document.createElement('small');label.textContent=message.role==='user'?'You':'Vedhem AI';
@@ -1120,6 +1120,38 @@ window.dx = (() => {
   addEventListener('hashchange',()=>{if(location.hash!=='#ai'){opening++;if(pricing.open)pricing.close();}});
   $('#ai-export').onclick=()=>{if(!messages.length){status('Your conversation will appear here once you start chatting.');return;}const url=URL.createObjectURL(new Blob([messages.map(m=>(m.role==='user'?'You':'Vedhem AI')+':\n'+m.content).join('\n\n')],{type:'text/plain'})),a=document.createElement('a');a.href=url;a.download='vedhem-ai-chat.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   dx.views.ai={draw:dx.aiOpen};
+})();
+
+;
+// A quiet dot wave. Stop drawing off-page; reduced-motion visitors get a static frame.
+(() => {
+ const section=document.getElementById('v-ai'),canvas=document.getElementById('ai-wave'),ctx=canvas.getContext('2d');
+ if(!ctx)return;
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ let width=0,height=0,frame=0,last=0;
+ const active=()=>!section.hidden&&!document.hidden;
+ function draw(time){
+  if(!width||!height)return;
+  ctx.clearRect(0,0,width,height);ctx.fillStyle=document.documentElement.dataset.theme==='dark'?'#ffffff':'#0a0a0a';
+  const gap=width<500?24:28,t=motion.matches?0:time*.00055;
+  for(let level=0;level<5;level++){
+   ctx.beginPath();ctx.globalAlpha=.055+level*.027;
+   for(let y=12;y<height;y+=gap)for(let x=12;x<width;x+=gap){
+    const wave=(Math.sin(x*.009+y*.015-t)+Math.cos(x*.015-y*.008+t*.7))*.5,k=(wave+1)*.5;
+    if(Math.min(4,Math.floor(k*5))!==level)continue;
+    const radius=.65+k*.75,py=y+wave*10;ctx.moveTo(x+radius,py);ctx.arc(x,py,radius,0,Math.PI*2);
+   }
+   ctx.fill();
+  }
+  ctx.globalAlpha=1;
+ }
+ function tick(time){frame=0;if(!active()||motion.matches)return;if(time-last>=33){draw(time);last=time;}frame=requestAnimationFrame(tick);}
+ function update(){cancelAnimationFrame(frame);frame=0;if(!active())return;draw(performance.now());if(!motion.matches)frame=requestAnimationFrame(tick);}
+ function size(){const box=section.getBoundingClientRect();if(!box.width||!box.height)return;const ratio=Math.min(devicePixelRatio||1,1.5);width=box.width;height=box.height;canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);update();}
+ new ResizeObserver(size).observe(section);
+ new MutationObserver(()=>{if(active())size();else update();}).observe(section,{attributes:true,attributeFilter:['hidden']});
+ new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ document.addEventListener('visibilitychange',update);motion.addEventListener('change',update);size();
 })();
 
 ;

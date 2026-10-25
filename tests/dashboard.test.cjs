@@ -884,7 +884,7 @@ test('unconfigured team storage shows a setup message and personal planner remai
 
  test('free accounts see the Pro lock and verified admin entitlement unlocks AI',async t=>{const {page,state}=await setup(t);state.pro=false;await open(page,'ai');await page.locator('#ai-pricing-dialog').waitFor({state:'visible'});await page.locator('#ai-pricing-dialog').waitFor({state:'visible'});assert.equal(await page.locator('.ai-chat').evaluate(el=>el.inert),true);await navigate(page,'settings');await page.waitForFunction(()=>document.querySelector('#billing-plan').textContent==='Vedhem Free');state.admin=true;state.pro=true;await page.locator('#billing-refresh').click();await page.waitForFunction(()=>document.querySelector('#billing-plan').textContent.includes('Admin'));await navigate(page,'ai');await page.locator('.ai-chat').waitFor({state:'visible'});});
 
- test('AI pricing modal blurs the background and paid chat presents identity and working shortcuts',async t=>{const {page,state,errors}=await setup(t,{width:390});state.pro=false;await open(page,'ai');await page.locator('#ai-pricing-dialog').waitFor({state:'visible'});assert.match(await page.locator('#ai-pricing-dialog').innerText(),/₹2,999/);assert.match(await page.locator('#ai-pricing-dialog').evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),/blur/);await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/ai-pricing-mobile.png'),fullPage:true});await page.locator('#ai-pricing-view').click();await page.locator('#v-settings').waitFor({state:'visible'});assert.equal(await page.locator('#ai-pricing-dialog').evaluate(el=>el.open),false);state.pro=true;await navigate(page,'ai');await page.waitForFunction(()=>!document.querySelector('.ai-chat').inert);assert.match(await page.locator('.ai-heading h2').innerText(),/Hello,/);await page.locator('.ai-compose-tools [data-prompt]').first().click();assert.match(await page.locator('#ai-brief').inputValue(),/hook/);await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/ai-chat-mobile.png'),fullPage:true});state.aiReady=false;assert.deepEqual(errors,[]);});
+ test('AI pricing modal blurs the background and paid chat presents a quiet canvas and working suggestions',async t=>{const {page,state,errors}=await setup(t,{width:390});state.pro=false;await open(page,'ai');await page.locator('#ai-pricing-dialog').waitFor({state:'visible'});assert.match(await page.locator('#ai-pricing-dialog').innerText(),/₹2,999/);assert.match(await page.locator('#ai-pricing-dialog').evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),/blur/);await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/ai-pricing-mobile.png'),fullPage:true});await page.locator('#ai-pricing-view').click();await page.locator('#v-settings').waitFor({state:'visible'});assert.equal(await page.locator('#ai-pricing-dialog').evaluate(el=>el.open),false);state.pro=true;await navigate(page,'ai');await page.waitForFunction(()=>!document.querySelector('.ai-chat').inert);assert.match(await page.locator('.ai-welcome h2').innerText(),/What are we creating today/);assert.equal(await page.locator('#v-ai [data-name],#v-ai .ai-mark').count(),0);await page.locator('.ai-prompts [data-prompt]').nth(1).click();assert.match(await page.locator('#ai-brief').inputValue(),/hook/);await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/ai-chat-mobile.png'),fullPage:true});state.aiReady=false;assert.deepEqual(errors,[]);});
 
 test('unverified access stays neutral until Free is confirmed and free chat never paints',async t=>{
  const {page,context,state,errors}=await setup(t);state.pro=false;
@@ -1048,4 +1048,22 @@ test('Studio header icon stays compact when the main stylesheet is unavailable',
  await context.route('**/style.css?v=header-stable-1',route=>route.fulfill({contentType:'text/css',body:''}));
  await page.goto(base+'/index.html');const icon=await page.locator('header .studio-button-mark').boundingBox(),button=await page.locator('header .studio-nav-btn').boundingBox();
  assert.equal(icon.width,22);assert.equal(icon.height,13);assert.ok(button.width<140&&button.height<50,'A missing or stale stylesheet must not create an oversized Studio button');
+});
+
+
+test('AI canvas is minimal, theme-aware, animated on request and still with reduced motion',async t=>{
+ const {page,errors}=await setup(t,{width:1440});await open(page,'ai');await page.locator('.ai-chat').waitFor({state:'visible'});
+ assert.equal(await page.locator('#v-ai .eyebrow,#v-ai [data-name],#v-ai .ai-mark,#v-ai .ai-access-mark').count(),0);
+ assert.equal(await page.locator('.ai-prompts button').count(),3);assert.equal(await page.locator('.ai-conversation-tools').isVisible(),false);
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ const still=await page.locator('#ai-wave').evaluate(el=>el.toDataURL());
+ assert.equal(await page.locator('#ai-wave').evaluate(el=>el.getContext('2d').getImageData(0,0,el.width,el.height).data.some((value,index)=>index%4===3&&value>0)),true,'The wave must contain visible dots');
+ await page.waitForTimeout(120);assert.equal(await page.locator('#ai-wave').evaluate(el=>el.toDataURL()),still,'Reduced motion must stay still');
+ await page.screenshot({path:path.join(__dirname,'artifacts/ai-canvas-light-desktop.png')});
+ await page.emulateMedia({reducedMotion:'no-preference'});await page.waitForFunction(before=>document.querySelector('#ai-wave').toDataURL()!==before,still);
+ await page.emulateMedia({reducedMotion:'reduce'});await page.locator('.theme').click();await page.screenshot({path:path.join(__dirname,'artifacts/ai-canvas-dark-desktop.png')});
+ for(const width of [390,320]){await page.setViewportSize({width,height:844});await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/ai-canvas-dark-'+width+'.png')});}
+ await navigate(page,'planner');await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
+ const hidden=await page.locator('#ai-wave').evaluate(el=>el.toDataURL());await page.waitForTimeout(120);assert.equal(await page.locator('#ai-wave').evaluate(el=>el.toDataURL()),hidden);
+ assert.deepEqual(errors,[]);
 });
