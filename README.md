@@ -88,4 +88,4 @@ The YouTube integration copy audit applies to the workspace and public product p
 
 To enable `studio.vedhem.com`, connect that hostname in Vercel and DNS, and route it to this directory or deploy `studio/` as a separate static project. Current links use the working same-domain directory and do not depend on subdomain configuration.
 
-The homepage retains its original responsive slideshow layout. `homepage-hero.css` only styles the crossed-out reference text alongside it. Studio desktop and mobile navigation include Home links to the main website.
+The homepage retains its original YouTube headline, description and responsive slideshow layout. Studio desktop and mobile navigation include Home links to the main website.

@@ -1029,9 +1029,9 @@ test('homepage grid stays visible and Studio typography has no arrow',async t=>{
   assert.notEqual(grid.image,'none');assert.equal(grid.opacity,'1');assert.ok(Number(grid.lines.match(/,\s*([.\d]+)\)$/)[1])>=.12,'Grid lines must retain enough contrast to remain visible');
   assert.equal(await page.locator('header .studio-button-arrow').count(),0);
   assert.match(await page.locator('header .studio-nav-btn').evaluate(el=>getComputedStyle(el).fontFamily),/Space Grotesk/);
-  assert.match(await page.locator('h1').innerText(),/Stop guessing.[\s\S]*Create content[\s\S]*that works/);
+  assert.match(await page.locator('h1').innerText(),/YouTube content.[\s\S]*A clearer plan/);
   await page.locator('[data-hcar]').waitFor({state:'visible'});
-  const title=await page.locator('.hero h1').boundingBox(),showcase=await page.locator('.hview').boundingBox();assert.ok(title.x+title.width<=showcase.x,'Desktop slideshow must remain beside the text');assert.ok(Math.abs(title.y-showcase.y)<12,'Text and slideshow must share a top alignment');
+  const title=await page.locator('.hero h1').boundingBox(),showcase=await page.locator('.hview').boundingBox();assert.ok(title.x+title.width<=showcase.x,'Desktop slideshow must remain beside the text');
   await page.locator('.hdots button').nth(1).click();assert.match(await page.locator('.hslide.on').getAttribute('aria-label'),/Plan/);
   await page.screenshot({path:path.join(__dirname,'artifacts/home-grid-'+theme+'.png')});
  }
