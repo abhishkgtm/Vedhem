@@ -976,15 +976,18 @@ test('black dark-mode canvas keeps layered cards and controls consistent across 
 
 test('Studio button connects the original agency files with homepage and dashboard',async t=>{
  const {page,context,errors}=await setup(t,{width:390});
- for(const width of [390,900,1440]){
+ for(const width of [320,390,900,1440]){
   await page.setViewportSize({width,height:900});await page.goto(base+'/index.html');
   assert.equal(await page.locator('nav.links a[href="studio/index.html"]').count(),0);
   await page.waitForFunction(()=>document.querySelector('.acts a[href="dashboard.html"]')?.textContent==='Dashboard');
   assert.equal(await page.locator('header .acts a[href="dashboard.html"]').count(),1,'Only one header button may become Dashboard');
-  assert.equal(await page.locator('header .acts .studio-nav-btn').innerText(),'Studio');
+  assert.equal(await page.locator('header .acts .studio-nav-btn span').first().innerText(),'Studio');
+  assert.equal(await page.locator('header .login').isVisible(),false,'Signed-in headers must not offer logout');
+  assert.equal(await page.locator('header').getByText('Log out',{exact:true}).count(),0);
   assert.equal(await page.locator('header .acts .studio-nav-btn').getAttribute('href'),'studio/index.html');
   assert.equal(await page.locator('header .acts .studio-nav-btn').isVisible(),true);
   await noOverflow(page);
+  await page.locator('header').screenshot({path:path.join(__dirname,'artifacts/studio-header-'+width+'.png')});
   await page.locator('#studio').screenshot({path:path.join(__dirname,'artifacts/studio-home-'+width+'.png')});
   await page.locator('header .acts .studio-nav-btn').click();await page.waitForURL('**/studio/index.html');
   const original=fs.readFileSync(path.resolve(__dirname,'../studio/index.html'),'utf8');
@@ -996,7 +999,10 @@ test('Studio button connects the original agency files with homepage and dashboa
  }
  await context.addInitScript(()=>localStorage.setItem('vedhem-theme','dark'));await page.setViewportSize({width:390,height:844});await open(page,'studio');
  assert.deepEqual(await page.locator('.dx-nav a').evaluateAll(els=>els.slice(-3).map(el=>el.dataset.v)),['studio','workspace','settings']);
- await noOverflow(page);await page.screenshot({path:path.join(__dirname,'artifacts/studio-dashboard-mobile.png'),fullPage:true});
+ await noOverflow(page);
+ assert.equal(await page.locator('.dx-side .js-out').count(),0);
+ await navigate(page,'settings');assert.equal(await page.locator('#v-settings .js-out').count(),1);await navigate(page,'studio');
+ await page.screenshot({path:path.join(__dirname,'artifacts/studio-dashboard-mobile.png'),fullPage:true});
  await page.locator('#v-studio a').first().click();await page.waitForURL('**/studio/index.html');assert.equal(await page.locator('h1').innerText(),'Stop guessing. Create content that works.');
  await page.screenshot({path:path.join(__dirname,'artifacts/studio-agency-mobile.png'),fullPage:true});
  assert.deepEqual(errors,[]);

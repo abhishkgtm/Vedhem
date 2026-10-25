@@ -11,7 +11,7 @@
 })();
 
 ;
-// Supabase client (shared by every page) + header state: "Log in / Get started" becomes "Log out" when signed in.
+// Shared Supabase client and account navigation. Logout is available in dashboard Settings.
 (() => {
   // The anon key is public by design. Access is controlled by Supabase Row Level Security, not by hiding this key.
   const SUPABASE_URL = 'https://czkmhptdwjspmjwbyhoc.supabase.co';
@@ -26,25 +26,13 @@
   const ctaLinks = document.querySelectorAll('.acts a[href="signup.html"], .mnav a[href="signup.html"]');
 
   const paint = on => {
-    loginLinks.forEach(a => {
-      if (!a.dataset.label) { a.dataset.label = a.textContent; a.dataset.href = a.getAttribute('href'); }
-      a.textContent = on ? 'Log out' : a.dataset.label;
-      a.setAttribute('href', on ? '#' : a.dataset.href);
-      a.dataset.out = on ? '1' : '';
-    });
+    loginLinks.forEach(a => { a.hidden = on; });
     ctaLinks.forEach(a => {
       if (!a.dataset.label) { a.dataset.label = a.textContent; a.dataset.href = a.getAttribute('href'); }
       a.textContent = on ? 'Dashboard' : a.dataset.label;
       a.setAttribute('href', on ? 'dashboard.html' : a.dataset.href);
     });
   };
-
-  loginLinks.forEach(a => a.addEventListener('click', async e => {
-    if (a.dataset.out !== '1') return;
-    e.preventDefault();
-    try { await sb.auth.signOut(); } catch (x) {}
-    location.href = 'index.html';
-  }));
 
   sb.auth.getSession().then(({ data }) => paint(!!data.session));
   sb.auth.onAuthStateChange((_event, session) => paint(!!session)); // also follows logins/logouts in other tabs
