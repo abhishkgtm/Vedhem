@@ -3,10 +3,11 @@
 (() => {
   // Only a known destination is accepted; never redirect to an arbitrary URL.
   const studio = new URLSearchParams(location.search).get('next') === 'studio';
-  const AFTER_AUTH = studio ? 'dashboard.html#studio' : 'dashboard.html';
+  const AFTER_AUTH = studio ? '/dashboard#studio' : '/dashboard';
+  const callbackURL = page => new URL(page + '.html' + (studio ? '?next=studio' : ''), location.origin).href;
   const authURL = page => new URL(page + (studio ? '?next=studio' : ''), location.href).href;
   if (studio) document.querySelectorAll('a[href]').forEach(link => {
-    if (['login.html', 'signup.html', 'forgot.html', 'reset.html'].includes(link.getAttribute('href'))) {
+    if (['/login', '/signup', '/forgot', '/reset'].includes(link.getAttribute('href'))) {
       link.href = authURL(link.getAttribute('href'));
     }
   });
@@ -92,7 +93,7 @@
     });
   }
 
-  // Google: Supabase sends the browser to the provider and back to login.html, where the session is
+  // Google: Supabase sends the browser to the provider and back to /login, where the session is
   // picked up (see the getSession redirect above) and the user continues to AFTER_AUTH.
   const social = form.querySelectorAll('[data-provider]');
   const names = { google: 'Google' };
@@ -105,7 +106,7 @@
     try {
       const { error } = await sb.auth.signInWithOAuth({
         provider: b.dataset.provider,
-        options: { redirectTo: authURL('login.html') }
+        options: { redirectTo: callbackURL('/login') }
       });
       if (error) throw error;
     } catch (x) {
@@ -152,7 +153,7 @@
           password: data.password,
           options: {
             data: { name: data.name },
-            emailRedirectTo: authURL('login.html') // retain Studio intent through email confirmation
+            emailRedirectTo: callbackURL('/login') // retain Studio intent through email confirmation
           }
         });
         if (error) { say(friendly(error.message), true); busy(false); return; }
@@ -167,7 +168,7 @@
 
       } else if (kind === 'forgot') {
         const { error } = await sb.auth.resetPasswordForEmail(data.email, {
-          redirectTo: authURL('reset.html')
+          redirectTo: callbackURL('/reset')
         });
         if (error) { say(friendly(error.message), true); busy(false); return; }
         // Same message whether or not the account exists, so nobody can probe which emails are registered

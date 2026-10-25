@@ -13,8 +13,16 @@ const snapshot={channel:{id,name:'Creator channel',subscribers:42,totalViews:123
 let server,browser,base;
 test.before(async()=>{
   server=http.createServer((req,res)=>{
-    const pathname=new URL(req.url,'http://localhost').pathname;
-    const file=path.join(root,pathname==='/'?'index.html':decodeURIComponent(pathname));
+    const url=new URL(req.url,'http://localhost'),pathname=decodeURIComponent(url.pathname);
+    const config=require('../vercel.json');
+    const explicit=config.redirects.find(rule=>rule.source===pathname);
+    let destination=explicit?.destination;
+    if(!destination&&pathname.endsWith('.html')&&fs.existsSync(path.join(root,pathname)))destination=pathname.slice(0,-5);
+    if(!destination&&pathname!=='/'&&pathname.endsWith('/'))destination=pathname.slice(0,-1);
+    if(destination){res.writeHead(308,{Location:destination+url.search});res.end();return;}
+    let file=path.join(root,pathname==='/'?'index.html':pathname);
+    if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');
+    else if(!path.extname(pathname)&&fs.existsSync(file+'.html'))file+='.html';
     if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return;}
     const type={'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg'}[path.extname(file)]||'text/plain';
     res.writeHead(200,{'Content-Type':type});fs.createReadStream(file).pipe(res);
@@ -74,7 +82,7 @@ async function setup(t,{width=390,cloud=true,account=user,channelError=false,syn
   return {page,context,state,errors};
 }
 async function open(page,section='overview') {
-  await page.goto(base+'/dashboard.html#'+section);
+  await page.goto(base+'/dashboard#'+section);
   await page.locator('#v-'+section).waitFor({state:'visible'});
   await page.waitForFunction(()=>Boolean(window.dx?.user));
 }
@@ -175,7 +183,7 @@ test('onboarding is navigable, searchable, and usable at narrow phone widths',as
   await page.locator('#ob-q').fill('Creator');await page.locator('#ob-res [data-j]').click();
   assert.equal(await page.locator('#ob-open').isEnabled(),true);await noOverflow(page);
   await page.screenshot({path:path.join(__dirname,'artifacts/mobile-onboarding.png'),fullPage:true});
-  await page.locator('#ob-open').click();await page.waitForURL('**/dashboard.html');
+  await page.locator('#ob-open').click();await page.waitForURL('**/dashboard');
   assert.equal(state.profile.user_metadata.onboarded,true);assert.equal(state.profile.user_metadata.connections.youtube.channelId,id);
   assert.deepEqual(errors,[]);
 });
@@ -986,22 +994,22 @@ test('Studio button connects the original agency files with homepage and dashboa
  const {page,context,errors}=await setup(t,{width:390});
  for(const width of [320,390,900,1440]){
   await page.setViewportSize({width,height:900});await page.goto(base+'/index.html');
-  assert.equal(await page.locator('nav.links a[href="studio/index.html"]').count(),1);
+  assert.equal(await page.locator('nav.links a[href="/studio"]').count(),1);
   assert.equal(await page.locator('nav.links a').nth(4).innerText(),'About');assert.equal(await page.locator('nav.links a').nth(5).innerText(),'Studio');
-  assert.equal(await page.locator('nav.mnav a[href="studio/index.html"]').count(),1);
-  assert.equal(await page.locator('.hero .cta a[href="studio/index.html"]').innerText(),'Explore Studio');
-  await page.waitForFunction(()=>document.querySelector('.acts a[href="dashboard.html"]')?.textContent==='Dashboard');
-  assert.equal(await page.locator('header .acts a[href="dashboard.html"]').count(),1,'Only one header button may become Dashboard');
+  assert.equal(await page.locator('nav.mnav a[href="/studio"]').count(),1);
+  assert.equal(await page.locator('.hero .cta a[href="/studio"]').innerText(),'Explore Studio');
+  await page.waitForFunction(()=>document.querySelector('.acts a[href="/dashboard"]')?.textContent==='Dashboard');
+  assert.equal(await page.locator('header .acts a[href="/dashboard"]').count(),1,'Only one header button may become Dashboard');
   assert.equal(await page.locator('header .acts .studio-nav-btn').count(),0);
   assert.equal(await page.locator('header .login').isVisible(),false,'Signed-in headers must not offer logout');
   assert.equal(await page.locator('header').getByText('Log out',{exact:true}).count(),0);
   await noOverflow(page);
   await page.locator('header').screenshot({path:path.join(__dirname,'artifacts/studio-header-'+width+'.png')});
   await page.locator('#studio').screenshot({path:path.join(__dirname,'artifacts/studio-home-'+width+'.png')});
-  await page.locator('.hero .cta a[href="studio/index.html"]').click();await page.waitForURL('**/studio/index.html');
+  await page.locator('.hero .cta a[href="/studio"]').click();await page.waitForURL('**/studio');
   const original=fs.readFileSync(path.resolve(__dirname,'../studio/index.html'),'utf8');
   assert.equal(await (await page.request.get(page.url())).text(),original,'Studio must serve the unchanged uploaded HTML');
-  for(const file of ['style.css','script.js'])assert.equal(await (await page.request.get(new URL(file,page.url()).href)).text(),fs.readFileSync(path.resolve(__dirname,'../studio',file),'utf8'),'Studio must load its own '+file);
+  for(const file of ['style.css','script.js'])assert.equal(await (await page.request.get(base+'/studio/'+file)).text(),fs.readFileSync(path.resolve(__dirname,'../studio',file),'utf8'),'Studio must load its own '+file);
   await page.locator('#heroClapper').waitFor({state:'visible'});
   assert.equal((await page.locator('#siteNav').boundingBox()).height,64);
   assert.equal(await page.locator('#siteNav').evaluate(el=>getComputedStyle(el).borderRadius),'0px');
@@ -1012,9 +1020,9 @@ test('Studio button connects the original agency files with homepage and dashboa
   assert.match(await page.locator('#testimonials .testimonial-disclosure').innerText(),/fictional/);
   assert.equal(await page.locator('.studio-button-arrow').count(),0);
   assert.equal(await page.locator('#studioTheme').isVisible(),true);
-  assert.equal(await page.locator('.nav-links a[href="../index.html"]').textContent(),'Home');
-  assert.equal(await page.locator('#navMobile a[href="../index.html"]').textContent(),'Home');await noOverflow(page);
-  if(width===390){await page.locator('#navToggle').click();assert.equal(await page.locator('#navToggle').getAttribute('aria-expanded'),'true');await page.locator('#navMobile a[href="../index.html"]').click();await page.waitForURL('**/index.html');await page.locator('.hero .cta a[href="studio/index.html"]').click();await page.waitForURL('**/studio/index.html');}
+  assert.equal(await page.locator('.nav-links a[href="/"]').textContent(),'Home');
+  assert.equal(await page.locator('#navMobile a[href="/"]').textContent(),'Home');await noOverflow(page);
+  if(width===390){await page.locator('#navToggle').click();assert.equal(await page.locator('#navToggle').getAttribute('aria-expanded'),'true');await page.locator('#navMobile a[href="/"]').click();await page.waitForURL('**/');await page.locator('.hero .cta a[href="/studio"]').click();await page.waitForURL('**/studio');}
  }
  await context.addInitScript(()=>localStorage.setItem('vedhem-theme','dark'));await page.setViewportSize({width:390,height:844});await open(page,'studio');
  assert.deepEqual(await page.locator('.dx-nav a').evaluateAll(els=>els.slice(-3).map(el=>el.dataset.v)),['studio','workspace','settings']);
@@ -1022,7 +1030,7 @@ test('Studio button connects the original agency files with homepage and dashboa
  assert.equal(await page.locator('.dx-side .js-out').count(),0);
  await navigate(page,'settings');assert.equal(await page.locator('#v-settings .js-out').count(),1);await navigate(page,'studio');
  await page.screenshot({path:path.join(__dirname,'artifacts/studio-dashboard-mobile.png'),fullPage:true});
- await page.locator('#v-studio a').first().click();await page.waitForURL('**/studio/index.html');assert.match(await page.locator('h1').innerText(),/Grow Fast,[\s\S]*Get Leads/);
+ await page.locator('#v-studio a').first().click();await page.waitForURL('**/studio');assert.match(await page.locator('h1').innerText(),/Grow Fast,[\s\S]*Get Leads/);
  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
  await page.locator('#studioTheme').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
  assert.equal(await page.evaluate(()=>localStorage.getItem('vedhem-theme')),'light');
@@ -1040,7 +1048,7 @@ test('homepage grid stays visible and Studio typography has no arrow',async t=>{
   const grid=await page.locator('main>.hero').evaluate(el=>({lines:getComputedStyle(el).getPropertyValue('--gls').trim(),image:getComputedStyle(el,'::after').backgroundImage,opacity:getComputedStyle(el,'::after').opacity}));
   assert.notEqual(grid.image,'none');assert.equal(grid.opacity,'1');assert.ok(Number(grid.lines.match(/,\s*([.\d]+)\)$/)[1])>=.12,'Grid lines must retain enough contrast to remain visible');
   assert.equal(await page.locator('header .studio-button-arrow').count(),0);
-  assert.equal(await page.locator('header nav.links a[href="studio/index.html"]').getAttribute('class'),null);
+  assert.equal(await page.locator('header nav.links a[href="/studio"]').getAttribute('class'),null);
   assert.match(await page.locator('h1').innerText(),/YouTube content.[\s\S]*A clearer plan/);
   await page.locator('[data-hcar]').waitFor({state:'visible'});
   const title=await page.locator('.hero h1').boundingBox(),showcase=await page.locator('.hview').boundingBox();assert.ok(title.x+title.width<=showcase.x,'Desktop slideshow must remain beside the text');
@@ -1113,12 +1121,12 @@ test('Studio contact login opens the inbox for existing sessions and survives ne
  const button=existing.page.locator('#contact .studio-login');assert.equal(await button.locator('svg').count(),1);
  await noOverflow(existing.page);await button.scrollIntoViewIfNeeded();await button.screenshot({path:path.join(__dirname,'artifacts/studio-contact-login-light.png')});
  await existing.page.locator('#studioTheme').click();await button.screenshot({path:path.join(__dirname,'artifacts/studio-contact-login-dark.png')});
- await button.click();await existing.page.waitForURL('**/dashboard.html#studio');await existing.page.locator('#v-studio').waitFor({state:'visible'});
+ await button.click();await existing.page.waitForURL('**/dashboard#studio');await existing.page.locator('#v-studio').waitFor({state:'visible'});
  const account=structuredClone(user);account.user_metadata.onboarded=false;const fresh=await setup(t,{account});
  // Keep fixture storage in step with the profile update, just as the real SDK does.
- await fresh.context.addInitScript(()=>{if(location.pathname.endsWith('dashboard.html')&&sessionStorage.getItem('finished-onboarding')){const key='sb-czkmhptdwjspmjwbyhoc-auth-token',session=JSON.parse(localStorage.getItem(key));session.user.user_metadata.onboarded=true;localStorage.setItem(key,JSON.stringify(session));}});
- await fresh.page.goto(base+'/login.html?next=studio');await fresh.page.waitForURL('**/onboarding.html?next=studio');await fresh.page.locator('.ob').waitFor({state:'visible'});
- await fresh.page.locator('[data-step=welcome] [data-next]').click();await fresh.page.locator('[data-step=plans] [data-next]').click();await fresh.page.evaluate(()=>sessionStorage.setItem('finished-onboarding','1'));await fresh.page.locator('#ob-skip').click();await fresh.page.waitForURL('**/dashboard.html#studio');await fresh.page.locator('#v-studio').waitFor({state:'visible'});
+ await fresh.context.addInitScript(()=>{if(location.pathname==='/dashboard'&&sessionStorage.getItem('finished-onboarding')){const key='sb-czkmhptdwjspmjwbyhoc-auth-token',session=JSON.parse(localStorage.getItem(key));session.user.user_metadata.onboarded=true;localStorage.setItem(key,JSON.stringify(session));}});
+ await fresh.page.goto(base+'/login.html?next=studio');await fresh.page.waitForURL('**/onboarding?next=studio');await fresh.page.locator('.ob').waitFor({state:'visible'});
+ await fresh.page.locator('[data-step=welcome] [data-next]').click();await fresh.page.locator('[data-step=plans] [data-next]').click();await fresh.page.evaluate(()=>sessionStorage.setItem('finished-onboarding','1'));await fresh.page.locator('#ob-skip').click();await fresh.page.waitForURL('**/dashboard#studio');await fresh.page.locator('#v-studio').waitFor({state:'visible'});
  assert.equal(fresh.state.profile.user_metadata.onboarded,true);assert.deepEqual(existing.errors,[]);assert.deepEqual(fresh.errors,[]);
 });
 
@@ -1130,11 +1138,11 @@ test('Studio auth preserves a fixed return destination through password, OAuth a
  await context.route('**/auth/v1/token?*',route=>route.fulfill({contentType:'application/json',body:JSON.stringify(session)}));
  await context.route('**/auth/v1/authorize?*',route=>{oauthReturn=new URL(route.request().url()).searchParams.get('redirect_to');return route.fulfill({contentType:'text/html',body:'Provider fixture'});});
  await context.route('**/auth/v1/signup?*',route=>{confirmationReturn=new URL(route.request().url()).searchParams.get('redirect_to');return route.fulfill({contentType:'application/json',body:JSON.stringify({user:{...user,identities:[{id:'fixture'}]},session:null})});});
- await page.goto(base+'/login.html?next=studio');assert.match(await page.locator('.au-switch a').getAttribute('href'),/signup.html\?next=studio$/);
+ await page.goto(base+'/login.html?next=studio');assert.match(await page.locator('.au-switch a').getAttribute('href'),/signup\?next=studio$/);
  await page.locator('[data-provider=google]').click();await page.waitForURL('**/auth/v1/authorize?*');assert.equal(oauthReturn,base+'/login.html?next=studio');
  await page.goto(base+'/signup.html?next=studio');await page.locator('#name').fill('Creator');await page.locator('#email').fill(user.email);await page.locator('#password').fill('StrongPass123');await page.locator('.au-submit').click();await page.waitForFunction(()=>document.querySelector('.au-note').textContent.includes('Check your email'));assert.equal(confirmationReturn,base+'/login.html?next=studio');
- await page.goto(base+'/login.html?next=studio');await page.locator('#email').fill(user.email);await page.locator('#password').fill('StrongPass123');await page.locator('.au-submit').click();await page.waitForURL('**/dashboard.html#studio');await page.locator('#v-studio').waitFor({state:'visible'});
- await page.goto(base+'/login.html?next=https://example.test/steal');await page.waitForURL('**/dashboard.html');await page.locator('#v-overview').waitFor({state:'visible'});assert.deepEqual(errors,[]);
+ await page.goto(base+'/login.html?next=studio');await page.locator('#email').fill(user.email);await page.locator('#password').fill('StrongPass123');await page.locator('.au-submit').click();await page.waitForURL('**/dashboard#studio');await page.locator('#v-studio').waitFor({state:'visible'});
+ await page.goto(base+'/login.html?next=https://example.test/steal');await page.waitForURL('**/dashboard');await page.locator('#v-overview').waitFor({state:'visible'});assert.deepEqual(errors,[]);
 });
 
 
@@ -1146,5 +1154,18 @@ test('Enter paints an accepted AI message synchronously without waiting for a bi
  assert.deepEqual(immediate,{draft:'',message:'Send this instantly',pending:true,disabled:true});assert.equal(planRequests,0);
  await page.locator('#ai-brief').press('Enter');await page.locator('.ai-assistant').waitFor();assert.equal(state.aiCalls,1);assert.equal(await page.locator('.ai-user').count(),1);
  for(const theme of ['light','dark']){await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);await noOverflow(page);const material=await page.locator('#ai-form').evaluate(el=>{const layer=getComputedStyle(el,'::before');return {blur:layer.backdropFilter||layer.webkitBackdropFilter,color:layer.backgroundColor};});assert.match(material.blur,/blur\(18px\)/);assert.match(material.color,theme==='dark'?/44, 44, 44, 0.7/:/255, 255, 255, 0.68/);await page.screenshot({path:path.join(__dirname,'artifacts/ai-matte-'+theme+'-mobile.png')});}
+ assert.deepEqual(errors,[]);
+});
+
+
+test('Clean public routes preserve legacy queries and fragments and load Studio assets on direct refresh',async t=>{
+ const {page,errors}=await setup(t,{authenticated:false});
+ for(const [old,clean] of [['/index.html','/'],['/about.html','/about'],['/login.html','/login'],['/reset.html','/reset'],['/studio/index.html','/studio'],['/studio/index','/studio'],['/studio/','/studio']]){
+ const response=await fetch(base+old+'?next=studio',{redirect:'manual'});assert.equal(response.status,308);assert.equal(response.headers.get('location'),clean+'?next=studio');
+ }
+ for(const route of ['/','/about','/contact','/privacy','/login','/signup','/forgot','/reset','/studio'])assert.equal((await fetch(base+route)).status,200);
+ await page.goto(base+'/login.html?next=studio#return-test');assert.equal(new URL(page.url()).pathname,'/login');assert.equal(new URL(page.url()).search,'?next=studio');assert.equal(new URL(page.url()).hash,'#return-test');
+ await page.goto(base+'/studio');await page.locator('#heroClapper').waitFor({state:'visible'});await page.reload();await page.locator('#heroClapper').waitFor({state:'visible'});assert.equal(await page.locator('link[href^="/studio/style.css"]').count(),1);assert.equal(await page.locator('script[src^="/studio/script.js"]').count(),1);
+ for(const route of ['/','/about','/studio']){await page.goto(base+route);assert.equal(await page.locator('a[href]').evaluateAll(links=>links.filter(link=>link.origin===location.origin&&link.pathname.endsWith('.html')).length),0);}
  assert.deepEqual(errors,[]);
 });

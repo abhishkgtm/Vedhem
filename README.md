@@ -103,3 +103,9 @@ Realtime events trigger authorized refreshes, with ten-second polling and manual
 Run `supabase/migrations/20261025_studio_delete.sql` after the chat migration to enable deletion. Clients may permanently delete their own enquiries, including all messages and read markers; admins may delete any enquiry. Employees cannot delete another client's conversation. The dashboard asks for confirmation first.
 
 Studio contact includes a Vedhem-logo login button. Its allowlisted `next=studio` destination survives password login, Google sign-in, signup/email confirmation and onboarding, opening Dashboard → Studio. Standard sign-in still opens Overview.
+
+## Clean URLs
+
+Vercel serves extensionless routes with `cleanUrls: true` and no trailing slash. All internal links and account destinations use origin-relative paths, so the deployment works on `https://vedhem.vercel.app` and on a future custom domain. `/` is the homepage, `/dashboard#ai` selects AI, and `/studio` serves the supplied agency site. Studio assets use absolute `/studio/` paths so refreshing the extensionless page loads the correct scripts and styles. Legacy `.html`, `/index` and Studio index links redirect to their canonical paths, retaining query strings and browser fragments.
+
+Auth provider/email callbacks deliberately keep the previously registered `/login.html` and `/reset.html` aliases; Vercel redirects them to clean pages before scripts execute. This avoids requiring an immediate Supabase redirect allowlist change. The Supabase Site URL and allowed origins must still include the domain used for sign-in. No unowned custom domain is configured by this change. The service worker precaches clean routes and retains offline dashboard navigation.

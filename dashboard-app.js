@@ -21,16 +21,16 @@
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   window.vedhemSb = sb;
 
-  const loginLinks = document.querySelectorAll('.acts a.login, .mnav a[href="login.html"]');
+  const loginLinks = document.querySelectorAll('.acts a.login, .mnav a[href="/login"]');
   // Only the signup action becomes Dashboard; Studio and other buttons keep their destinations.
-  const ctaLinks = document.querySelectorAll('.acts a[href="signup.html"], .mnav a[href="signup.html"]');
+  const ctaLinks = document.querySelectorAll('.acts a[href="/signup"], .mnav a[href="/signup"]');
 
   const paint = on => {
     loginLinks.forEach(a => { a.hidden = on; });
     ctaLinks.forEach(a => {
       if (!a.dataset.label) { a.dataset.label = a.textContent; a.dataset.href = a.getAttribute('href'); }
       a.textContent = on ? 'Dashboard' : a.dataset.label;
-      a.setAttribute('href', on ? 'dashboard.html' : a.dataset.href);
+      a.setAttribute('href', on ? '/dashboard' : a.dataset.href);
     });
   };
 
@@ -1164,7 +1164,7 @@ window.dx = (() => {
 
 ;
 // Settings: YouTube connect / change / disconnect, edit name, delete account.
-// Profile, plan and session cards are plain HTML in dashboard.html. Everything is saved on the user
+// Profile, plan and session cards are plain HTML in /dashboard. Everything is saved on the user
 // (user_metadata), the same place onboarding saves it.
 (() => {
   const LOOKUP_URL = window.vedhemConfig.apiBase + '/api/lookup'; // same backend URL as in onboarding.js, e.g. https://your-backend.vercel.app/api/lookup
@@ -1296,7 +1296,7 @@ window.dx = (() => {
       try { await sb.auth.signOut({ scope: 'local' }); } catch (x) {}
       localStorage.removeItem('vedhem-workspace-v1:' + dx.user.id);
       localStorage.removeItem('vedhem-scripts-v1:' + dx.user.id);
-      location.href = 'index.html';
+      location.href = '/';
     } catch (x) { err.hidden = false; go.disabled = conf.value.trim() !== 'DELETE'; }
   });
 
@@ -1501,12 +1501,12 @@ window.dx = (() => {
 (() => {
   const sb=window.vedhemSb, app=document.querySelector('.dx');
   const studioEntry=()=>location.hash==='#studio'?'?next=studio':'';
-  if(!sb) { location.replace('login.html'+studioEntry()); return; }
+  if(!sb) { location.replace('/login'+studioEntry()); return; }
   const {$,$$}=dx;
   const views={overview:'Overview',planner:'Planner',scripts:'Scripts',map:'Content map',ai:'Vedhem AI',calendar:'Calendar',analytics:'Analytics',settings:'Settings',workspace:'Workspace',studio:'Studio'};
   const root=document.documentElement, side=$('#dx-side'), main=$('.dx-main'), burger=$('#dx-burger'), col=$('#dx-col');
   let shown=null, token=0, timer, leaving=false, initializing=false;
-  const leave=()=>{if(leaving)return;leaving=true;clearInterval(timer);location.replace('login.html'+studioEntry());};
+  const leave=()=>{if(leaving)return;leaving=true;clearInterval(timer);location.replace('/login'+studioEntry());};
   const load=n=>Promise.resolve();
   const route=async()=>{
     const requested=location.hash.slice(1), v=requested==='team'?'workspace':views[requested]?requested:'overview', t=++token;
@@ -1570,7 +1570,7 @@ window.dx = (() => {
   };
   const start=async session=>{
     if(initializing)return;initializing=true;
-    if(!session.user.user_metadata?.onboarded){location.replace('onboarding.html'+studioEntry());return;}
+    if(!session.user.user_metadata?.onboarded){location.replace('/onboarding'+studioEntry());return;}
     dx.connections=dx.normalizeConnections(session.user.user_metadata?.connections||{});
     profile(session.user);app.hidden=false;
     dx.init(session.user);await route();dx.refresh(true);

@@ -9,8 +9,8 @@
 
   const sb = window.vedhemSb;
   const studio = new URLSearchParams(location.search).get('next') === 'studio';
-  const destination = studio ? 'dashboard.html#studio' : 'dashboard.html';
-  const login = studio ? 'login.html?next=studio' : 'login.html';
+  const destination = studio ? '/dashboard#studio' : '/dashboard';
+  const login = studio ? '/login?next=studio' : '/login';
   const $ = (s, r = document) => r.querySelector(s), $$ = s => document.querySelectorAll(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const go = u => location.replace(u);

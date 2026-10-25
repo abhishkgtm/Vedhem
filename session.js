@@ -8,16 +8,16 @@
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   window.vedhemSb = sb;
 
-  const loginLinks = document.querySelectorAll('.acts a.login, .mnav a[href="login.html"]');
+  const loginLinks = document.querySelectorAll('.acts a.login, .mnav a[href="/login"]');
   // Only the signup action becomes Dashboard; Studio and other buttons keep their destinations.
-  const ctaLinks = document.querySelectorAll('.acts a[href="signup.html"], .mnav a[href="signup.html"]');
+  const ctaLinks = document.querySelectorAll('.acts a[href="/signup"], .mnav a[href="/signup"]');
 
   const paint = on => {
     loginLinks.forEach(a => { a.hidden = on; });
     ctaLinks.forEach(a => {
       if (!a.dataset.label) { a.dataset.label = a.textContent; a.dataset.href = a.getAttribute('href'); }
       a.textContent = on ? 'Dashboard' : a.dataset.label;
-      a.setAttribute('href', on ? 'dashboard.html' : a.dataset.href);
+      a.setAttribute('href', on ? '/dashboard' : a.dataset.href);
     });
   };
 

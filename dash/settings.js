@@ -1,5 +1,5 @@
 // Settings: YouTube connect / change / disconnect, edit name, delete account.
-// Profile, plan and session cards are plain HTML in dashboard.html. Everything is saved on the user
+// Profile, plan and session cards are plain HTML in /dashboard. Everything is saved on the user
 // (user_metadata), the same place onboarding saves it.
 (() => {
   const LOOKUP_URL = window.vedhemConfig.apiBase + '/api/lookup'; // same backend URL as in onboarding.js, e.g. https://your-backend.vercel.app/api/lookup
@@ -131,7 +131,7 @@
       try { await sb.auth.signOut({ scope: 'local' }); } catch (x) {}
       localStorage.removeItem('vedhem-workspace-v1:' + dx.user.id);
       localStorage.removeItem('vedhem-scripts-v1:' + dx.user.id);
-      location.href = 'index.html';
+      location.href = '/';
     } catch (x) { err.hidden = false; go.disabled = conf.value.trim() !== 'DELETE'; }
   });
 
