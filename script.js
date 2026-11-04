@@ -2,8 +2,8 @@
 // In the page it runs the site scripts; registered as a service worker it makes the site work offline.
 if (typeof window === 'undefined') {
   /* ---------- service worker ---------- */
-  const CACHE = 'vedhem-v39-3a192ccacab32d3e2e216666'; // bump (v2, v3...) after editing any file so installed apps update
-  const SHELL = ['loading.js?v=1', 'loading.css?v=1', '/', '/contact', '/about', '/login', '/signup', '/forgot', '/reset', '/privacy', '/dashboard', 'dashboard-app.js?v=3a192ccacab3', 'dashboard-app.css?v=2d3e2e216666', 'vendor/supabase-2.45.4.js', 'auth.css', 'legal.css', 'auth.js?v=clean-urls-1', 'session.js?v=clean-urls-1', 'config.js', '/onboarding', 'onboarding.js?v=clean-urls-1', 'onboarding.css', 'founder.jpg', 'style.css?v=ai-wordmark-1', 'studio-promo.css', '/studio', 'studio/style.css?v=8', 'studio/script.js?v=10', 'studio/theme.js?v=1', 'studio/theme.css?v=5', 'dark-theme.css', 'script.js', 'favicon.png'];
+  const CACHE = 'vedhem-v39-c0826f1c6b9db12ef608fb3c'; // bump (v2, v3...) after editing any file so installed apps update
+  const SHELL = ['loading.js?v=1', 'loading.css?v=1', '/', '/contact', '/about', '/login', '/signup', '/forgot', '/reset', '/privacy', '/dashboard', 'dashboard-app.js?v=c0826f1c6b9d', 'dashboard-app.css?v=b12ef608fb3c', 'vendor/supabase-2.45.4.js', 'auth.css', 'legal.css', 'auth.js?v=clean-urls-1', 'session.js?v=clean-urls-1', 'config.js', '/onboarding', 'onboarding.js?v=clean-urls-1', 'onboarding.css', 'founder.jpg', 'style.css?v=ai-wordmark-1', 'studio-promo.css', '/studio', 'studio/style.css?v=8', 'studio/script.js?v=10', 'studio/theme.js?v=1', 'studio/theme.css?v=5', 'dark-theme.css', 'script.js', 'favicon.png'];
   self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
   });
@@ -119,14 +119,7 @@ document.addEventListener('pointermove', e => {
 }, { passive: true });
 document.documentElement.addEventListener('pointerleave', () => { if (cur) { clear(cur); cur = null; } });
 
-// Hero planner filter (if present)
-const tabs = $$('.tabs button'), rows = $$('.rows li');
-tabs.forEach(tab => tab.addEventListener('click', () => {
-  tabs.forEach(t => t.setAttribute('aria-selected', t === tab));
-  rows.forEach(row => { row.hidden = !(tab.dataset.ch === 'all' || row.dataset.ch === tab.dataset.ch); });
-}));
-
-// Theme toggle: smooth cross-fade (View Transitions, with CSS fallback)
+// Theme toggle: apply the new palette immediately.
 document.querySelector('.theme')?.addEventListener('click', () => {
   const root = document.documentElement;
   const next = root.dataset.theme === 'dark' ? 'light' : 'dark';

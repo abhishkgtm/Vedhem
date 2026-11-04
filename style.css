@@ -151,21 +151,6 @@ h1.shine{background:linear-gradient(100deg,var(--ink) 40%,var(--g4) 50%,var(--in
 .plan li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;font-size:.95rem;border-top:1px solid var(--g1)}
 .plan li svg{flex:none;width:18px;height:18px;stroke:var(--ink);stroke-width:2;fill:none;margin-top:2px}
 
-/* marquee: testimonials scroll infinitely */
-.marquee{overflow:hidden;margin-top:44px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);cursor:pointer}
-.mtrack{display:flex;width:max-content;gap:16px;animation:mscroll 34s linear infinite}
-.marquee:hover .mtrack,.marquee.stopped .mtrack{animation-play-state:paused!important}
-@keyframes mscroll{to{transform:translateX(-50%)}}
-
-/* testimonials */
-.quotes{display:none}
-.quote{flex:0 0 320px;border:1.5px solid var(--g3);border-radius:18px;padding:26px;background:var(--paper);box-shadow:0 6px 20px rgba(0,0,0,.08)}
-.quote p{font-size:1.05rem;color:var(--g7);margin-bottom:18px}
-.who2{display:flex;align-items:center;gap:12px}
-.av{width:38px;height:38px;border-radius:50%;background:var(--g1);display:grid;place-items:center;font:700 .85rem var(--head);color:var(--g6)}
-.who2 b{display:block;font-size:.92rem}
-.who2 span{color:var(--g6);font-size:.82rem}
-
 /* vedhem ai section */
 .ai-list{display:grid;gap:18px;margin-top:24px}
 .ai-list li{display:flex;gap:14px;align-items:flex-start}
@@ -263,7 +248,7 @@ h1{margin:0;max-width:18ch}
 .sec{padding:52px 0}
 .head{margin-bottom:28px}
 .head p{margin-top:10px}
-.steps,.plans,.marquee{margin-top:28px}
+.steps,.plans{margin-top:28px}
 .stage{margin-top:32px}
 .final{text-align:left;padding:56px 24px}
 .final h2{margin:0 0 12px}
@@ -284,7 +269,7 @@ footer{padding:40px 0 24px}
 .theme svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
 .theme .sun,[data-theme=dark] .theme .moon{display:none}
 [data-theme=dark] .theme .sun{display:block}
-body,header,.card,.plan,.quote,.vs>div,.slides,.mini{transition:background-color .3s,color .3s,border-color .3s}
+body,header,.card,.plan,.vs>div,.slides,.mini{transition:background-color .3s,color .3s,border-color .3s}
 
 /* side dashboards + slideshow: desktop only */
 .side,.about{display:none}
@@ -350,7 +335,7 @@ body,header,.card,.plan,.quote,.vs>div,.slides,.mini{transition:background-color
 [data-theme=dark] .card,[data-theme=dark] .plan,[data-theme=dark] .vs>div,[data-theme=dark] .mnav{background:#111}
 [data-theme=dark] .card{border-color:#333;box-shadow:0 30px 60px -24px rgba(0,0,0,.6)}
 [data-theme=dark] .mini{background:#161616;border-color:#333;box-shadow:0 16px 34px -20px rgba(0,0,0,.5)}
-[data-theme=dark] .quote{background:#161616;border-color:var(--g3);box-shadow:0 6px 20px rgba(0,0,0,.4)}
+
 [data-theme=dark] .vs .bad{background:var(--g1)}
 [data-theme=dark] .btn{color:var(--paper)}
 [data-theme=dark] .btn.line{color:var(--ink)}
@@ -375,25 +360,16 @@ h1{margin:0 auto}
 @media(min-width:860px){.final .row{align-items:center;justify-content:center}}
 #problem .head{max-width:none}
 .plan{color:var(--ink)}
-:root{--glow:rgba(0,0,0,.22)}
-[data-theme=dark]{--glow:rgba(255,255,255,.16)}
-.marquee{position:relative;-webkit-mask-image:none;mask-image:none}
-.marquee::before,.marquee::after{content:"";position:absolute;top:0;bottom:0;width:90px;z-index:2;pointer-events:none}
-.marquee::before{left:0;background:linear-gradient(90deg,var(--glow),transparent)}
-.marquee::after{right:0;background:linear-gradient(270deg,var(--glow),transparent)}
 
 /* v4: per-card glow, no strike-through, two-line headline */
 h1{max-width:none}
 .vs .bad li{text-decoration:none}
-.marquee{-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);padding:18px 0}
-.marquee::before,.marquee::after{display:none}
 
-/* v5: mobile menu fix, faster marquee, no tap highlight */
+/* v5: mobile menu and tap highlight */
 *{-webkit-tap-highlight-color:transparent}
 a,button,summary{touch-action:manipulation;-webkit-touch-callout:none}
 header.open{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--paper)}
 .mnav{background:var(--paper)}
-.mtrack{animation-duration:16s}
 
 /* v6: flow wave, mobile hero first screen, dotted wave background */
 .flow{position:relative;height:56px;overflow:hidden;color:var(--g4);-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
@@ -440,18 +416,12 @@ header.scrolled::before{border-bottom-color:rgba(0,0,0,.07)}
   header.open .mnav a{opacity:1;transform:none;transition-delay:calc(var(--i,0)*35ms + 60ms)}
   .mnav a:not(.btn):active{background:var(--g1)}
   .mnav a.btn{display:flex;width:calc(100% - 8px);margin:8px 4px 4px;padding:0 28px;font-size:1rem;border:1.5px solid var(--ink);border-radius:12px}
-  .quote{flex-basis:270px;padding:22px}
-  .mtrack{animation-duration:26s}
-}
 
-/* full-bleed marquee, soft glow, no edge fade */
-.marquee{-webkit-mask-image:none;mask-image:none;position:relative;left:50%;width:100vw;margin-left:-50vw;padding:14px 0}
-.mtrack{gap:0;animation-duration:32s;will-change:transform}
-.quote{margin-right:16px}
+}
 
 /* small motion */
 .faq summary{transition:padding .25s var(--ease)}
-.badge,.chip,.quote{transition:transform .25s var(--ease),box-shadow .25s,border-color .3s,background-color .3s,color .3s}
+.badge,.chip{transition:transform .25s var(--ease),box-shadow .25s,border-color .3s,background-color .3s,color .3s}
 
 /* smooth theme change */
 ::view-transition-old(root){animation:none;mix-blend-mode:normal}
@@ -468,7 +438,6 @@ html.theming *,html.theming *::before,html.theming *::after{transition:backgroun
   .card.tilt.rdone:hover{--sc:1.01;box-shadow:0 50px 90px -30px rgba(0,0,0,.36)}
   .badge:hover{transform:translateY(-2px);border-color:var(--g4)}
   .chip:hover{transform:translateY(-3px) scale(1.03)}
-  .quote:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 14px 28px -16px rgba(0,0,0,.28)}
   .faq summary:hover{padding-left:6px}
   .links a{transition:color .2s,border-color .2s}
   .links a:hover{border-bottom-color:var(--ink)}
@@ -659,8 +628,6 @@ html.theming *,html.theming *::before,html.theming *::after{transition:backgroun
 main p{text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:6 3 3;overflow-wrap:break-word}
 .ctr,.final{text-align-last:center}
 @media(min-width:860px){.hero-text{text-align-last:left}}
-
-
 
 /* Dedicated Studio action, separate from the navigation links. */
 header a[hidden]{display:none!important}

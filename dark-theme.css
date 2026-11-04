@@ -33,7 +33,7 @@
 }
 :root[data-theme=dark] body{background:var(--surface-page)}
 /* Public-page panels and controls use the same layers as the app. */
-:root[data-theme=dark] :is(.card,.plan,.ab-box,.ab-val,.au-card,.ct-form,.form-card,.pv-card,.info-row,.quote){background:var(--surface-card);border-color:var(--border-soft)}
+:root[data-theme=dark] :is(.card,.plan,.ab-box,.ab-val,.au-card,.ct-form,.form-card,.pv-card,.info-row){background:var(--surface-card);border-color:var(--border-soft)}
 :root[data-theme=dark] :is(.mini,.chip,.badge,.ai-mark,.bicon){background:var(--surface-raised);border-color:var(--border-soft)}
 :root[data-theme=dark] :is(.au-side,.ct-side,.svc,.vs .good,.bcard.big,.final){background:var(--surface-raised);border-color:var(--border-strong);color:var(--text-primary)}
 :root[data-theme=dark] :is(.au-side,.ct-side,.svc,.vs .good,.bcard.big,.final) :is(p,small){color:var(--text-secondary)}
@@ -46,7 +46,7 @@
 :root[data-theme=dark] header::before{background:rgba(33,33,33,.92);border-bottom-color:var(--border-soft)}
 :root[data-theme=dark] .mnav{background:rgba(48,48,48,.97);border-color:var(--border-strong)}
 :root[data-theme=dark] footer{background:var(--surface-nav);border-color:var(--border-soft)}
-:root[data-theme=dark] :is(.au-f input,.fld input,.fld textarea,.fld select,.ct-f input,.ct-f textarea){background:var(--surface-inset);border-color:var(--border-strong);color:var(--text-primary)}
+:root[data-theme=dark] :is(.au-f input,.fld input,.fld textarea,.fld select){background:var(--surface-inset);border-color:var(--border-strong);color:var(--text-primary)}
 :root[data-theme=dark] .au-social{background:var(--surface-raised);border-color:var(--border-strong)}
 :root[data-theme=dark] .au-f input:focus{background:var(--surface-inset);border-color:var(--text-secondary)}
 :root[data-theme=dark] .pv-short{background:var(--surface-inset);border-color:var(--border-soft)}

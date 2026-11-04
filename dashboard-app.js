@@ -83,7 +83,7 @@ window.dx = (() => {
   const k = n => n == null ? '—' : (Number(n) >= 10000 ? compact : standard).format(n);
   const dates = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   const date = d => d ? dates.format(new Date(d + (d.length === 10 ? 'T12:00:00' : ''))) : 'No date';
-  const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const empty = text => `<div class="empty-state"><p>${esc(text)}</p><a class="btn line sm" href="#planner">Plan your first post</a></div>`;
   let workspace = { items: [] }, key, revision = 0, cloud = false, dirty = false, queue = Promise.resolve(), syncing = false, fetching = false, refreshToken = 0, pendingWrites = 0;
   const api = {
@@ -102,24 +102,62 @@ window.dx = (() => {
       if (!link || typeof link !== 'object') return {};
       return { youtube: { ...link, channelId: link.channelId || link.id || '', name: link.name || link.title || '', avatar: link.avatar || link.avatar_url || '' } };
     },
-    get items() { return workspace.items; },
-    get posts() { return api.live?.videos || []; },
-    stats(el, rows) { el.innerHTML = rows.map(([l,v,n]) => `<div class="db-card db-stat"><small>${esc(l)}</small><b>${esc(v)}</b><em>${esc(n)}</em></div>`).join(''); },
-    notice(text, bad = false) { const el = $('#workspace-status'); el.textContent = text; el.dataset.error = bad; },
-    changed(kind = 'workspace') { document.dispatchEvent(new CustomEvent('workspacechange', { detail: { kind } })); },
-    storageStatus(text) { $('#storage-status').textContent = text; },
+    get items() {
+      return workspace.items;
+    },
+    get posts() {
+      return api.live?.videos || [];
+    },
+    stats(el, rows) {
+      el.innerHTML = rows.map(([l, v, n]) => `<div class="db-card db-stat"><small>${esc(l)}</small><b>${esc(v)}</b><em>${esc(n)}</em></div>`).join('');
+    },
+    notice(text, bad = false) {
+      const el = $('#workspace-status');
+      el.textContent = text;
+      el.dataset.error = bad;
+    },
+    changed(kind = 'workspace') {
+      document.dispatchEvent(new CustomEvent('workspacechange', { detail: { kind } }));
+    },
+    storageStatus(text) {
+      $('#storage-status').textContent = text;
+    },
     init(user) {
-      api.user = user; key = 'vedhem-workspace-v1:' + user.id;
-      try { const saved = JSON.parse(localStorage.getItem(key)); if (saved && Array.isArray(saved.items)) { workspace = { items: saved.items }; revision = saved.revision || 0; dirty = !!saved.dirty; } } catch {}
+      api.user = user;
+      key = 'vedhem-workspace-v1:' + user.id;
+      try {
+        const saved = JSON.parse(localStorage.getItem(key));
+        if (saved && Array.isArray(saved.items)) {
+          workspace = { items: saved.items };
+          revision = saved.revision || 0;
+          dirty = !!saved.dirty;
+        }
+      } catch { }
       api.storageStatus('Saved on this device');
       api.sync();
-      addEventListener('storage', e => { if (e.key !== key || !e.newValue) return; try { const saved = JSON.parse(e.newValue); if (!Array.isArray(saved.items)) return; workspace = { items: saved.items }; revision = saved.revision || 0; dirty = !!saved.dirty; api.changed(); } catch {} });
+      addEventListener('storage', e => {
+        if (e.key !== key || !e.newValue) return;
+        try {
+          const saved = JSON.parse(e.newValue);
+          if (!Array.isArray(saved.items)) return;
+          workspace = { items: saved.items };
+          revision = saved.revision || 0;
+          dirty = !!saved.dirty;
+          api.changed();
+        } catch { }
+      });
       addEventListener('online', () => api.sync());
       api.changed();
     },
     cache() {
-      try { localStorage.setItem(key, JSON.stringify({ ...workspace, revision, dirty })); return true; }
-      catch { api.notice('Storage is unavailable. Keep this tab open and export your planner from Settings.', true); return false; }
+      try {
+        localStorage.setItem(key, JSON.stringify({ ...workspace, revision, dirty }));
+        return true;
+      }
+      catch {
+        api.notice('Storage is unavailable. Keep this tab open and export your planner from Settings.', true);
+        return false;
+      }
     },
     async sync() {
       if (!api.user || syncing || pendingWrites) return;
@@ -131,18 +169,30 @@ window.dx = (() => {
           const initial = JSON.parse(JSON.stringify(workspace));
           const created = await window.vedhemSb.from('creator_workspaces').insert({ user_id: api.user.id, payload: initial, revision: 1 }).select('revision').abortSignal(AbortSignal.timeout(8000)).single();
           if (created.error) throw created.error;
-          revision = created.data.revision; dirty = JSON.stringify(initial) !== JSON.stringify(workspace);
+          revision = created.data.revision;
+          dirty = JSON.stringify(initial) !== JSON.stringify(workspace);
         } else if (dirty && revision !== data.revision) {
-          cloud = false; api.storageStatus('Sync conflict · device copy kept');
-          api.notice('Your account was edited elsewhere. Export this device’s planner, then choose Use account copy in Settings.', true); return;
+          cloud = false;
+          api.storageStatus('Sync conflict · device copy kept');
+          api.notice('Your account was edited elsewhere. Export this device’s planner, then choose Use account copy in Settings.', true);
+          return;
         } else if (!dirty) {
           const next = { items: Array.isArray(data.payload?.items) ? data.payload.items : [] };
           const changed = JSON.stringify(next) !== JSON.stringify(workspace);
-          workspace = next; revision = data.revision; if (changed) api.changed();
+          workspace = next;
+          revision = data.revision;
+          if (changed) api.changed();
         }
-        cloud = true; api.cache(); api.storageStatus(dirty ? 'Syncing device changes…' : 'Synced to your account');
-      } catch { cloud = false; api.storageStatus('Device only · account sync unavailable'); }
-      finally { syncing = false; }
+        cloud = true;
+        api.cache();
+        api.storageStatus(dirty ? 'Syncing device changes…' : 'Synced to your account');
+      } catch {
+        cloud = false;
+        api.storageStatus('Device only · account sync unavailable');
+      }
+      finally {
+        syncing = false;
+      }
       if (cloud && dirty) await api.persist();
     },
     async useAccountCopy() {
@@ -150,15 +200,29 @@ window.dx = (() => {
       try {
         const { data, error } = await window.vedhemSb.from('creator_workspaces').select('payload,revision').eq('user_id', api.user.id).abortSignal(AbortSignal.timeout(8000)).maybeSingle();
         if (error || !data || !Array.isArray(data.payload?.items)) throw Error('No account copy is available. Your device copy is unchanged.');
-        workspace = { items: data.payload.items }; revision = data.revision; dirty = false; cloud = true;
-        api.cache(); api.storageStatus('Synced to your account'); api.notice('Account copy loaded.'); api.changed();
-      } catch (e) { api.notice(e.message || 'Could not load the account copy.', true); }
+        workspace = { items: data.payload.items };
+        revision = data.revision;
+        dirty = false;
+        cloud = true;
+        api.cache();
+        api.storageStatus('Synced to your account');
+        api.notice('Account copy loaded.');
+        api.changed();
+      } catch (e) {
+        api.notice(e.message || 'Could not load the account copy.', true);
+      }
     },
     persist() {
-      dirty = true; const cached = api.cache(); api.changed();
+      dirty = true;
+      const cached = api.cache();
+      api.changed();
       if (!cloud) {
-        if (!cached) { api.storageStatus('Not saved · device storage unavailable'); return Promise.reject(Error('Changes are only in this tab. Export your planner before closing it.')); }
-        api.notice(syncing ? 'Saved on this device. Syncing in the background…' : 'Saved on this device. Account sync is unavailable.'); return Promise.resolve();
+        if (!cached) {
+          api.storageStatus('Not saved · device storage unavailable');
+          return Promise.reject(Error('Changes are only in this tab. Export your planner before closing it.'));
+        }
+        api.notice(syncing ? 'Saved on this device. Syncing in the background…' : 'Saved on this device. Account sync is unavailable.');
+        return Promise.resolve();
       }
       pendingWrites++;
       api.storageStatus('Saving changes…');
@@ -166,9 +230,24 @@ window.dx = (() => {
         if (!cloud) return;
         const payload = JSON.parse(JSON.stringify(workspace));
         const { data, error } = await window.vedhemSb.from('creator_workspaces').update({ payload, revision: revision + 1 }).eq('user_id', api.user.id).eq('revision', revision).select('revision').abortSignal(AbortSignal.timeout(8000)).maybeSingle();
-        if (error || !data || !Number.isSafeInteger(data.revision)) { cloud = false; api.storageStatus('Device only · sync needs attention'); api.notice('Saved on this device. Account sync failed; your changes are kept here.', true); return; }
-        revision = data.revision; dirty = JSON.stringify(payload) !== JSON.stringify(workspace); api.cache(); api.storageStatus(dirty || pendingWrites > 1 ? 'Saving changes…' : 'Synced to your account'); api.notice('Changes saved.');
-      }).catch(() => { cloud = false; api.storageStatus('Device only · sync unavailable'); api.notice('Account sync is unavailable. Your device copy is kept.', true); }).finally(() => { pendingWrites--; });
+        if (error || !data || !Number.isSafeInteger(data.revision)) {
+          cloud = false;
+          api.storageStatus('Device only · sync needs attention');
+          api.notice('Saved on this device. Account sync failed; your changes are kept here.', true);
+          return;
+        }
+        revision = data.revision;
+        dirty = JSON.stringify(payload) !== JSON.stringify(workspace);
+        api.cache();
+        api.storageStatus(dirty || pendingWrites > 1 ? 'Saving changes…' : 'Synced to your account');
+        api.notice('Changes saved.');
+      }).catch(() => {
+        cloud = false;
+        api.storageStatus('Device only · sync unavailable');
+        api.notice('Account sync is unavailable. Your device copy is kept.', true);
+      }).finally(() => {
+        pendingWrites--;
+      });
       return queue;
     },
     async saveItem(item) {
@@ -176,45 +255,82 @@ window.dx = (() => {
       const at = workspace.items.findIndex(i => i.id === item.id);
       const previous = at < 0 ? {} : workspace.items[at], input = { ...previous, ...item };
       if (at < 0 && workspace.items.length >= 100) throw Error('Your planner holds 100 posts. Export and remove finished posts to make room.');
-      if (!['idea','draft','scheduled','published'].includes(input.s)) throw Error('Choose a valid status.');
+      if (!['idea', 'draft', 'scheduled', 'published'].includes(input.s)) throw Error('Choose a valid status.');
       if (input.s === 'scheduled' && !input.date) throw Error('Choose a date before scheduling.');
-      if (input.date && (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || Number.isNaN(Date.parse(input.date)) || new Date(input.date).toISOString().slice(0,10) !== input.date)) throw Error('Choose a valid date.');
+      if (input.date && (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || Number.isNaN(Date.parse(input.date)) || new Date(input.date).toISOString().slice(0, 10) !== input.date)) throw Error('Choose a valid date.');
       if (input.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) throw Error('Choose a valid time.');
       const url = (input.url || '').trim();
-      if (url) { try { const parsed = new URL(url); if (parsed.protocol !== 'https:') throw Error(); } catch { throw Error('Use a full https:// link for your content or assets.'); } }
+      if (url) {
+        try {
+          const parsed = new URL(url);
+          if (parsed.protocol !== 'https:') throw Error();
+        } catch {
+          throw Error('Use a full https:// link for your content or assets.');
+        }
+      }
       const originalChannel = input.originalChannel || (input.ch && input.ch !== 'YouTube' ? input.ch : previous.ch && previous.ch !== 'YouTube' ? previous.ch : null);
-      const next = { id: item.id || crypto.randomUUID(), t: item.t.trim().slice(0,160), ch: 'YouTube', s: input.s, date: input.date || '', notes: (input.notes || '').slice(0,8000),
-        audience: String(input.audience || '').slice(0,240), hook: String(input.hook || '').slice(0,500), thumbnail: String(input.thumbnail || '').slice(0,500),
-        format: ['Video','Short','Carousel','Image','Text','Other'].includes(input.format) ? input.format : 'Video', priority: ['normal','high'].includes(input.priority) ? input.priority : 'normal', time: input.time || '', url: url.slice(0,1000),
-        tasks: (Array.isArray(input.tasks) ? input.tasks : []).slice(0,8).map(t => ({ text: String(t.text || '').trim().slice(0,120), done: !!t.done })).filter(t => t.text),
+      const next = {
+        id: item.id || crypto.randomUUID(), t: item.t.trim().slice(0, 160), ch: 'YouTube', s: input.s, date: input.date || '', notes: (input.notes || '').slice(0, 8000),
+        audience: String(input.audience || '').slice(0, 240), hook: String(input.hook || '').slice(0, 500), thumbnail: String(input.thumbnail || '').slice(0, 500),
+        format: ['Video', 'Short', 'Carousel', 'Image', 'Text', 'Other'].includes(input.format) ? input.format : 'Video', priority: ['normal', 'high'].includes(input.priority) ? input.priority : 'normal', time: input.time || '', url: url.slice(0, 1000),
+        tasks: (Array.isArray(input.tasks) ? input.tasks : []).slice(0, 8).map(t => ({ text: String(t.text || '').trim().slice(0, 120), done: !!t.done })).filter(t => t.text),
         ...(originalChannel ? { originalChannel } : {}),
-        createdAt: previous.createdAt || input.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() };
+        createdAt: previous.createdAt || input.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString()
+      };
       const candidate = workspace.items.map(i => i.id === next.id ? next : i);
       if (at < 0) candidate.push(next);
       if (new TextEncoder().encode(JSON.stringify({ items: candidate })).length > 240000) throw Error('Your workspace is full. Export and remove older posts to make room.');
       if (at < 0) workspace.items.push(next); else workspace.items[at] = next;
       await api.persist();
     },
-    async removeItem(id) { workspace.items = workspace.items.filter(i => i.id !== id); await api.persist(); },
+    async removeItem(id) {
+      workspace.items = workspace.items.filter(i => i.id !== id);
+      await api.persist();
+    },
     async refresh(force = false) {
       if (fetching || (document.hidden && !force)) return;
       const id = api.connections.youtube?.channelId, token = ++refreshToken;
-      if (!id) { api.live = null; api.liveError = ''; return; }
-      fetching = true; $('#refresh-data').disabled = true; $('#data-status').textContent = api.live ? 'Refreshing channel…' : 'Loading channel data…';
+      if (!id) {
+        api.live = null;
+        api.liveError = '';
+        return;
+      }
+      fetching = true;
+      $('#refresh-data').disabled = true;
+      $('#data-status').textContent = api.live ? 'Refreshing channel…' : 'Loading channel data…';
       try {
         const res = await fetch(`${window.vedhemConfig.apiBase}/api/channel?channelId=${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(20000) });
         const data = await res.json();
         if (!res.ok) throw Error(data.error || 'Channel refresh failed.');
         if (token !== refreshToken || api.connections.youtube?.channelId !== id) return;
         const changed = JSON.stringify([api.live?.channel, api.live?.videos]) !== JSON.stringify([data.channel, data.videos]) || !!api.liveError;
-        api.live = data; api.liveError = ''; api.paintIdentity?.(); if (changed) api.changed('channel'); $('#data-status').textContent = 'Updated ' + new Date(data.fetchedAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-      } catch (e) { if (token === refreshToken) { api.liveError = e.name === 'TimeoutError' ? 'The refresh timed out. Try again.' : e.message; $('#data-status').textContent = api.live ? 'Last refresh failed · previous snapshot' : 'Channel data unavailable'; api.changed('channel'); } }
+        api.live = data;
+        api.liveError = '';
+        api.paintIdentity?.();
+        if (changed) api.changed('channel');
+        $('#data-status').textContent = 'Updated ' + new Date(data.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } catch (e) {
+        if (token === refreshToken) {
+          api.liveError = e.name === 'TimeoutError' ? 'The refresh timed out. Try again.' : e.message;
+          $('#data-status').textContent = api.live ? 'Last refresh failed · previous snapshot' : 'Channel data unavailable';
+          api.changed('channel');
+        }
+      }
       finally {
-        fetching = false; $('#refresh-data').disabled = false;
+        fetching = false;
+        $('#refresh-data').disabled = false;
         if (token !== refreshToken) api.refresh(true);
       }
     },
-    connectionChanged() { refreshToken++; api.live = null; api.liveError = ''; $('#data-status').textContent = api.connections.youtube ? 'Refreshing channel…' : 'No channel connected'; api.paintIdentity?.(); api.changed('channel'); if (!fetching) api.refresh(true); }
+    connectionChanged() {
+      refreshToken++;
+      api.live = null;
+      api.liveError = '';
+      $('#data-status').textContent = api.connections.youtube ? 'Refreshing channel…' : 'No channel connected';
+      api.paintIdentity?.();
+      api.changed('channel');
+      if (!fetching) api.refresh(true);
+    }
   };
   return api;
 })();
@@ -402,168 +518,416 @@ window.dx = (() => {
 ;
 // The same workspace drives board, list, calendar and overview. Old posts need no migration.
 (() => {
-  const {$,esc,date,day}=dx;
-  const formatLabel=value=>value==='Other'?'Custom':value||'Video';
-  const states=[['idea','Ideas'],['draft','In production'],['scheduled','Scheduled'],['published','Published']];
-  let view=matchMedia('(max-width:640px)').matches?'list':'board', tasks=[], baseline='', original='', deletions=[], dragging='';
-  const youtubeTasks=['Outline the story','Write the script & opening hook','Record the video','Edit & add captions','Create the title & thumbnail','Upload & check video settings'];
-  const nextTask=i=>(i.tasks||[]).find(t=>!t.done)?.text;
-  const nextAction=i=>i.s==='published'?'Review what worked for your next video':nextTask(i)||(i.s==='idea'?'Shape the hook & outline':i.s==='scheduled'?'Confirm your upload in YouTube Studio':i.tasks?.length?'Production complete · choose your upload date':'Add your production checklist');
-  const endOfWeek=()=>{const d=new Date();d.setDate(d.getDate()+6);return day(d);};
-  const overdue=i=>i.s!=='published'&&i.date&&i.date<day();
-  const thisWeek=i=>i.s!=='published'&&i.date>=day()&&i.date<=endOfWeek();
-  const readTasks=()=>[...$('#post-tasks').children].map(row=>({text:row.querySelector('[data-task-text]').value,done:row.querySelector('[type=checkbox]').checked}));
-  const values=()=>({id:$('#post-id').value,t:$('#post-title').value,ch:'YouTube',s:$('#post-state').value,date:$('#post-date').value,time:$('#post-time').value,format:$('#post-format').value,priority:$('#post-priority').value,notes:$('#post-notes').value,audience:$('#post-audience').value,hook:$('#post-hook').value,thumbnail:$('#post-thumbnail').value,url:$('#post-url').value,tasks:readTasks()});
-  const dirty=()=>JSON.stringify(values())!==baseline;
-  const readiness=()=>{
-    const all=readTasks(),done=all.filter(t=>t.done).length;
-    $('#post-readiness').innerHTML=`<b>Before you publish</b><p>${all.length?`${done} of ${all.length} production tasks complete.`:'Add a production checklist to track your progress.'}</p><p>${$('#post-thumbnail').value.trim()?'Thumbnail concept saved.':'Plan a thumbnail that works with your title.'}</p><small>Check your final title, thumbnail, description and visibility in YouTube Studio.</small>`;
+  const { $, esc, date, day } = dx;
+  const formatLabel = value => value === 'Other' ? 'Custom' : value || 'Video';
+  const states = [['idea', 'Ideas'], ['draft', 'In production'], ['scheduled', 'Scheduled'], ['published', 'Published']];
+  let view = matchMedia('(max-width:640px)').matches ? 'list' : 'board', tasks = [], baseline = '', original = '', deletions = [], dragging = '';
+  const youtubeTasks = ['Outline the story', 'Write the script & opening hook', 'Record the video', 'Edit & add captions', 'Create the title & thumbnail', 'Upload & check video settings'];
+  const nextTask = i => (i.tasks || []).find(t => !t.done)?.text;
+  const nextAction = i => i.s === 'published' ? 'Review what worked for your next video' : nextTask(i) || (i.s === 'idea' ? 'Shape the hook & outline' : i.s === 'scheduled' ? 'Confirm your upload in YouTube Studio' : i.tasks?.length ? 'Production complete · choose your upload date' : 'Add your production checklist');
+  const endOfWeek = () => {
+    const d = new Date();
+    d.setDate(d.getDate() + 6);
+    return day(d);
   };
-  const showTab=name=>{
-    document.querySelectorAll('[data-post-tab]').forEach(b=>{const selected=b.dataset.postTab===name;b.setAttribute('aria-selected',selected);b.tabIndex=selected?0:-1;$('#panel-'+b.dataset.postTab).hidden=!selected;});
+  const overdue = i => i.s !== 'published' && i.date && i.date < day();
+  const thisWeek = i => i.s !== 'published' && i.date >= day() && i.date <= endOfWeek();
+  const readTasks = () => [...$('#post-tasks').children].map(row => ({ text: row.querySelector('[data-task-text]').value, done: row.querySelector('[type=checkbox]').checked }));
+  const values = () => ({ id: $('#post-id').value, t: $('#post-title').value, ch: 'YouTube', s: $('#post-state').value, date: $('#post-date').value, time: $('#post-time').value, format: $('#post-format').value, priority: $('#post-priority').value, notes: $('#post-notes').value, audience: $('#post-audience').value, hook: $('#post-hook').value, thumbnail: $('#post-thumbnail').value, url: $('#post-url').value, tasks: readTasks() });
+  const dirty = () => JSON.stringify(values()) !== baseline;
+  const readiness = () => {
+    const all = readTasks(), done = all.filter(t => t.done).length;
+    $('#post-readiness').innerHTML = `<b>Before you publish</b><p>${all.length ? `${done} of ${all.length} production tasks complete.` : 'Add a production checklist to track your progress.'}</p><p>${$('#post-thumbnail').value.trim() ? 'Thumbnail concept saved.' : 'Plan a thumbnail that works with your title.'}</p><small>Check your final title, thumbnail, description and visibility in YouTube Studio.</small>`;
+  };
+  const showTab = name => {
+    document.querySelectorAll('[data-post-tab]').forEach(b => {
+      const selected = b.dataset.postTab === name;
+      b.setAttribute('aria-selected', selected);
+      b.tabIndex = selected ? 0 : -1;
+      $('#panel-' + b.dataset.postTab).hidden = !selected;
+    });
     readiness();
   };
-  const drawTasks=()=>{
-    $('#post-tasks').innerHTML=tasks.map((task,n)=>`<div class="task-row"><input type="checkbox" aria-label="Complete task ${n+1}" ${task.done?'checked':''}><input data-task-text aria-label="Task ${n+1}" maxlength="120" placeholder="What needs to happen?" value="${esc(task.text)}"><button type="button" data-task-remove="${n}" aria-label="Remove task ${n+1}">×</button></div>`).join('');
-    $('#post-task-add').disabled=tasks.length>=8;$('#post-task-template').disabled=tasks.length>=8;
-    $('#post-task-count').textContent=tasks.length?tasks.filter(t=>t.done).length+'/'+tasks.length:'';
+  const drawTasks = () => {
+    $('#post-tasks').innerHTML = tasks.map((task, n) => `<div class="task-row"><input type="checkbox" aria-label="Complete task ${n + 1}" ${task.done ? 'checked' : ''}><input data-task-text aria-label="Task ${n + 1}" maxlength="120" placeholder="What needs to happen?" value="${esc(task.text)}"><button type="button" data-task-remove="${n}" aria-label="Remove task ${n + 1}">×</button></div>`).join('');
+    $('#post-task-add').disabled = tasks.length >= 8;
+    $('#post-task-template').disabled = tasks.length >= 8;
+    $('#post-task-count').textContent = tasks.length ? tasks.filter(t => t.done).length + '/' + tasks.length : '';
   };
-  const dateHint=()=>{
-    const stamp=$('#post-date').value,status=$('#post-state').value;
-    $('#post-date-hint').textContent=stamp&&stamp<day()&&status!=='published'?'This date has passed. Choose a new date or mark the post as published.':status==='published'?'Marked published by you. This does not publish to YouTube.':'A date is required for scheduled posts. Dates are planning reminders.';
+  const dateHint = () => {
+    const stamp = $('#post-date').value, status = $('#post-state').value;
+    $('#post-date-hint').textContent = stamp && stamp < day() && status !== 'published' ? 'This date has passed. Choose a new date or mark the post as published.' : status === 'published' ? 'Marked published by you. This does not publish to YouTube.' : 'A date is required for scheduled posts. Dates are planning reminders.';
   };
-  const openEditor=(item={},overrides={})=>{
-    if($('#post-editor').open)return;
-    const next={...item,...overrides};original=item.id?JSON.stringify(item):'';
-    $('#post-id').value=next.id||'';$('#post-title').value=next.t||'';
-    $('#post-state').value=next.s||'idea';$('#post-date').value=next.date||'';$('#post-notes').value=next.notes||'';
-    $('#post-time').value=next.time||'';$('#post-format').value=next.format||'Video';$('#post-priority').value=next.priority||'normal';$('#post-url').value=next.url||'';
-    for(const field of ['audience','hook','thumbnail'])$('#post-'+field).value=next[field]||'';
-    tasks=structuredClone(next.tasks||[]);drawTasks();dateHint();$('#post-error').textContent='';
-    $('#editor-title').textContent=item.id?'Your video plan':'Plan a new video';$('#post-delete').hidden=!item.id;$('#post-duplicate').hidden=!item.id;
+  const openEditor = (item = {}, overrides = {}) => {
+    if ($('#post-editor').open) return;
+    const next = { ...item, ...overrides };
+    original = item.id ? JSON.stringify(item) : '';
+    $('#post-id').value = next.id || '';
+    $('#post-title').value = next.t || '';
+    $('#post-state').value = next.s || 'idea';
+    $('#post-date').value = next.date || '';
+    $('#post-notes').value = next.notes || '';
+    $('#post-time').value = next.time || '';
+    $('#post-format').value = next.format || 'Video';
+    $('#post-priority').value = next.priority || 'normal';
+    $('#post-url').value = next.url || '';
+    for (const field of ['audience', 'hook', 'thumbnail']) $('#post-' + field).value = next[field] || '';
+    tasks = structuredClone(next.tasks || []);
+    drawTasks();
+    dateHint();
+    $('#post-error').textContent = '';
+    $('#editor-title').textContent = item.id ? 'Your video plan' : 'Plan a new video';
+    $('#post-delete').hidden = !item.id;
+    $('#post-duplicate').hidden = !item.id;
     updateScriptLink();
-    showTab(overrides.s==='scheduled'?'publish':'brief');baseline=JSON.stringify(values());dxSelects.refresh($('#post-editor'));$('#post-editor').showModal();$('#post-title').focus();
+    showTab(overrides.s === 'scheduled' ? 'publish' : 'brief');
+    baseline = JSON.stringify(values());
+    dxSelects.refresh($('#post-editor'));
+    $('#post-editor').showModal();
+    $('#post-title').focus();
   };
-  dx.editPost=id=>{const item=dx.items.find(i=>i.id===id);if(item)openEditor(item);};
-  dx.newPost=options=>openEditor({},options);
-  const close=()=>{if(!dirty()||confirm('Discard unsaved changes to this post?'))$('#post-editor').close();};
-  const filtered=()=>{
-    const q=$('#pl-search').value.trim().toLowerCase(),status=$('#pl-status').value,when=$('#pl-when').value,priority=$('#pl-priority').value,format=$('#pl-format').value;
-    const items=dx.items.filter(i=>(!status||i.s===status)&&(!priority||i.priority===priority)&&(!format||(i.format||'Video')===format)&&(!when||(when==='week'?thisWeek(i):when==='overdue'?overdue(i):!i.date))&&(!q||[i.t,i.notes,i.audience,i.hook,i.thumbnail,...(i.tasks||[]).map(t=>t.text)].join(' ').toLowerCase().includes(q)));
-    const sort=$('#pl-sort').value;
-    return items.sort((a,b)=>sort==='title'?a.t.localeCompare(b.t):sort==='updated'?(b.updatedAt||'').localeCompare(a.updatedAt||''):sort==='priority'?(Number(b.priority==='high')-Number(a.priority==='high')||(a.date||'9999').localeCompare(b.date||'9999')):(a.date||'9999').localeCompare(b.date||'9999')||(b.updatedAt||'').localeCompare(a.updatedAt||''));
+  dx.editPost = id => {
+    const item = dx.items.find(i => i.id === id);
+    if (item) openEditor(item);
   };
-  const card=i=>{
-    const checklist=i.tasks||[],done=checklist.filter(t=>t.done).length;
-    return `<article class="pl-item" data-id="${esc(i.id)}" draggable="${view==='board'}"><button class="pl-open" type="button" data-edit="${esc(i.id)}"><span class="pl-card-meta"><span>${esc(formatLabel(i.format))}</span>${i.priority==='high'?'<span class="priority-tag">High priority</span>':''}</span><b>${esc(i.t)}</b><span class="pl-next-task"><small>${i.s==='published'?'PUBLISHED':nextTask(i)?'NEXT STEP':'NEXT UP'}</small><span>${esc(nextAction(i))}</span></span>${checklist.length?`<span class="pl-progress-track" aria-hidden="true"><i style="width:${done/checklist.length*100}%"></i></span>`:''}<span class="pl-card-details"><time class="${overdue(i)?'is-overdue':''}" ${i.date?`datetime="${esc(i.date)}"`:''}>${overdue(i)?'Overdue · ':''}${i.date?date(i.date):'No date yet'}${i.time?' · '+esc(i.time):''}</time>${checklist.length?`<span class="task-progress" aria-label="${done} of ${checklist.length} tasks completed">✓ ${done}/${checklist.length}</span>`:''}</span></button><div class="pl-card-actions"><label class="sr-only" for="status-${esc(i.id)}">Status for ${esc(i.t)}</label><select id="status-${esc(i.id)}" data-status="${esc(i.id)}">${states.map(([s,l])=>`<option value="${s}" ${i.s===s?'selected':''}>${l}</option>`).join('')}</select><button class="pl-delete" type="button" data-delete="${esc(i.id)}" aria-label="Delete ${esc(i.t)}" title="Delete plan"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg></button></div></article>`;
+  dx.newPost = options => openEditor({}, options);
+  const close = () => {
+    if (!dirty() || confirm('Discard unsaved changes to this post?')) $('#post-editor').close();
   };
-  const draw=()=>{
+  const filtered = () => {
+    const q = $('#pl-search').value.trim().toLowerCase(), status = $('#pl-status').value, when = $('#pl-when').value, priority = $('#pl-priority').value, format = $('#pl-format').value;
+    const items = dx.items.filter(i => (!status || i.s === status) && (!priority || i.priority === priority) && (!format || (i.format || 'Video') === format) && (!when || (when === 'week' ? thisWeek(i) : when === 'overdue' ? overdue(i) : !i.date)) && (!q || [i.t, i.notes, i.audience, i.hook, i.thumbnail, ...(i.tasks || []).map(t => t.text)].join(' ').toLowerCase().includes(q)));
+    const sort = $('#pl-sort').value;
+    return items.sort((a, b) => sort === 'title' ? a.t.localeCompare(b.t) : sort === 'updated' ? (b.updatedAt || '').localeCompare(a.updatedAt || '') : sort === 'priority' ? (Number(b.priority === 'high') - Number(a.priority === 'high') || (a.date || '9999').localeCompare(b.date || '9999')) : (a.date || '9999').localeCompare(b.date || '9999') || (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  };
+  const card = i => {
+    const checklist = i.tasks || [], done = checklist.filter(t => t.done).length;
+    return `<article class="pl-item" data-id="${esc(i.id)}" draggable="${view === 'board'}"><button class="pl-open" type="button" data-edit="${esc(i.id)}"><span class="pl-card-meta"><span>${esc(formatLabel(i.format))}</span>${i.priority === 'high' ? '<span class="priority-tag">High priority</span>' : ''}</span><b>${esc(i.t)}</b><span class="pl-next-task"><small>${i.s === 'published' ? 'PUBLISHED' : nextTask(i) ? 'NEXT STEP' : 'NEXT UP'}</small><span>${esc(nextAction(i))}</span></span>${checklist.length ? `<span class="pl-progress-track" aria-hidden="true"><i style="width:${done / checklist.length * 100}%"></i></span>` : ''}<span class="pl-card-details"><time class="${overdue(i) ? 'is-overdue' : ''}" ${i.date ? `datetime="${esc(i.date)}"` : ''}>${overdue(i) ? 'Overdue · ' : ''}${i.date ? date(i.date) : 'No date yet'}${i.time ? ' · ' + esc(i.time) : ''}</time>${checklist.length ? `<span class="task-progress" aria-label="${done} of ${checklist.length} tasks completed">✓ ${done}/${checklist.length}</span>` : ''}</span></button><div class="pl-card-actions"><label class="sr-only" for="status-${esc(i.id)}">Status for ${esc(i.t)}</label><select id="status-${esc(i.id)}" data-status="${esc(i.id)}">${states.map(([s, l]) => `<option value="${s}" ${i.s === s ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="pl-delete" type="button" data-delete="${esc(i.id)}" aria-label="Delete ${esc(i.t)}" title="Delete plan"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg></button></div></article>`;
+  };
+  const draw = () => {
     dxSelects.refresh();
-    const active=document.activeElement?.id,items=filtered(),status=$('#pl-status').value;
-    const upcoming=dx.items.filter(i=>i.s!=='published'&&i.date).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''))[0];
-    const focus=upcoming||dx.items.filter(i=>i.s==='draft').sort((a,b)=>Number(b.priority==='high')-Number(a.priority==='high'))[0];
-    $('#pl-focus').hidden=!focus;
-    if(focus)$('#pl-focus').innerHTML=`<div><span class="focus-label">${overdue(focus)?'NEEDS A NEW DATE':focus.date?'NEXT PLANNED UPLOAD':'KEEP CREATING'}</span><h3>${esc(focus.t)}</h3><p>${focus.date?date(focus.date)+(focus.time?' · '+esc(focus.time):'')+' · ':''}${esc(nextAction(focus))}</p></div><button type="button" class="btn sm" data-focus="${esc(focus.id)}">${overdue(focus)?'Review date':'Continue'} →</button>`;
-    $('#pl-summary').innerHTML=[['','All videos',dx.items.length],['draft','In production',dx.items.filter(i=>i.s==='draft').length],['week','Next 7 days',dx.items.filter(thisWeek).length],['overdue','Need a new date',dx.items.filter(overdue).length]].map(([filter,label,count])=>`<button type="button" data-summary="${filter}" aria-pressed="${filter==='draft'?status==='draft':filter?$('#pl-when').value===filter:!status&&!$('#pl-when').value}"><span>${label}</span><b>${count}</b></button>`).join('');
-    document.querySelectorAll('[data-pl-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.plView===view));$('#pl').dataset.view=view;
-    const filters=['pl-search','pl-status','pl-when','pl-priority','pl-format'].some(id=>$('#'+id).value);
-    $('#pl-count').textContent=items.length+' '+(items.length===1?'video':'videos')+(filters?' matching your filters':' in your workspace');
-    $('#pl-filters-toggle').textContent=filters?'Filters · active':'Filters';$('#pl-clear').hidden=!filters;
-    if(!items.length){$('#pl').innerHTML=`<div class="planner-empty"><span aria-hidden="true"><svg class="i"><use href="#i-plan"/></svg></span><h3>${filters?'No videos match these filters':'Your next video starts here'}</h3><p>${filters?'Try a different search or clear your filters.':'Add an idea above or start a video plan. Keep the hook, production tasks and target date together.'}</p><button class="btn sm" type="button" ${filters?'data-clear':'data-add="idea"'}>${filters?'Clear filters':'Plan your first video'}</button>${filters?'':'<div class="planner-start-steps"><span><b>01</b> Capture an idea</span><span><b>02</b> Follow your checklist</span><span><b>03</b> Plan the upload</span></div>'}</div>`;return;}
-    $('#pl').innerHTML=view==='list'?`<div class="pl-list">${items.map(card).join('')}</div>`:states.filter(([s])=>!status||s===status).map(([s,label])=>{
-      const group=items.filter(i=>i.s===s);
-      return `<section class="pl-col" data-drop="${s}" aria-label="${label}"><div class="pl-col-heading"><h3><i data-state="${s}"></i>${label}<span>${group.length}</span></h3><button type="button" data-add="${s}" aria-label="Add video to ${label}">＋</button></div><p class="pl-col-description">${({idea:'Hooks worth exploring',draft:'Script, record, edit',scheduled:'Your planned uploads',published:'Learn and create again'})[s]}</p><div class="pl-column-posts">${group.map(card).join('')||`<p class="column-empty">${({idea:'Save your next video idea.',draft:'Move an idea here when you start creating.',scheduled:'Set a date when your video is ready.',published:'Mark your video published after it goes live.'})[s]}</p>`}</div><button class="pl-add-column" type="button" data-add="${s}">＋ Add video</button></section>`;
+    const active = document.activeElement?.id, items = filtered(), status = $('#pl-status').value;
+    const upcoming = dx.items.filter(i => i.s !== 'published' && i.date).sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''))[0];
+    const focus = upcoming || dx.items.filter(i => i.s === 'draft').sort((a, b) => Number(b.priority === 'high') - Number(a.priority === 'high'))[0];
+    $('#pl-focus').hidden = !focus;
+    if (focus) $('#pl-focus').innerHTML = `<div><span class="focus-label">${overdue(focus) ? 'NEEDS A NEW DATE' : focus.date ? 'NEXT PLANNED UPLOAD' : 'KEEP CREATING'}</span><h3>${esc(focus.t)}</h3><p>${focus.date ? date(focus.date) + (focus.time ? ' · ' + esc(focus.time) : '') + ' · ' : ''}${esc(nextAction(focus))}</p></div><button type="button" class="btn sm" data-focus="${esc(focus.id)}">${overdue(focus) ? 'Review date' : 'Continue'} →</button>`;
+    $('#pl-summary').innerHTML = [['', 'All videos', dx.items.length], ['draft', 'In production', dx.items.filter(i => i.s === 'draft').length], ['week', 'Next 7 days', dx.items.filter(thisWeek).length], ['overdue', 'Need a new date', dx.items.filter(overdue).length]].map(([filter, label, count]) => `<button type="button" data-summary="${filter}" aria-pressed="${filter === 'draft' ? status === 'draft' : filter ? $('#pl-when').value === filter : !status && !$('#pl-when').value}"><span>${label}</span><b>${count}</b></button>`).join('');
+    document.querySelectorAll('[data-pl-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.plView === view));
+    $('#pl').dataset.view = view;
+    const filters = ['pl-search', 'pl-status', 'pl-when', 'pl-priority', 'pl-format'].some(id => $('#' + id).value);
+    $('#pl-count').textContent = items.length + ' ' + (items.length === 1 ? 'video' : 'videos') + (filters ? ' matching your filters' : ' in your workspace');
+    $('#pl-filters-toggle').textContent = filters ? 'Filters · active' : 'Filters';
+    $('#pl-clear').hidden = !filters;
+    if (!items.length) {
+      $('#pl').innerHTML = `<div class="planner-empty"><span aria-hidden="true"><svg class="i"><use href="#i-plan"/></svg></span><h3>${filters ? 'No videos match these filters' : 'Your next video starts here'}</h3><p>${filters ? 'Try a different search or clear your filters.' : 'Add an idea above or start a video plan. Keep the hook, production tasks and target date together.'}</p><button class="btn sm" type="button" ${filters ? 'data-clear' : 'data-add="idea"'}>${filters ? 'Clear filters' : 'Plan your first video'}</button>${filters ? '' : '<div class="planner-start-steps"><span><b>01</b> Capture an idea</span><span><b>02</b> Follow your checklist</span><span><b>03</b> Plan the upload</span></div>'}</div>`;
+      return;
+    }
+    $('#pl').innerHTML = view === 'list' ? `<div class="pl-list">${items.map(card).join('')}</div>` : states.filter(([s]) => !status || s === status).map(([s, label]) => {
+      const group = items.filter(i => i.s === s);
+      return `<section class="pl-col" data-drop="${s}" aria-label="${label}"><div class="pl-col-heading"><h3><i data-state="${s}"></i>${label}<span>${group.length}</span></h3><button type="button" data-add="${s}" aria-label="Add video to ${label}">＋</button></div><p class="pl-col-description">${({ idea: 'Hooks worth exploring', draft: 'Script, record, edit', scheduled: 'Your planned uploads', published: 'Learn and create again' })[s]}</p><div class="pl-column-posts">${group.map(card).join('') || `<p class="column-empty">${({ idea: 'Save your next video idea.', draft: 'Move an idea here when you start creating.', scheduled: 'Set a date when your video is ready.', published: 'Mark your video published after it goes live.' })[s]}</p>`}</div><button class="pl-add-column" type="button" data-add="${s}">＋ Add video</button></section>`;
     }).join('');
     dxSelects.refresh($('#pl'));
-    if(active?.startsWith('status-'))document.getElementById(active)?.focus({preventScroll:true});
+    if (active?.startsWith('status-')) document.getElementById(active)?.focus({ preventScroll: true });
   };
-  const reset=()=>{['pl-search','pl-status','pl-when','pl-priority','pl-format'].forEach(id=>$('#'+id).value='');draw();};
-  const move=async(id,status)=>{
-    const item=dx.items.find(i=>i.id===id);if(!item||item.s===status)return;
-    if(status==='scheduled'&&!item.date){openEditor(item,{s:status});$('#post-date').focus();draw();return;}
-    try{await dx.saveItem({...item,s:status});}catch(e){dx.notice(e.message,true);draw();}
+  const reset = () => {
+    ['pl-search', 'pl-status', 'pl-when', 'pl-priority', 'pl-format'].forEach(id => $('#' + id).value = '');
+    draw();
   };
-  $('#pl').addEventListener('click',e=>{const edit=e.target.closest('[data-edit]'),add=e.target.closest('[data-add]'),remove=e.target.closest('[data-delete]');if(remove){remove.disabled=true;removePost(remove.dataset.delete).finally(()=>{remove.disabled=false;});}else if(edit)dx.editPost(edit.dataset.edit);else if(add)openEditor({},{s:add.dataset.add});else if(e.target.closest('[data-clear]'))reset();});
-  $('#pl').addEventListener('change',e=>{if(e.target.matches('[data-status]'))move(e.target.dataset.status,e.target.value);});
-  $('#pl').addEventListener('dragstart',e=>{const card=e.target.closest('[data-id]');if(!card||e.target.closest('.glass-select,.pl-delete')){e.preventDefault();return;}dragging=card.dataset.id;e.dataTransfer.setData('text/plain',dragging);e.dataTransfer.effectAllowed='move';card.classList.add('is-dragging');});
-  $('#pl').addEventListener('dragover',e=>{const col=e.target.closest('[data-drop]');if(dragging&&col){e.preventDefault();e.dataTransfer.dropEffect='move';document.querySelectorAll('.is-drop-target').forEach(c=>c.classList.remove('is-drop-target'));col.classList.add('is-drop-target');}});
-  const clearDrag=()=>{dragging='';document.querySelectorAll('.is-dragging,.is-drop-target').forEach(c=>c.classList.remove('is-dragging','is-drop-target'));};
-  $('#pl').addEventListener('drop',e=>{const col=e.target.closest('[data-drop]');if(dragging&&col){e.preventDefault();move(dragging,col.dataset.drop);}clearDrag();});$('#pl').addEventListener('dragend',clearDrag);
-  $('#pl-search').addEventListener('input',draw);['pl-status','pl-when','pl-priority','pl-format','pl-sort'].forEach(id=>$('#'+id).addEventListener('change',draw));
-  document.querySelectorAll('[data-pl-view]').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.plView;draw();}));
-  $('#pl-filters-toggle').addEventListener('click',e=>{const open=$('#pl-filters').hidden;$('#pl-filters').hidden=!open;e.currentTarget.setAttribute('aria-expanded',open);});$('#pl-reset').addEventListener('click',reset);
-  $('#pl-summary').addEventListener('click',e=>{const b=e.target.closest('[data-summary]');if(!b)return;reset();if(b.dataset.summary==='draft')$('#pl-status').value='draft';else $('#pl-when').value=b.dataset.summary;draw();});
-  $('#pl-clear').addEventListener('click',reset);
-  $('#pl-focus').addEventListener('click',e=>{const b=e.target.closest('[data-focus]');if(b){dx.editPost(b.dataset.focus);const item=dx.items.find(i=>i.id===b.dataset.focus);showTab(overdue(item)||item.s==='scheduled'?'publish':item.s==='draft'?'production':'brief');}});
-  $('#pl-new').addEventListener('click',()=>openEditor());
-  $('#pl-add').addEventListener('submit',async e=>{
-    e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
-    try{await dx.saveItem({t:$('#pl-t').value,ch:'YouTube',s:'idea',date:'',notes:''});$('#pl-t').value='';$('#pl-t').focus();if(['pl-search','pl-status','pl-when','pl-priority','pl-format'].some(id=>$('#'+id).value))reset();}
-    catch(err){dx.notice(err.message,true);}finally{b.disabled=false;}
-  });
-  $('#editor-close').addEventListener('click',close);$('#post-editor').addEventListener('cancel',e=>{e.preventDefault();close();});
-  addEventListener('beforeunload',e=>{if($('#post-editor').open&&dirty()){e.preventDefault();e.returnValue='';}});
-  document.querySelectorAll('[data-post-tab]').forEach(b=>{
-    b.addEventListener('click',()=>showTab(b.dataset.postTab));
-    b.addEventListener('keydown',e=>{const tabs=[...document.querySelectorAll('[data-post-tab]')],n=tabs.indexOf(b);let next;if(e.key==='ArrowRight')next=tabs[(n+1)%tabs.length];else if(e.key==='ArrowLeft')next=tabs[(n+tabs.length-1)%tabs.length];else if(e.key==='Home')next=tabs[0];else if(e.key==='End')next=tabs.at(-1);if(next){e.preventDefault();showTab(next.dataset.postTab);next.focus();}});
-  });
-  $('#post-form').addEventListener('invalid',e=>{const panel=e.target.closest('[role=tabpanel]');if(panel)showTab(panel.id.replace('panel-',''));},true);
-  $('#post-state').addEventListener('change',()=>{dateHint();if(['scheduled','published'].includes($('#post-state').value))showTab('publish');});$('#post-date').addEventListener('change',dateHint);
-  $('#post-task-add').addEventListener('click',()=>{tasks=readTasks();if(tasks.length>=8)return;tasks.push({text:'',done:false});drawTasks();$('#post-tasks').lastElementChild.querySelector('[data-task-text]').focus();});
-  $('#post-task-template').addEventListener('click',()=>{tasks=readTasks();for(const text of youtubeTasks){if(tasks.length<8&&!tasks.some(t=>t.text===text))tasks.push({text,done:false});}drawTasks();});
-  $('#post-tasks').addEventListener('click',e=>{const b=e.target.closest('[data-task-remove]');if(!b)return;tasks=readTasks();tasks.splice(Number(b.dataset.taskRemove),1);drawTasks();$('#post-task-add').focus();});
-  $('#post-tasks').addEventListener('change',()=>{tasks=readTasks();$('#post-task-count').textContent=tasks.length?tasks.filter(t=>t.done).length+'/'+tasks.length:'';});
-  const updateScriptLink=()=>{
-    const linked=dx.scripts?.forPlan($('#post-id').value);
-    $('#post-script-open').textContent=linked?'Open script':'Write script';
-    $('#post-script-label').textContent=linked?(linked.title||'Untitled script'):'Keep your video and script together.';
-    $('#post-script-link').hidden=!!linked||!dx.scripts?.hasScripts();
-  };
-  document.addEventListener('scriptschange',()=>{if($('#post-editor').open)updateScriptLink();});
-  const savePlan=async()=>{
-    if(!$('#post-form').reportValidity())throw Error('Give your video a title before opening its script.');
-    const input=values();
-    if(input.s==='scheduled'&&!input.date){showTab('publish');$('#post-date').focus();throw Error('Choose a date before scheduling.');}
-    if(input.id&&JSON.stringify(dx.items.find(i=>i.id===input.id))!==original)throw Error('This post changed while you were editing. Copy your notes, then close and reopen it to see the latest version.');
-    input.id=input.id||crypto.randomUUID();
-    try{await dx.saveItem(input);}finally{
-      const saved=dx.items.find(i=>i.id===input.id);
-      if(saved){$('#post-id').value=saved.id;original=JSON.stringify(saved);baseline=JSON.stringify(values());}
+  const move = async (id, status) => {
+    const item = dx.items.find(i => i.id === id);
+    if (!item || item.s === status) return;
+    if (status === 'scheduled' && !item.date) {
+      openEditor(item, { s: status });
+      $('#post-date').focus();
+      draw();
+      return;
     }
-    return dx.items.find(i=>i.id===input.id);
+    try {
+      await dx.saveItem({ ...item, s: status });
+    } catch (e) {
+      dx.notice(e.message, true);
+      draw();
+    }
   };
-  for(const [id,linkExisting] of [['post-script-open',false],['post-script-link',true]])$('#'+id).addEventListener('click',async e=>{
-    e.target.disabled=true;$('#post-error').textContent='';
-    try{
+  $('#pl').addEventListener('click', e => {
+    const edit = e.target.closest('[data-edit]'), add = e.target.closest('[data-add]'), remove = e.target.closest('[data-delete]');
+    if (remove) {
+      remove.disabled = true;
+      removePost(remove.dataset.delete).finally(() => {
+        remove.disabled = false;
+      });
+    } else if (edit) dx.editPost(edit.dataset.edit); else if (add) openEditor({}, { s: add.dataset.add }); else if (e.target.closest('[data-clear]')) reset();
+  });
+  $('#pl').addEventListener('change', e => {
+    if (e.target.matches('[data-status]')) move(e.target.dataset.status, e.target.value);
+  });
+  $('#pl').addEventListener('dragstart', e => {
+    const card = e.target.closest('[data-id]');
+    if (!card || e.target.closest('.glass-select,.pl-delete')) {
+      e.preventDefault();
+      return;
+    }
+    dragging = card.dataset.id;
+    e.dataTransfer.setData('text/plain', dragging);
+    e.dataTransfer.effectAllowed = 'move';
+    card.classList.add('is-dragging');
+  });
+  $('#pl').addEventListener('dragover', e => {
+    const col = e.target.closest('[data-drop]');
+    if (dragging && col) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      document.querySelectorAll('.is-drop-target').forEach(c => c.classList.remove('is-drop-target'));
+      col.classList.add('is-drop-target');
+    }
+  });
+  const clearDrag = () => {
+    dragging = '';
+    document.querySelectorAll('.is-dragging,.is-drop-target').forEach(c => c.classList.remove('is-dragging', 'is-drop-target'));
+  };
+  $('#pl').addEventListener('drop', e => {
+    const col = e.target.closest('[data-drop]');
+    if (dragging && col) {
+      e.preventDefault();
+      move(dragging, col.dataset.drop);
+    }
+    clearDrag();
+  });
+  $('#pl').addEventListener('dragend', clearDrag);
+  $('#pl-search').addEventListener('input', draw);
+  ['pl-status', 'pl-when', 'pl-priority', 'pl-format', 'pl-sort'].forEach(id => $('#' + id).addEventListener('change', draw));
+  document.querySelectorAll('[data-pl-view]').forEach(b => b.addEventListener('click', () => {
+    view = b.dataset.plView;
+    draw();
+  }));
+  $('#pl-filters-toggle').addEventListener('click', e => {
+    const open = $('#pl-filters').hidden;
+    $('#pl-filters').hidden = !open;
+    e.currentTarget.setAttribute('aria-expanded', open);
+  });
+  $('#pl-reset').addEventListener('click', reset);
+  $('#pl-summary').addEventListener('click', e => {
+    const b = e.target.closest('[data-summary]');
+    if (!b) return;
+    reset();
+    if (b.dataset.summary === 'draft') $('#pl-status').value = 'draft'; else $('#pl-when').value = b.dataset.summary;
+    draw();
+  });
+  $('#pl-clear').addEventListener('click', reset);
+  $('#pl-focus').addEventListener('click', e => {
+    const b = e.target.closest('[data-focus]');
+    if (b) {
+      dx.editPost(b.dataset.focus);
+      const item = dx.items.find(i => i.id === b.dataset.focus);
+      showTab(overdue(item) || item.s === 'scheduled' ? 'publish' : item.s === 'draft' ? 'production' : 'brief');
+    }
+  });
+  $('#pl-new').addEventListener('click', () => openEditor());
+  $('#pl-add').addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = e.target.querySelector('button');
+    b.disabled = true;
+    try {
+      await dx.saveItem({ t: $('#pl-t').value, ch: 'YouTube', s: 'idea', date: '', notes: '' });
+      $('#pl-t').value = '';
+      $('#pl-t').focus();
+      if (['pl-search', 'pl-status', 'pl-when', 'pl-priority', 'pl-format'].some(id => $('#' + id).value)) reset();
+    }
+    catch (err) {
+      dx.notice(err.message, true);
+    } finally {
+      b.disabled = false;
+    }
+  });
+  $('#editor-close').addEventListener('click', close);
+  $('#post-editor').addEventListener('cancel', e => {
+    e.preventDefault();
+    close();
+  });
+  addEventListener('beforeunload', e => {
+    if ($('#post-editor').open && dirty()) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+  document.querySelectorAll('[data-post-tab]').forEach(b => {
+    b.addEventListener('click', () => showTab(b.dataset.postTab));
+    b.addEventListener('keydown', e => {
+      const tabs = [...document.querySelectorAll('[data-post-tab]')], n = tabs.indexOf(b);
+      let next;
+      if (e.key === 'ArrowRight') next = tabs[(n + 1) % tabs.length]; else if (e.key === 'ArrowLeft') next = tabs[(n + tabs.length - 1) % tabs.length]; else if (e.key === 'Home') next = tabs[0]; else if (e.key === 'End') next = tabs.at(-1);
+      if (next) {
+        e.preventDefault();
+        showTab(next.dataset.postTab);
+        next.focus();
+      }
+    });
+  });
+  $('#post-form').addEventListener('invalid', e => {
+    const panel = e.target.closest('[role=tabpanel]');
+    if (panel) showTab(panel.id.replace('panel-', ''));
+  }, true);
+  $('#post-state').addEventListener('change', () => {
+    dateHint();
+    if (['scheduled', 'published'].includes($('#post-state').value)) showTab('publish');
+  });
+  $('#post-date').addEventListener('change', dateHint);
+  $('#post-task-add').addEventListener('click', () => {
+    tasks = readTasks();
+    if (tasks.length >= 8) return;
+    tasks.push({ text: '', done: false });
+    drawTasks();
+    $('#post-tasks').lastElementChild.querySelector('[data-task-text]').focus();
+  });
+  $('#post-task-template').addEventListener('click', () => {
+    tasks = readTasks();
+    for (const text of youtubeTasks) {
+      if (tasks.length < 8 && !tasks.some(t => t.text === text)) tasks.push({ text, done: false });
+    }
+    drawTasks();
+  });
+  $('#post-tasks').addEventListener('click', e => {
+    const b = e.target.closest('[data-task-remove]');
+    if (!b) return;
+    tasks = readTasks();
+    tasks.splice(Number(b.dataset.taskRemove), 1);
+    drawTasks();
+    $('#post-task-add').focus();
+  });
+  $('#post-tasks').addEventListener('change', () => {
+    tasks = readTasks();
+    $('#post-task-count').textContent = tasks.length ? tasks.filter(t => t.done).length + '/' + tasks.length : '';
+  });
+  const updateScriptLink = () => {
+    const linked = dx.scripts?.forPlan($('#post-id').value);
+    $('#post-script-open').textContent = linked ? 'Open script' : 'Write script';
+    $('#post-script-label').textContent = linked ? (linked.title || 'Untitled script') : 'Keep your video and script together.';
+    $('#post-script-link').hidden = !!linked || !dx.scripts?.hasScripts();
+  };
+  document.addEventListener('scriptschange', () => {
+    if ($('#post-editor').open) updateScriptLink();
+  });
+  const savePlan = async () => {
+    if (!$('#post-form').reportValidity()) throw Error('Give your video a title before opening its script.');
+    const input = values();
+    if (input.s === 'scheduled' && !input.date) {
+      showTab('publish');
+      $('#post-date').focus();
+      throw Error('Choose a date before scheduling.');
+    }
+    if (input.id && JSON.stringify(dx.items.find(i => i.id === input.id)) !== original) throw Error('This post changed while you were editing. Copy your notes, then close and reopen it to see the latest version.');
+    input.id = input.id || crypto.randomUUID();
+    try {
+      await dx.saveItem(input);
+    } finally {
+      const saved = dx.items.find(i => i.id === input.id);
+      if (saved) {
+        $('#post-id').value = saved.id;
+        original = JSON.stringify(saved);
+        baseline = JSON.stringify(values());
+      }
+    }
+    return dx.items.find(i => i.id === input.id);
+  };
+  for (const [id, linkExisting] of [['post-script-open', false], ['post-script-link', true]]) $('#' + id).addEventListener('click', async e => {
+    e.target.disabled = true;
+    $('#post-error').textContent = '';
+    try {
       dx.scripts.check();
-      const plan=await savePlan();
-      if(linkExisting){$('#post-editor').close();dx.scripts.linkDialog({planId:plan.id});}
-      else{dx.scripts.openForPlan(plan.id);$('#post-editor').close();}
-    }catch(error){$('#post-error').textContent=error.message;}
-    finally{e.target.disabled=false;updateScriptLink();}
+      const plan = await savePlan();
+      if (linkExisting) {
+        $('#post-editor').close();
+        dx.scripts.linkDialog({ planId: plan.id });
+      }
+      else {
+        dx.scripts.openForPlan(plan.id);
+        $('#post-editor').close();
+      }
+    } catch (error) {
+      $('#post-error').textContent = error.message;
+    }
+    finally {
+      e.target.disabled = false;
+      updateScriptLink();
+    }
   });
-  $('#post-form').addEventListener('submit',async e=>{
-    e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
-    try{await savePlan();$('#post-editor').close();}
-    catch(err){$('#post-error').textContent=err.message;}finally{b.disabled=false;}
+  $('#post-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = e.target.querySelector('[type=submit]');
+    b.disabled = true;
+    try {
+      await savePlan();
+      $('#post-editor').close();
+    }
+    catch (err) {
+      $('#post-error').textContent = err.message;
+    } finally {
+      b.disabled = false;
+    }
   });
-  $('#post-duplicate').addEventListener('click',async()=>{
-    const b=$('#post-duplicate');b.disabled=true;
-    try{const input=values();await dx.saveItem({...input,id:undefined,t:(input.t+' (copy)').slice(0,160),s:'idea',date:'',time:'',url:'',tasks:input.tasks.map(t=>({...t,done:false}))});$('#post-editor').close();reset();dx.notice('Copy added to Ideas.');}
-    catch(e){$('#post-error').textContent=e.message;}finally{b.disabled=false;}
+  $('#post-duplicate').addEventListener('click', async () => {
+    const b = $('#post-duplicate');
+    b.disabled = true;
+    try {
+      const input = values();
+      await dx.saveItem({ ...input, id: undefined, t: (input.t + ' (copy)').slice(0, 160), s: 'idea', date: '', time: '', url: '', tasks: input.tasks.map(t => ({ ...t, done: false })) });
+      $('#post-editor').close();
+      reset();
+      dx.notice('Copy added to Ideas.');
+    }
+    catch (e) {
+      $('#post-error').textContent = e.message;
+    } finally {
+      b.disabled = false;
+    }
   });
-  const showUndo=()=>{const latest=deletions.at(-1);$('#pl-undo').hidden=!latest;if(latest)$('#pl-undo-text').textContent='Deleted “'+latest.t+'”.'+(deletions.length>1?' '+deletions.length+' deletions to undo.':'');};
-  const removePost=async(id,fromEditor=false)=>{
-    const item=dx.items.find(i=>i.id===id);if(!item)return;
-    try{const snapshot=structuredClone(item);await dx.removeItem(item.id);deletions.push(snapshot);if(fromEditor)$('#post-editor').close();showUndo();$('#pl-undo-go').focus({preventScroll:true});}
-    catch(e){if(fromEditor)$('#post-error').textContent=e.message;else dx.notice(e.message,true);}
+  const showUndo = () => {
+    const latest = deletions.at(-1);
+    $('#pl-undo').hidden = !latest;
+    if (latest) $('#pl-undo-text').textContent = 'Deleted “' + latest.t + '”.' + (deletions.length > 1 ? ' ' + deletions.length + ' deletions to undo.' : '');
   };
-  $('#post-delete').addEventListener('click',async e=>{const button=e.currentTarget;button.disabled=true;try{await removePost($('#post-id').value,true);}finally{button.disabled=false;}});
-  $('#pl-undo-go').addEventListener('click',async e=>{
-    const restored=deletions.at(-1);if(!restored)return;e.target.disabled=true;
-    try{if(!dx.items.some(i=>i.id===restored.id))await dx.saveItem(restored);deletions.splice(deletions.indexOf(restored),1);showUndo();reset();dx.notice('Post restored.');if(!deletions.length)document.getElementById('status-'+restored.id+'-control')?.focus({preventScroll:true});}catch(err){dx.notice(err.message,true);}finally{e.target.disabled=false;}
+  const removePost = async (id, fromEditor = false) => {
+    const item = dx.items.find(i => i.id === id);
+    if (!item) return;
+    try {
+      const snapshot = structuredClone(item);
+      await dx.removeItem(item.id);
+      deletions.push(snapshot);
+      if (fromEditor) $('#post-editor').close();
+      showUndo();
+      $('#pl-undo-go').focus({ preventScroll: true });
+    }
+    catch (e) {
+      if (fromEditor) $('#post-error').textContent = e.message; else dx.notice(e.message, true);
+    }
+  };
+  $('#post-delete').addEventListener('click', async e => {
+    const button = e.currentTarget;
+    button.disabled = true;
+    try {
+      await removePost($('#post-id').value, true);
+    } finally {
+      button.disabled = false;
+    }
   });
-  dx.views.planner={draw};
+  $('#pl-undo-go').addEventListener('click', async e => {
+    const restored = deletions.at(-1);
+    if (!restored) return;
+    e.target.disabled = true;
+    try {
+      if (!dx.items.some(i => i.id === restored.id)) await dx.saveItem(restored);
+      deletions.splice(deletions.indexOf(restored), 1);
+      showUndo();
+      reset();
+      dx.notice('Post restored.');
+      if (!deletions.length) document.getElementById('status-' + restored.id + '-control')?.focus({ preventScroll: true });
+    } catch (err) {
+      dx.notice(err.message, true);
+    } finally {
+      e.target.disabled = false;
+    }
+  });
+  dx.views.planner = { draw };
 })();
 
 ;
@@ -611,9 +975,9 @@ const scriptSync = (() => {
 ;
 // Local-first writing library with revision-checked personal account sync.
 (() => {
-  const {$, esc} = dx;
+  const { $, esc } = dx;
   const view = $('#v-scripts'), editor = $('#sc-editor'), body = $('#sc-body');
-  const fields = {title: $('#sc-title'), body, audience: $('#sc-audience'), takeaway: $('#sc-takeaway'), notes: $('#sc-notes'), stage: $('#sc-stage'), pace: $('#sc-pace')};
+  const fields = { title: $('#sc-title'), body, audience: $('#sc-audience'), takeaway: $('#sc-takeaway'), notes: $('#sc-notes'), stage: $('#sc-stage'), pace: $('#sc-pace') };
   const templates = {
     blank: '',
     video: '## Hook\n[Open with a specific question, surprise or result.]\n\n\n## The promise\n[What will the viewer know or be able to do by the end?]\n\n\n## The story\n[Build your main points with examples and visual moments.]\n\n\n## The payoff\n[Deliver on the promise. Make the takeaway clear.]\n\n\n## Call to action\n[Give the viewer one useful next step.]\n',
@@ -623,7 +987,9 @@ const scriptSync = (() => {
   };
   let key, raw = null, docs = [], active = null, blocked = false, unsaved = false, deleted = [], rendered = false;
   const current = () => docs.find(d => d.id === active);
-  const message = text => { $('#sc-save-state').textContent = text; };
+  const message = text => {
+    $('#sc-save-state').textContent = text;
+  };
   let syncBase = {}, syncState = 'Saved on this device', syncTimer, syncing = false;
   function syncStatus(text) {
     syncState = text;
@@ -635,14 +1001,17 @@ const scriptSync = (() => {
     syncTimer = setTimeout(syncScripts, delay);
   }
   function writeLibrary(nextDocs, nextBase) {
-    const next = JSON.stringify({version: 1, scripts: nextDocs, syncBase: nextBase});
+    const next = JSON.stringify({ version: 1, scripts: nextDocs, syncBase: nextBase });
     if (next !== raw) localStorage.setItem(key, next);
     raw = next;
     syncBase = nextBase;
   }
   async function syncScripts() {
     if (!key || !dx.user || blocked || unsaved || syncing || !window.vedhemSb) return;
-    if (!navigator.onLine) { syncStatus('Saved on this device · waiting for connection'); return; }
+    if (!navigator.onLine) {
+      syncStatus('Saved on this device · waiting for connection');
+      return;
+    }
     const userId = dx.user.id;
     if (key !== 'vedhem-scripts-v1:' + userId) return;
     syncing = true;
@@ -665,13 +1034,16 @@ const scriptSync = (() => {
       const shared = await scriptSync.index(merged.docs);
       if (dx.user?.id !== userId || blocked || unsaved || raw !== originalRaw || localStorage.getItem(key) !== raw) return;
       if (!scriptSync.same(shared, cloud)) {
-        const values = {scripts: merged.docs, revision: (remote.data?.revision || 0) + 1};
+        const values = { scripts: merged.docs, revision: (remote.data?.revision || 0) + 1 };
         const change = remote.data
           ? table().update(values).eq('user_id', userId).eq('revision', remote.data.revision)
-          : table().insert({...values, user_id: userId});
+          : table().insert({ ...values, user_id: userId });
         const saved = await request(change.select('revision'));
         if (saved.error && saved.error.code !== '23505') throw saved.error;
-        if (!saved.data) { queueSync(); return; }
+        if (!saved.data) {
+          queueSync();
+          return;
+        }
       }
 
       // Keep edits made while the cloud write was in flight.
@@ -705,44 +1077,78 @@ const scriptSync = (() => {
       if (dx.user?.id !== userId || unsaved || blocked) return;
       const unavailable = ['42P01', 'PGRST205', '42501'].includes(error.code);
       syncStatus(unavailable ? 'Saved on this device · account sync unavailable' : 'Saved on this device · sync will retry');
-    } finally { syncing = false; }
+    } finally {
+      syncing = false;
+    }
   }
   addEventListener('online', () => queueSync(0));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && key) queueSync(0); });
-  setInterval(() => { if (key && !document.hidden) queueSync(0); }, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && key) queueSync(0);
+  });
+  setInterval(() => {
+    if (key && !document.hidden) queueSync(0);
+  }, 30000);
   const spoken = text => text.replace(/^#{1,6}\s+.*$/gm, '').replace(/\[[^\]]*\]/g, '').trim();
   const wordCount = text => (text.match(/[\p{L}\p{N}]+(?:['’’-][\p{L}\p{N}]+)*/gu) || []).length;
   const download = (text, name, type) => {
-    const url = URL.createObjectURL(new Blob([text], {type})), a = document.createElement('a');
-    a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const url = URL.createObjectURL(new Blob([text], { type })), a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  const filename = doc => (doc.title || 'Untitled script').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0,80) || 'script';
+  const filename = doc => (doc.title || 'Untitled script').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 80) || 'script';
   function recovery(text) {
-    blocked = true; if (current()) { editor.hidden = false; $('#sc-library-screen').hidden = true; } $('#sc-recovery').hidden = false; $('#sc-recovery-text').textContent = text;
-    message('Not saved · action needed'); dx.notice(text, true);
+    blocked = true;
+    if (current()) {
+      editor.hidden = false;
+      $('#sc-library-screen').hidden = true;
+    }
+    $('#sc-recovery').hidden = false;
+    $('#sc-recovery-text').textContent = text;
+    message('Not saved · action needed');
+    dx.notice(text, true);
   }
   function load() {
     try {
-      const stored = localStorage.getItem(key), parsed = stored ? JSON.parse(stored) : {scripts: []};
+      const stored = localStorage.getItem(key), parsed = stored ? JSON.parse(stored) : { scripts: [] };
       if (!Array.isArray(parsed.scripts) || parsed.scripts.some(d => !d || typeof d.id !== 'string' || typeof d.body !== 'string')) throw Error();
-      docs = parsed.scripts.map(d => ({...d, planId: typeof d.planId === 'string' ? d.planId : '', title: String(d.title || '').slice(0,160), audience: String(d.audience || ''), takeaway: String(d.takeaway || ''), notes: String(d.notes || ''), stage: ['draft','ready','recorded'].includes(d.stage) ? d.stage : 'draft', pace: Math.min(220,Math.max(80,Number(d.pace)||140))}));
+      docs = parsed.scripts.map(d => ({ ...d, planId: typeof d.planId === 'string' ? d.planId : '', title: String(d.title || '').slice(0, 160), audience: String(d.audience || ''), takeaway: String(d.takeaway || ''), notes: String(d.notes || ''), stage: ['draft', 'ready', 'recorded'].includes(d.stage) ? d.stage : 'draft', pace: Math.min(220, Math.max(80, Number(d.pace) || 140)) }));
       syncBase = parsed.syncBase && typeof parsed.syncBase === 'object' ? parsed.syncBase : {};
-      raw = stored; blocked = false; unsaved = false; $('#sc-recovery').hidden = true;
+      raw = stored;
+      blocked = false;
+      unsaved = false;
+      $('#sc-recovery').hidden = true;
       return true;
-    } catch { recovery('Your saved scripts could not be read. Your existing storage has not been overwritten. Export any open script before reloading.'); return false; }
+    } catch {
+      recovery('Your saved scripts could not be read. Your existing storage has not been overwritten. Export any open script before reloading.');
+      return false;
+    }
   }
   function persist() {
     unsaved = true;
     if (blocked) return false;
     try {
-      if (localStorage.getItem(key) !== raw) { recovery('Scripts changed in another tab. Your open version is kept here. Save it as a new copy or load the saved scripts.'); return false; }
-      writeLibrary(docs, syncBase); unsaved = false; syncStatus('Saved on this device · waiting to sync'); queueSync(); document.dispatchEvent(new Event('scriptschange')); return true;
-    } catch { message('Not saved · export a copy'); dx.notice('Script storage is unavailable or full. Keep this tab open and export your scripts before leaving.', true); return false; }
+      if (localStorage.getItem(key) !== raw) {
+        recovery('Scripts changed in another tab. Your open version is kept here. Save it as a new copy or load the saved scripts.');
+        return false;
+      }
+      writeLibrary(docs, syncBase);
+      unsaved = false;
+      syncStatus('Saved on this device · waiting to sync');
+      queueSync();
+      document.dispatchEvent(new Event('scriptschange'));
+      return true;
+    } catch {
+      message('Not saved · export a copy');
+      dx.notice('Script storage is unavailable or full. Keep this tab open and export your scripts before leaving.', true);
+      return false;
+    }
   }
   function list() {
     const q = $('#sc-search').value.trim().toLocaleLowerCase(), filter = $('#sc-filter').value;
-    const matches = docs.filter(d => (filter === 'all' || (filter === 'pinned' ? d.pinned : d.stage === filter)) && [d.title,d.body,d.audience,d.notes,d.takeaway].join(' ').toLocaleLowerCase().includes(q))
-      .sort((a,b) => Number(!!b.pinned)-Number(!!a.pinned) || (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+    const matches = docs.filter(d => (filter === 'all' || (filter === 'pinned' ? d.pinned : d.stage === filter)) && [d.title, d.body, d.audience, d.notes, d.takeaway].join(' ').toLocaleLowerCase().includes(q))
+      .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || (b.updatedAt || '').localeCompare(a.updatedAt || ''));
     $('#sc-count').textContent = docs.length;
     $('.sc-library-summary>span:last-child').textContent = docs.some(d => d.pinned) ? 'Pinned first · Recently edited' : 'Most recently edited first';
     $('#sc-results').textContent = `${matches.length} ${matches.length === 1 ? 'script' : 'scripts'}${q || filter !== 'all' ? ' found' : ''}`;
@@ -751,146 +1157,284 @@ const scriptSync = (() => {
     $('#sc-list').innerHTML = matches.map(d => {
       const words = wordCount(spoken(d.body)), seconds = Math.ceil(words / d.pace * 60);
       const edited = new Date(d.updatedAt), validDate = !Number.isNaN(edited.getTime());
-      const dateLabel = validDate ? (edited.toDateString() === new Date().toDateString() ? 'Today' : edited.toLocaleDateString(undefined,{month:'short',day:'numeric'})) : '—';
-      return `<button type="button" class="sc-list-item" data-sc-id="${esc(d.id)}"><span class="sc-item-main"><span class="sc-item-icon" aria-hidden="true"><svg class="i"><use href="#i-script"/></svg></span><span class="sc-item-copy"><b>${esc(d.title || 'Untitled script')}${d.pinned ? ' · Pinned' : ''}</b><span>${esc(spoken(d.body).replace(/\s+/g,' ').slice(0,100) || 'No words yet. An idea waiting to happen.')}</span></span></span><span class="sc-stage-badge" data-stage="${d.stage}">${{draft:'Draft',ready:'Ready to record',recorded:'Recorded'}[d.stage]}</span><span class="sc-item-length">${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}<small>${words} words</small></span><span class="sc-item-date">${esc(dateLabel)}</span></button>`;
+      const dateLabel = validDate ? (edited.toDateString() === new Date().toDateString() ? 'Today' : edited.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) : '—';
+      return `<button type="button" class="sc-list-item" data-sc-id="${esc(d.id)}"><span class="sc-item-main"><span class="sc-item-icon" aria-hidden="true"><svg class="i"><use href="#i-script"/></svg></span><span class="sc-item-copy"><b>${esc(d.title || 'Untitled script')}${d.pinned ? ' · Pinned' : ''}</b><span>${esc(spoken(d.body).replace(/\s+/g, ' ').slice(0, 100) || 'No words yet. An idea waiting to happen.')}</span></span></span><span class="sc-stage-badge" data-stage="${d.stage}">${{ draft: 'Draft', ready: 'Ready to record', recorded: 'Recorded' }[d.stage]}</span><span class="sc-item-length">${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}<small>${words} words</small></span><span class="sc-item-date">${esc(dateLabel)}</span></button>`;
     }).join('') || (docs.length ? '<p class="sc-no-results">No matching scripts. Try another search or filter.</p>' : '');
   }
   function resizeWriting() {
     if (editor.hidden || body.offsetParent === null) return;
-    for (const field of [fields.title,body]) { field.style.height = 'auto'; field.style.height = field.scrollHeight+'px'; }
+    for (const field of [fields.title, body]) {
+      field.style.height = 'auto';
+      field.style.height = field.scrollHeight + 'px';
+    }
   }
   function details(on, restoreFocus = false) {
     $('#sc-details').hidden = !on;
-    $('.sc-editor-layout').classList.toggle('sc-details-open',on);
-    $('#sc-details-toggle').setAttribute('aria-expanded',String(on));
+    $('.sc-editor-layout').classList.toggle('sc-details-open', on);
+    $('#sc-details-toggle').setAttribute('aria-expanded', String(on));
     window.dxSelects?.close();
     if (restoreFocus) $('#sc-details-toggle').focus();
     requestAnimationFrame(resizeWriting);
   }
   function library() {
-    if (blocked) { dx.notice('Resolve the storage notice or export your open script before returning to the library.',true); return; }
-    focusMode(false); details(false); editor.hidden = true; $('#sc-library-screen').hidden = false;
-    try { sessionStorage.removeItem(key+':open'); } catch {}
-    list(); scrollTo({top:0,behavior:'instant'});
+    if (blocked) {
+      dx.notice('Resolve the storage notice or export your open script before returning to the library.', true);
+      return;
+    }
+    focusMode(false);
+    details(false);
+    editor.hidden = true;
+    $('#sc-library-screen').hidden = false;
+    try {
+      sessionStorage.removeItem(key + ':open');
+    } catch { }
+    list();
+    scrollTo({ top: 0, behavior: 'instant' });
     const previous = [...document.querySelectorAll('[data-sc-id]')].find(el => el.dataset.scId === active);
-    (previous || $('#sc-new')).focus({preventScroll:true});
+    (previous || $('#sc-new')).focus({ preventScroll: true });
   }
 
   function stats() {
-    const doc = current(); if (!doc) return;
+    const doc = current();
+    if (!doc) return;
     const words = wordCount(spoken(body.value)), seconds = Math.ceil(words / doc.pace * 60);
     $('#sc-words').textContent = `${words} ${words === 1 ? 'word' : 'words'}`;
-    $('#sc-duration').textContent = `~${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')} spoken`;
-    const headings = [...body.value.matchAll(/^#{1,6}\s+(.+)$/gm)].slice(0,100);
+    $('#sc-duration').textContent = `~${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} spoken`;
+    const headings = [...body.value.matchAll(/^#{1,6}\s+(.+)$/gm)].slice(0, 100);
     $('#sc-outline').innerHTML = headings.length ? headings.map(h => `<button type="button" data-sc-offset="${h.index}">${esc(h[1])}</button>`).join('') : '<p>Add ## headings to give your story a shape.</p>';
   }
   function show(id) {
-    rendered = true; active = id; const doc = current();
-    editor.hidden = !doc; $('#sc-library-screen').hidden = !!doc;
-    details(false); $('#sc-find-panel').hidden = true; $('#sc-find-toggle').setAttribute('aria-expanded','false');
-    try { doc ? sessionStorage.setItem(key+':open',doc.id) : sessionStorage.removeItem(key+':open'); } catch {}
+    rendered = true;
+    active = id;
+    const doc = current();
+    editor.hidden = !doc;
+    $('#sc-library-screen').hidden = !!doc;
+    details(false);
+    $('#sc-find-panel').hidden = true;
+    $('#sc-find-toggle').setAttribute('aria-expanded', 'false');
+    try {
+      doc ? sessionStorage.setItem(key + ':open', doc.id) : sessionStorage.removeItem(key + ':open');
+    } catch { }
     if (doc) {
       for (const [name, el] of Object.entries(fields)) el.value = doc[name] ?? '';
-      $('#sc-pin').setAttribute('aria-pressed', !!doc.pinned); $('#sc-pin').textContent = doc.pinned ? 'Pinned' : 'Pin script';
+      $('#sc-pin').setAttribute('aria-pressed', !!doc.pinned);
+      $('#sc-pin').textContent = doc.pinned ? 'Pinned' : 'Pin script';
       if (!blocked) message(unsaved ? 'Not saved · export a copy' : syncState);
-      stats(); window.dxSelects?.refresh(editor);
+      stats();
+      window.dxSelects?.refresh(editor);
     }
-    $('#sc-link-status').textContent = ''; renderPlanLink(); list(); requestAnimationFrame(resizeWriting);
+    $('#sc-link-status').textContent = '';
+    renderPlanLink();
+    list();
+    requestAnimationFrame(resizeWriting);
   }
   function update() {
-    const doc = current(); if (!doc) return;
+    const doc = current();
+    if (!doc) return;
     const previousStage = doc.stage;
-    for (const [name, el] of Object.entries(fields)) doc[name] = name === 'pace' ? Math.min(220,Math.max(80,Number(el.value)||140)) : el.value;
-    doc.updatedAt = new Date().toISOString(); const saved = persist(); stats(); list(); resizeWriting(); renderPlanLink();
+    for (const [name, el] of Object.entries(fields)) doc[name] = name === 'pace' ? Math.min(220, Math.max(80, Number(el.value) || 140)) : el.value;
+    doc.updatedAt = new Date().toISOString();
+    const saved = persist();
+    stats();
+    list();
+    resizeWriting();
+    renderPlanLink();
     if (saved && previousStage !== doc.stage && doc.stage !== 'draft') syncScriptTask(doc).catch(error => $('#sc-link-status').textContent = error.message);
   }
   function add(template = 'blank', source) {
-    if (blocked) { dx.notice('Resolve the script storage notice before creating another script.', true); return; }
-    if (docs.length >= 100) { dx.notice('Your library holds 100 scripts. Export and remove finished scripts to make room.', true); return; }
+    if (blocked) {
+      dx.notice('Resolve the script storage notice before creating another script.', true);
+      return;
+    }
+    if (docs.length >= 100) {
+      dx.notice('Your library holds 100 scripts. Export and remove finished scripts to make room.', true);
+      return;
+    }
     const now = new Date().toISOString();
-    const doc = {title:'',body:templates[template] ?? '',audience:'',takeaway:'',notes:'',stage:'draft',pace:140,pinned:false,...source,id:crypto.randomUUID(),createdAt:now,updatedAt:now};
-    docs.push(doc); const saved = persist(); $('#sc-search').value = ''; $('#sc-filter').value = 'all'; $('#sc-filter').dispatchEvent(new Event('change')); show(doc.id); $('#sc-title').focus(); return saved ? doc : null;
+    const doc = { title: '', body: templates[template] ?? '', audience: '', takeaway: '', notes: '', stage: 'draft', pace: 140, pinned: false, ...source, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
+    docs.push(doc);
+    const saved = persist();
+    $('#sc-search').value = '';
+    $('#sc-filter').value = 'all';
+    $('#sc-filter').dispatchEvent(new Event('change'));
+    show(doc.id);
+    $('#sc-title').focus();
+    return saved ? doc : null;
   }
   function focusMode(on) {
-    if(on) details(false);
-    view.classList.toggle('sc-focused',on); $('#sc-focus').setAttribute('aria-pressed',on); $('#sc-focus').textContent = on ? 'Exit focus' : 'Focus';
+    if (on) details(false);
+    view.classList.toggle('sc-focused', on);
+    $('#sc-focus').setAttribute('aria-pressed', on);
+    $('#sc-focus').textContent = on ? 'Exit focus' : 'Focus';
     $('#dx-side').inert = on || (innerWidth < 860 && !$('.dx').classList.contains('open'));
-    $('.dx-top').inert = on; $('.workspace-meta').inert = on;
+    $('.dx-top').inert = on;
+    $('.workspace-meta').inert = on;
     requestAnimationFrame(resizeWriting);
   }
   const openTemplates = () => $('#sc-template-dialog').showModal();
-  $('#sc-new').addEventListener('click',openTemplates); $('#sc-start').addEventListener('click',openTemplates);
-  $('#sc-template-close').addEventListener('click',() => $('#sc-template-dialog').close());
-  document.querySelectorAll('[data-sc-template]').forEach(b => b.addEventListener('click',() => { $('#sc-template-dialog').close(); add(b.dataset.scTemplate); }));
-  Object.values(fields).forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input',update));
-  $('#sc-pace').addEventListener('change',() => { if(current()) $('#sc-pace').value = current().pace; });
-  $('#sc-back').addEventListener('click',library);
-  $('#sc-details-toggle').addEventListener('click',() => { const on = $('#sc-details').hidden; details(on); if(on && innerWidth < 860) $('#sc-details-close').focus(); });
-  $('#sc-details-close').addEventListener('click',() => details(false,true));
-  $('#sc-find-close').addEventListener('click',() => { $('#sc-find-panel').hidden = true; $('#sc-find-toggle').setAttribute('aria-expanded','false'); $('#sc-find-toggle').focus(); });
-  addEventListener('resize',() => requestAnimationFrame(resizeWriting));
-  $('#sc-search').addEventListener('input',list); $('#sc-filter').addEventListener('change',list);
-  $('#sc-list').addEventListener('click',e => {
-    const button = e.target.closest('[data-sc-id]'); if (!button) return;
-    if (blocked) { dx.notice('Save your open version as a new copy or load saved scripts before switching.', true); return; }
-    show(button.dataset.scId); scrollTo({top:0,behavior:'instant'}); $('#sc-title').focus({preventScroll:true});
+  $('#sc-new').addEventListener('click', openTemplates);
+  $('#sc-start').addEventListener('click', openTemplates);
+  $('#sc-template-close').addEventListener('click', () => $('#sc-template-dialog').close());
+  document.querySelectorAll('[data-sc-template]').forEach(b => b.addEventListener('click', () => {
+    $('#sc-template-dialog').close();
+    add(b.dataset.scTemplate);
+  }));
+  Object.values(fields).forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', update));
+  $('#sc-pace').addEventListener('change', () => {
+    if (current()) $('#sc-pace').value = current().pace;
   });
-  $('#sc-pin').addEventListener('click',() => { const doc = current(); if (!doc) return; doc.pinned = !doc.pinned; persist(); $('#sc-pin').setAttribute('aria-pressed',doc.pinned); $('#sc-pin').textContent = doc.pinned ? 'Pinned' : 'Pin script'; list(); });
-  $('#sc-focus').addEventListener('click',() => focusMode(!view.classList.contains('sc-focused')));
-  $('#sc-outline').addEventListener('click',e => {
-    const button = e.target.closest('[data-sc-offset]'); if (!button) return;
+  $('#sc-back').addEventListener('click', library);
+  $('#sc-details-toggle').addEventListener('click', () => {
+    const on = $('#sc-details').hidden;
+    details(on);
+    if (on && innerWidth < 860) $('#sc-details-close').focus();
+  });
+  $('#sc-details-close').addEventListener('click', () => details(false, true));
+  $('#sc-find-close').addEventListener('click', () => {
+    $('#sc-find-panel').hidden = true;
+    $('#sc-find-toggle').setAttribute('aria-expanded', 'false');
+    $('#sc-find-toggle').focus();
+  });
+  addEventListener('resize', () => requestAnimationFrame(resizeWriting));
+  $('#sc-search').addEventListener('input', list);
+  $('#sc-filter').addEventListener('change', list);
+  $('#sc-list').addEventListener('click', e => {
+    const button = e.target.closest('[data-sc-id]');
+    if (!button) return;
+    if (blocked) {
+      dx.notice('Save your open version as a new copy or load saved scripts before switching.', true);
+      return;
+    }
+    show(button.dataset.scId);
+    scrollTo({ top: 0, behavior: 'instant' });
+    $('#sc-title').focus({ preventScroll: true });
+  });
+  $('#sc-pin').addEventListener('click', () => {
+    const doc = current();
+    if (!doc) return;
+    doc.pinned = !doc.pinned;
+    persist();
+    $('#sc-pin').setAttribute('aria-pressed', doc.pinned);
+    $('#sc-pin').textContent = doc.pinned ? 'Pinned' : 'Pin script';
+    list();
+  });
+  $('#sc-focus').addEventListener('click', () => focusMode(!view.classList.contains('sc-focused')));
+  $('#sc-outline').addEventListener('click', e => {
+    const button = e.target.closest('[data-sc-offset]');
+    if (!button) return;
     const at = Number(button.dataset.scOffset);
     if (innerWidth < 860) details(false);
     requestAnimationFrame(() => {
-      body.focus({preventScroll:true}); body.setSelectionRange(at,body.value.indexOf('\n',at) < 0 ? body.value.length : body.value.indexOf('\n',at));
-      const columns = Math.max(20,body.clientWidth / (parseFloat(getComputedStyle(body).fontSize)*.52));
-      const lines = body.value.slice(0,at).split('\n').reduce((sum,line) => sum + Math.max(1,Math.ceil(line.length/columns)),0);
-      const top = body.getBoundingClientRect().top + (lines-1)*parseFloat(getComputedStyle(body).lineHeight)-180;
+      body.focus({ preventScroll: true });
+      body.setSelectionRange(at, body.value.indexOf('\n', at) < 0 ? body.value.length : body.value.indexOf('\n', at));
+      const columns = Math.max(20, body.clientWidth / (parseFloat(getComputedStyle(body).fontSize) * .52));
+      const lines = body.value.slice(0, at).split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / columns)), 0);
+      const top = body.getBoundingClientRect().top + (lines - 1) * parseFloat(getComputedStyle(body).lineHeight) - 180;
       if (view.classList.contains('sc-focused')) view.scrollTop += top;
-      else scrollBy({top,behavior:'instant'});
+      else scrollBy({ top, behavior: 'instant' });
     });
   });
   function insert(text) {
-    if (body.value.length - (body.selectionEnd-body.selectionStart) + text.length > body.maxLength) { message('Script limit reached · 100,000 characters'); return; }
+    if (body.value.length - (body.selectionEnd - body.selectionStart) + text.length > body.maxLength) {
+      message('Script limit reached · 100,000 characters');
+      return;
+    }
     body.focus();
     // Native editing preserves the browser undo stack; the fallback handles other engines.
-    if (!document.execCommand('insertText',false,text)) { body.setRangeText(text,body.selectionStart,body.selectionEnd,'end'); update(); }
+    if (!document.execCommand('insertText', false, text)) {
+      body.setRangeText(text, body.selectionStart, body.selectionEnd, 'end');
+      update();
+    }
   }
   document.querySelectorAll('[data-sc-insert]').forEach(b => {
-    b.addEventListener('mousedown',e => e.preventDefault());
-    b.addEventListener('click',() => insert(b.dataset.scInsert === 'heading' ? '\n\n## New section\n' : '[Visual: describe the shot]'));
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', () => insert(b.dataset.scInsert === 'heading' ? '\n\n## New section\n' : '[Visual: describe the shot]'));
   });
-  $('#sc-find-toggle').addEventListener('click',() => { const panel = $('#sc-find-panel'); panel.hidden = !panel.hidden; $('#sc-find-toggle').setAttribute('aria-expanded',!panel.hidden); if (!panel.hidden) $('#sc-find').focus(); });
-  $('#sc-find-next').addEventListener('click',() => {
-    const q = $('#sc-find').value; if (!q) { $('#sc-find-status').textContent = 'Enter text to find.'; return; }
+  $('#sc-find-toggle').addEventListener('click', () => {
+    const panel = $('#sc-find-panel');
+    panel.hidden = !panel.hidden;
+    $('#sc-find-toggle').setAttribute('aria-expanded', !panel.hidden);
+    if (!panel.hidden) $('#sc-find').focus();
+  });
+  $('#sc-find-next').addEventListener('click', () => {
+    const q = $('#sc-find').value;
+    if (!q) {
+      $('#sc-find-status').textContent = 'Enter text to find.';
+      return;
+    }
     const text = body.value.toLocaleLowerCase(), needle = q.toLocaleLowerCase();
-    let at = text.indexOf(needle,body.selectionEnd); if (at < 0) at = text.indexOf(needle);
+    let at = text.indexOf(needle, body.selectionEnd);
+    if (at < 0) at = text.indexOf(needle);
     $('#sc-find-status').textContent = at < 0 ? 'No matches.' : 'Match selected in your script.';
-    if (at >= 0) { body.focus(); body.setSelectionRange(at,at+q.length); }
+    if (at >= 0) {
+      body.focus();
+      body.setSelectionRange(at, at + q.length);
+    }
   });
-  $('#sc-replace').addEventListener('click',() => {
-    const q = $('#sc-find').value; if (!q) { $('#sc-find-status').textContent = 'Enter text to find.'; return; }
-    const pattern = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'), matches = [...body.value.matchAll(pattern)].length;
-    const next = body.value.replace(pattern,() => $('#sc-replacement').value);
-    if (next.length > body.maxLength) { $('#sc-find-status').textContent = 'Replacement exceeds the script length limit.'; return; }
-    if (matches) { body.focus(); body.select(); insert(next); }
+  $('#sc-replace').addEventListener('click', () => {
+    const q = $('#sc-find').value;
+    if (!q) {
+      $('#sc-find-status').textContent = 'Enter text to find.';
+      return;
+    }
+    const pattern = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), matches = [...body.value.matchAll(pattern)].length;
+    const next = body.value.replace(pattern, () => $('#sc-replacement').value);
+    if (next.length > body.maxLength) {
+      $('#sc-find-status').textContent = 'Replacement exceeds the script length limit.';
+      return;
+    }
+    if (matches) {
+      body.focus();
+      body.select();
+      insert(next);
+    }
     $('#sc-find-status').textContent = `${matches} ${matches === 1 ? 'replacement' : 'replacements'} made. Undo in the editor to revert.`;
   });
-  $('#sc-duplicate').addEventListener('click',() => { const doc = current(); if(doc) add('blank',{...doc,planId:'',title:(doc.title || 'Untitled script').slice(0,153)+' (copy)'}); });
-  $('#sc-delete').addEventListener('click',() => {
-    const doc = current(); if (!doc || blocked) return;
+  $('#sc-duplicate').addEventListener('click', () => {
+    const doc = current();
+    if (doc) add('blank', { ...doc, planId: '', title: (doc.title || 'Untitled script').slice(0, 153) + ' (copy)' });
+  });
+  $('#sc-delete').addEventListener('click', () => {
+    const doc = current();
+    if (!doc || blocked) return;
     if (!confirm(`Delete “${doc.title || 'Untitled script'}”? You can undo this until you leave this page.`)) return;
-    deleted.push(structuredClone(doc)); docs = docs.filter(d => d.id !== doc.id); persist(); show(docs[0]?.id || null); focusMode(false); $('#sc-undo').hidden = false;
+    deleted.push(structuredClone(doc));
+    docs = docs.filter(d => d.id !== doc.id);
+    persist();
+    show(docs[0]?.id || null);
+    focusMode(false);
+    $('#sc-undo').hidden = false;
   });
-  $('#sc-undo-button').addEventListener('click',() => { if (!deleted.length || blocked) return; if (docs.length >= 100) { dx.notice('Remove a script before restoring this one.',true); return; } const restored = deleted.pop(); docs.push(restored); persist(); show(restored.id); $('#sc-undo').hidden = !deleted.length; });
-  $('#sc-copy').addEventListener('click',async() => { try { await navigator.clipboard.writeText(current().body); message('Script copied'); } catch { message('Copy unavailable · select the text or export it'); } });
-  for (const [selector,extension] of [['#sc-export','txt'],['#sc-markdown','md']]) $(selector).addEventListener('click',() => {
-    const doc = current(); if (doc) download(`${extension === 'md' ? '# ' : ''}${doc.title || 'Untitled script'}\n\n${doc.body}`,filename(doc)+'.'+extension,'text/plain;charset=utf-8');
+  $('#sc-undo-button').addEventListener('click', () => {
+    if (!deleted.length || blocked) return;
+    if (docs.length >= 100) {
+      dx.notice('Remove a script before restoring this one.', true);
+      return;
+    }
+    const restored = deleted.pop();
+    docs.push(restored);
+    persist();
+    show(restored.id);
+    $('#sc-undo').hidden = !deleted.length;
   });
-  $('#sc-backup').addEventListener('click',() => download(JSON.stringify({version:1,exportedAt:new Date().toISOString(),scripts:docs},null,2),'vedhem-scripts-'+dx.day()+'.json','application/json'));
-  $('#sc-import').addEventListener('click',() => $('#sc-import-file').click());
-  $('#sc-import-file').addEventListener('change',async e => {
-    const file = e.target.files[0]; e.target.value = ''; if (!file || blocked) return;
+  $('#sc-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(current().body);
+      message('Script copied');
+    } catch {
+      message('Copy unavailable · select the text or export it');
+    }
+  });
+  for (const [selector, extension] of [['#sc-export', 'txt'], ['#sc-markdown', 'md']]) $(selector).addEventListener('click', () => {
+    const doc = current();
+    if (doc) download(`${extension === 'md' ? '# ' : ''}${doc.title || 'Untitled script'}\n\n${doc.body}`, filename(doc) + '.' + extension, 'text/plain;charset=utf-8');
+  });
+  $('#sc-backup').addEventListener('click', () => download(JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), scripts: docs }, null, 2), 'vedhem-scripts-' + dx.day() + '.json', 'application/json'));
+  $('#sc-import').addEventListener('click', () => $('#sc-import-file').click());
+  $('#sc-import-file').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file || blocked) return;
     try {
       if (file.size > 12000000) throw Error('This backup is too large. Import a file smaller than 12 MB.');
       const data = JSON.parse(await file.text());
@@ -898,160 +1442,299 @@ const scriptSync = (() => {
       if (data.scripts.length + docs.length > 100) throw Error('The imported scripts would exceed the 100-script library limit.');
       const imported = data.scripts.map(d => {
         if (!d || typeof d.body !== 'string' || d.body.length > 100000) throw Error('A script in this backup is invalid or too long.');
-        return {id:crypto.randomUUID(), title:String(d.title || '').slice(0,160), body:d.body, audience:String(d.audience || '').slice(0,400), takeaway:String(d.takeaway || '').slice(0,500), notes:String(d.notes || '').slice(0,6000), stage:['draft','ready','recorded'].includes(d.stage) ? d.stage : 'draft', pace:Math.min(220,Math.max(80,Number(d.pace)||140)), pinned:!!d.pinned, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString()};
+        return { id: crypto.randomUUID(), title: String(d.title || '').slice(0, 160), body: d.body, audience: String(d.audience || '').slice(0, 400), takeaway: String(d.takeaway || '').slice(0, 500), notes: String(d.notes || '').slice(0, 6000), stage: ['draft', 'ready', 'recorded'].includes(d.stage) ? d.stage : 'draft', pace: Math.min(220, Math.max(80, Number(d.pace) || 140)), pinned: !!d.pinned, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
       });
       if (blocked) throw Error('Scripts changed while the backup was loading. Resolve the storage notice and try again.');
-      docs.push(...imported); const saved = persist(); show(imported[0].id);
+      docs.push(...imported);
+      const saved = persist();
+      show(imported[0].id);
       if (saved) dx.notice(`${imported.length} scripts imported as new copies. Existing scripts kept.`);
-    } catch (error) { dx.notice(error instanceof SyntaxError ? 'This file is not a valid JSON backup.' : error.message,true); }
+    } catch (error) {
+      dx.notice(error instanceof SyntaxError ? 'This file is not a valid JSON backup.' : error.message, true);
+    }
   });
-  $('#sc-reload').addEventListener('click',() => { if (!confirm('Load the scripts saved on this device? Export your open version first if you want to keep it.')) return; if(load()) show(docs[0]?.id || null); });
-  $('#sc-recover-copy').addEventListener('click',() => {
-    const copy = current() && structuredClone(current()); if (!copy) return;
+  $('#sc-reload').addEventListener('click', () => {
+    if (!confirm('Load the scripts saved on this device? Export your open version first if you want to keep it.')) return;
+    if (load()) show(docs[0]?.id || null);
+  });
+  $('#sc-recover-copy').addEventListener('click', () => {
+    const copy = current() && structuredClone(current());
+    if (!copy) return;
     // Keep the open version if saved data cannot be read or the library is full.
     const previous = docs;
     if (!load()) return;
-    if (docs.length >= 100) { docs = previous; recovery('The saved library is full. Export your open script, then load saved scripts to make room.'); return; }
-    add('blank',{...copy,planId:'',title:(copy.title || 'Untitled script').slice(0,148)+' (recovered)'});
+    if (docs.length >= 100) {
+      docs = previous;
+      recovery('The saved library is full. Export your open script, then load saved scripts to make room.');
+      return;
+    }
+    add('blank', { ...copy, planId: '', title: (copy.title || 'Untitled script').slice(0, 148) + ' (recovered)' });
   });
-  addEventListener('storage',e => {
+  addEventListener('storage', e => {
     if (!key || (e.key !== key && e.key !== null) || e.newValue === raw) return;
     if (e.newValue && !unsaved && !blocked) {
       try {
         const next = JSON.parse(e.newValue), previous = JSON.parse(raw || '{"scripts":[]}');
         if (JSON.stringify(next.scripts) === JSON.stringify(previous.scripts)) {
-          raw = e.newValue; syncBase = next.syncBase || {}; return;
+          raw = e.newValue;
+          syncBase = next.syncBase || {};
+          return;
         }
-      } catch {}
+      } catch { }
     }
     if (current()) recovery('Scripts changed in another tab. Your open version is kept here. Save it as a new copy or load the saved scripts.');
     else if (load()) show(docs[0]?.id || null);
   });
-  addEventListener('beforeunload',e => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
-  addEventListener('hashchange',() => { if (location.hash !== '#scripts') { focusMode(false); $('#sc-prompter').close(); } });
-  document.addEventListener('keydown',e => {
+  addEventListener('beforeunload', e => {
+    if (unsaved) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+  addEventListener('hashchange', () => {
+    if (location.hash !== '#scripts') {
+      focusMode(false);
+      $('#sc-prompter').close();
+    }
+  });
+  document.addEventListener('keydown', e => {
     if (view.hidden) return;
     if (e.key === 'Escape') {
-      if (!$('#sc-details').hidden) details(false,true);
+      if (!$('#sc-details').hidden) details(false, true);
       else if (!$('#sc-find-panel').hidden) $('#sc-find-close').click();
-      else if ([...document.querySelectorAll('.sc-menu')].some(menu => menu.open)) document.querySelectorAll('.sc-menu').forEach(menu => menu.open=false);
+      else if ([...document.querySelectorAll('.sc-menu')].some(menu => menu.open)) document.querySelectorAll('.sc-menu').forEach(menu => menu.open = false);
       else focusMode(false);
     }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if(current()) persist(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      if (current()) persist();
+    }
   });
   // The rehearsal view never starts moving automatically, including with reduced motion.
   let frame = 0, last = 0, position = 0, running = false;
   const prompter = $('#sc-prompter'), scroll = $('#sc-prompter-scroll');
-  function pause() { running = false; cancelAnimationFrame(frame); $('#sc-play').textContent = 'Start scrolling'; }
+  function pause() {
+    running = false;
+    cancelAnimationFrame(frame);
+    $('#sc-play').textContent = 'Start scrolling';
+  }
   function tick(time) {
     if (!running) return;
-    position += Math.min(time-last,100) / 1000 * Number($('#sc-speed').value); scroll.scrollTop = position; last = time;
-    if (scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight-1) { pause(); return; }
+    position += Math.min(time - last, 100) / 1000 * Number($('#sc-speed').value);
+    scroll.scrollTop = position;
+    last = time;
+    if (scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 1) {
+      pause();
+      return;
+    }
     frame = requestAnimationFrame(tick);
   }
-  $('#sc-read').addEventListener('click',() => {
-    const doc = current(); if (!doc) return;
-    if (!spoken(doc.body)) { message('Add some spoken words to rehearse'); return; }
-    $('#sc-prompter-title').textContent = doc.title || 'Rehearse your script'; $('#sc-prompter-text').textContent = spoken(doc.body); prompter.showModal(); scroll.scrollTop = 0;
+  $('#sc-read').addEventListener('click', () => {
+    const doc = current();
+    if (!doc) return;
+    if (!spoken(doc.body)) {
+      message('Add some spoken words to rehearse');
+      return;
+    }
+    $('#sc-prompter-title').textContent = doc.title || 'Rehearse your script';
+    $('#sc-prompter-text').textContent = spoken(doc.body);
+    prompter.showModal();
+    scroll.scrollTop = 0;
   });
-  $('#sc-play').addEventListener('click',() => { if (running) pause(); else { running = true; position = scroll.scrollTop; last = performance.now(); $('#sc-play').textContent = 'Pause'; frame = requestAnimationFrame(tick); } });
-  $('#sc-restart').addEventListener('click',() => { pause(); scroll.scrollTop = 0; });
-  $('#sc-size').addEventListener('input',e => $('#sc-prompter-text').style.fontSize = e.target.value+'px');
-  $('#sc-prompter-close').addEventListener('click',() => prompter.close()); prompter.addEventListener('close',pause);
-  document.addEventListener('visibilitychange',() => { if(document.hidden) pause(); });
+  $('#sc-play').addEventListener('click', () => {
+    if (running) pause(); else {
+      running = true;
+      position = scroll.scrollTop;
+      last = performance.now();
+      $('#sc-play').textContent = 'Pause';
+      frame = requestAnimationFrame(tick);
+    }
+  });
+  $('#sc-restart').addEventListener('click', () => {
+    pause();
+    scroll.scrollTop = 0;
+  });
+  $('#sc-size').addEventListener('input', e => $('#sc-prompter-text').style.fontSize = e.target.value + 'px');
+  $('#sc-prompter-close').addEventListener('click', () => prompter.close());
+  prompter.addEventListener('close', pause);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause();
+  });
   document.querySelectorAll('.sc-menu').forEach(menu => {
-    menu.addEventListener('click',e => { if(e.target.closest('button')) menu.open = false; });
-    document.addEventListener('click',e => { if(!menu.contains(e.target)) menu.open = false; });
+    menu.addEventListener('click', e => {
+      if (e.target.closest('button')) menu.open = false;
+    });
+    document.addEventListener('click', e => {
+      if (!menu.contains(e.target)) menu.open = false;
+    });
   });
   function ensure() {
     if (!dx.user) return false;
-    if (!key) { key = 'vedhem-scripts-v1:'+dx.user.id; const loaded = load(); if (loaded) queueSync(0); return loaded; }
+    if (!key) {
+      key = 'vedhem-scripts-v1:' + dx.user.id;
+      const loaded = load();
+      if (loaded) queueSync(0);
+      return loaded;
+    }
     return !blocked;
   }
   const scriptTask = task => /\b(?:write|writing|draft|finish|prepare)\b.*\bscript\b|\bscript\b.*\b(?:writing|draft)\b/i.test(task.text);
   function renderPlanLink() {
-    const doc = current(); if (!doc) return;
+    const doc = current();
+    if (!doc) return;
     const plan = dx.items.find(i => i.id === doc.planId);
     $('#sc-plan-label').textContent = plan ? plan.t : doc.planId ? 'Video plan removed · your script is kept' : 'No video plan linked';
-    $('#sc-view-plan').hidden = !plan; $('#sc-link-plan').hidden = !!plan;
+    $('#sc-view-plan').hidden = !plan;
+    $('#sc-link-plan').hidden = !!plan;
     $('#sc-unlink-plan').hidden = !doc.planId;
     $('#sc-sync-task').hidden = !plan || doc.stage === 'draft' || (plan.tasks || []).some(t => scriptTask(t) && t.done);
   }
   async function syncScriptTask(doc) {
     if (!doc.planId || doc.stage === 'draft') return;
-    const plan = dx.items.find(i => i.id === doc.planId); if (!plan) return;
+    const plan = dx.items.find(i => i.id === doc.planId);
+    if (!plan) return;
     const tasks = structuredClone(plan.tasks || []), matches = tasks.filter(scriptTask);
-    if (matches.length) { if (matches.every(t => t.done)) return; matches.forEach(t => t.done = true); }
+    if (matches.length) {
+      if (matches.every(t => t.done)) return;
+      matches.forEach(t => t.done = true);
+    }
     else {
       if (tasks.length >= 8) throw Error('Your script is saved. The plan already has 8 tasks; make room or mark its script-writing task complete manually.');
-      tasks.push({text:'Write the script & opening hook',done:true});
+      tasks.push({ text: 'Write the script & opening hook', done: true });
     }
-    await dx.saveItem({...plan,tasks});
-    $('#sc-link-status').textContent = 'Script-writing task completed in your video plan.'; renderPlanLink();
+    await dx.saveItem({ ...plan, tasks });
+    $('#sc-link-status').textContent = 'Script-writing task completed in your video plan.';
+    renderPlanLink();
   }
   function check() {
     if (!ensure() || blocked) throw Error('Resolve the script storage notice before linking a video plan.');
   }
-  function linkDialog({planId = '', scriptId = ''} = {}) {
+  function linkDialog({ planId = '', scriptId = '' } = {}) {
     check();
     $('#sc-link-error').textContent = '';
-    $('#sc-link-script').innerHTML = '<option value="">Choose a script</option>'+docs.map(d => `<option value="${esc(d.id)}">${esc(d.title || 'Untitled script')}${d.planId ? ' · linked' : ''}</option>`).join('');
-    $('#sc-link-video').innerHTML = '<option value="">Choose a video plan</option>'+dx.items.map(i => `<option value="${esc(i.id)}">${esc(i.t)}</option>`).join('');
-    $('#sc-link-script').value = scriptId; $('#sc-link-video').value = planId;
-    window.dxSelects?.refresh($('#sc-link-dialog')); $('#sc-link-dialog').showModal();
+    $('#sc-link-script').innerHTML = '<option value="">Choose a script</option>' + docs.map(d => `<option value="${esc(d.id)}">${esc(d.title || 'Untitled script')}${d.planId ? ' · linked' : ''}</option>`).join('');
+    $('#sc-link-video').innerHTML = '<option value="">Choose a video plan</option>' + dx.items.map(i => `<option value="${esc(i.id)}">${esc(i.t)}</option>`).join('');
+    $('#sc-link-script').value = scriptId;
+    $('#sc-link-video').value = planId;
+    window.dxSelects?.refresh($('#sc-link-dialog'));
+    $('#sc-link-dialog').showModal();
   }
   dx.scripts = {
     check,
-    hasScripts() { return ensure() && docs.length > 0; },
-    forPlan(id) { if (!id || !ensure()) return null; return docs.find(d => d.planId === id) || null; },
+    hasScripts() {
+      return ensure() && docs.length > 0;
+    },
+    forPlan(id) {
+      if (!id || !ensure()) return null;
+      return docs.find(d => d.planId === id) || null;
+    },
     linkDialog,
     openForPlan(id) {
-      check(); const plan = dx.items.find(i => i.id === id); if (!plan) throw Error('This video plan is no longer available.');
+      check();
+      const plan = dx.items.find(i => i.id === id);
+      if (!plan) throw Error('This video plan is no longer available.');
       let doc = docs.find(d => d.planId === id);
-      if (!doc) doc = add('blank',{planId:id,title:plan.t,audience:plan.audience || '',body:'## Hook\n'+(plan.hook || '')+'\n\n## Story\n'+(plan.notes || '')+'\n\n## Call to action\n'});
+      if (!doc) doc = add('blank', { planId: id, title: plan.t, audience: plan.audience || '', body: '## Hook\n' + (plan.hook || '') + '\n\n## Story\n' + (plan.notes || '') + '\n\n## Call to action\n' });
       if (!doc) throw Error('Could not save the script. Check Scripts storage before continuing.');
-      location.hash = 'scripts'; show(doc.id); return doc.id;
+      location.hash = 'scripts';
+      show(doc.id);
+      return doc.id;
     }
   };
-  $('#sc-link-plan').addEventListener('click',() => { try { linkDialog({scriptId:active}); } catch(error) { $('#sc-link-status').textContent = error.message; } });
-  $('#sc-link-close').addEventListener('click',() => $('#sc-link-dialog').close());
-  $('#sc-link-form').addEventListener('submit',async e => {
-    e.preventDefault(); const button = e.target.querySelector('[type=submit]'); button.disabled = true;
+  $('#sc-link-plan').addEventListener('click', () => {
     try {
-      check(); const doc = docs.find(d => d.id === $('#sc-link-script').value), plan = dx.items.find(i => i.id === $('#sc-link-video').value);
+      linkDialog({ scriptId: active });
+    } catch (error) {
+      $('#sc-link-status').textContent = error.message;
+    }
+  });
+  $('#sc-link-close').addEventListener('click', () => $('#sc-link-dialog').close());
+  $('#sc-link-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const button = e.target.querySelector('[type=submit]');
+    button.disabled = true;
+    try {
+      check();
+      const doc = docs.find(d => d.id === $('#sc-link-script').value), plan = dx.items.find(i => i.id === $('#sc-link-video').value);
       if (!doc || !plan) throw Error('Choose an existing script and video plan.');
       const other = docs.find(d => d.planId === plan.id && d.id !== doc.id);
       if (other) throw Error('This video plan already has a script. Unlink it before choosing another.');
       if (doc.planId && doc.planId !== plan.id && dx.items.some(i => i.id === doc.planId)) throw Error('This script is already linked to another video plan. Unlink it first.');
-      const before = doc.planId; doc.planId = plan.id;
-      if (!persist()) { doc.planId = before; throw Error('The link was not saved. Export your script and resolve the storage notice.'); }
-      $('#sc-link-dialog').close(); location.hash = 'scripts'; show(doc.id);
+      const before = doc.planId;
+      doc.planId = plan.id;
+      if (!persist()) {
+        doc.planId = before;
+        throw Error('The link was not saved. Export your script and resolve the storage notice.');
+      }
+      $('#sc-link-dialog').close();
+      location.hash = 'scripts';
+      show(doc.id);
       $('#sc-link-status').textContent = 'Linked to your video plan.';
       await syncScriptTask(doc);
-    } catch(error) {
+    } catch (error) {
       if ($('#sc-link-dialog').open) $('#sc-link-error').textContent = error.message;
       else $('#sc-link-status').textContent = error.message;
-    } finally { button.disabled = false; }
+    } finally {
+      button.disabled = false;
+    }
   });
-  $('#sc-unlink-plan').addEventListener('click',() => {
-    const doc = current(); if (!doc) return;
-    try { check(); const before = doc.planId; doc.planId = ''; if (!persist()) {doc.planId = before; return;} renderPlanLink(); $('#sc-link-status').textContent = 'Unlinked. Your script and video plan are both kept.'; }
-    catch(error) { $('#sc-link-status').textContent = error.message; }
+  $('#sc-unlink-plan').addEventListener('click', () => {
+    const doc = current();
+    if (!doc) return;
+    try {
+      check();
+      const before = doc.planId;
+      doc.planId = '';
+      if (!persist()) {
+        doc.planId = before;
+        return;
+      }
+      renderPlanLink();
+      $('#sc-link-status').textContent = 'Unlinked. Your script and video plan are both kept.';
+    }
+    catch (error) {
+      $('#sc-link-status').textContent = error.message;
+    }
   });
-  $('#sc-view-plan').addEventListener('click',() => {
-    const doc = current(), plan = dx.items.find(i => i.id === doc?.planId); if (!plan) {renderPlanLink(); return;}
-    focusMode(false); location.hash = 'planner'; dx.editPost(plan.id);
+  $('#sc-view-plan').addEventListener('click', () => {
+    const doc = current(), plan = dx.items.find(i => i.id === doc?.planId);
+    if (!plan) {
+      renderPlanLink();
+      return;
+    }
+    focusMode(false);
+    location.hash = 'planner';
+    dx.editPost(plan.id);
   });
-  $('#sc-sync-task').addEventListener('click',async e => {e.target.disabled = true;try{check();if(unsaved)throw Error('Save your script before updating the checklist.');await syncScriptTask(current());}catch(error){$('#sc-link-status').textContent=error.message;}finally{e.target.disabled=false;}});
-  document.addEventListener('workspacechange', () => { if (!key) ensure(); renderPlanLink(); });
-  dx.views.scripts = {draw() {
-    if (!ensure()) return;
-    queueSync(0);
-    if (!rendered) {
-      let remembered; try { remembered = sessionStorage.getItem(key+':open'); } catch {}
-      show(docs.some(d => d.id === remembered) ? remembered : null);
-    } else renderPlanLink();
-  }};
+  $('#sc-sync-task').addEventListener('click', async e => {
+    e.target.disabled = true;
+    try {
+      check();
+      if (unsaved) throw Error('Save your script before updating the checklist.');
+      await syncScriptTask(current());
+    } catch (error) {
+      $('#sc-link-status').textContent = error.message;
+    } finally {
+      e.target.disabled = false;
+    }
+  });
+  document.addEventListener('workspacechange', () => {
+    if (!key) ensure();
+    renderPlanLink();
+  });
+  dx.views.scripts = {    
+draw() {
+      if (!ensure()) return;
+      queueSync(0);
+      if (!rendered) {
+        let remembered;
+        try {
+          remembered = sessionStorage.getItem(key + ':open');
+        } catch { }
+        show(docs.some(d => d.id === remembered) ? remembered : null);
+      } else renderPlanLink();
+    }  
+};
 })();
 
 ;
@@ -1067,235 +1750,538 @@ const scriptSync = (() => {
 
 ;
 (() => {
-  const {$,esc,day,date}=dx;let month=new Date(new Date().getFullYear(),new Date().getMonth(),1),selected=day();
-  let history={channelId:null,videos:[],next:null,started:false,complete:false,loading:false,error:'',autoAttempted:false};
-  const events=()=>[...dx.items.filter(i=>i.date).map(i=>({id:i.id,title:i.t,date:i.date,time:i.time,kind:i.s==='published'?'Marked published':i.s==='scheduled'?'Scheduled':i.s==='draft'?'Draft':'Idea'})),...[...new Map([...dx.posts,...history.videos].filter(p=>p.date&&Number.isFinite(Date.parse(p.date))).map(p=>[p.id,p])).values()].map(p=>({title:p.t,date:day(new Date(p.date)),kind:'YouTube upload'}))];
-  const agenda=()=>{
-    $('#agenda-title').textContent=date(selected);
-    const list=events().filter(i=>i.date===selected);
-    $('#cal-agenda').innerHTML=list.sort((a,b)=>(a.time||'').localeCompare(b.time||'')).map(i=>`<li>${i.id?`<button class="agenda-post" type="button" data-edit="${esc(i.id)}">${esc(i.title)} →</button>`:`<span>${esc(i.title)}</span>`}<em>${i.time?esc(i.time)+' · ':''}${esc(i.kind)}</em></li>`).join('')||'<li class="none">Nothing planned for this day. Add a post to make space for your next idea.</li>';
+  const { $, esc, day, date } = dx;
+  let month = new Date(new Date().getFullYear(), new Date().getMonth(), 1), selected = day();
+  let history = { channelId: null, videos: [], next: null, started: false, complete: false, loading: false, error: '', autoAttempted: false };
+  const events = () => [...dx.items.filter(i => i.date).map(i => ({ id: i.id, title: i.t, date: i.date, time: i.time, kind: i.s === 'published' ? 'Marked published' : i.s === 'scheduled' ? 'Scheduled' : i.s === 'draft' ? 'Draft' : 'Idea' })), ...[...new Map([...dx.posts, ...history.videos].filter(p => p.date && Number.isFinite(Date.parse(p.date))).map(p => [p.id, p])).values()].map(p => ({ title: p.t, date: day(new Date(p.date)), kind: 'YouTube upload' }))];
+  const agenda = () => {
+    $('#agenda-title').textContent = date(selected);
+    const list = events().filter(i => i.date === selected);
+    $('#cal-agenda').innerHTML = list.sort((a, b) => (a.time || '').localeCompare(b.time || '')).map(i => `<li>${i.id ? `<button class="agenda-post" type="button" data-edit="${esc(i.id)}">${esc(i.title)} →</button>` : `<span>${esc(i.title)}</span>`}<em>${i.time ? esc(i.time) + ' · ' : ''}${esc(i.kind)}</em></li>`).join('') || '<li class="none">Nothing planned for this day. Add a post to make space for your next idea.</li>';
   };
-  const draw=()=>{
-    const channelId=dx.connections.youtube?.channelId||null;
-    if(history.channelId!==channelId)history={channelId,videos:[],next:null,started:false,complete:false,loading:false,error:'',autoAttempted:false};
-    $('#cal-history-load').disabled=!channelId||history.loading||history.complete;
-    $('#cal-history-load').textContent=history.loading?'Loading uploads…':history.complete?'Upload history loaded':history.started?'Continue loading uploads':'Load all past uploads';
-    const dated=history.videos.filter(v=>v.date&&Number.isFinite(Date.parse(v.date))).map(v=>day(new Date(v.date))).sort();
-    const coverage=dated.length?history.videos.length+' public uploads loaded, from '+date(dated[0])+' to '+date(dated.at(-1))+'. ':'';
-    $('#cal-history-status').textContent=coverage+(history.error|| (history.complete?'All available public upload pages loaded. Private, unlisted and deleted videos are excluded.':history.loading?'Loading older uploads…':history.started?'Continue to retrieve older videos.':channelId?'Preparing upload history…':'Link a public YouTube channel in Settings to see its uploads.'));
-    $('#cal-oldest').disabled=!dated.length;
-    if(channelId&&!history.autoAttempted&&!$('#v-calendar').hidden){
-      history.autoAttempted=true;
-      const current=history;
-      queueMicrotask(()=>{if(history===current&&dx.connections.youtube?.channelId===channelId)loadHistory();});
+  const draw = () => {
+    const channelId = dx.connections.youtube?.channelId || null;
+    if (history.channelId !== channelId) history = { channelId, videos: [], next: null, started: false, complete: false, loading: false, error: '', autoAttempted: false };
+    $('#cal-history-load').disabled = !channelId || history.loading || history.complete;
+    $('#cal-history-load').textContent = history.loading ? 'Loading uploads…' : history.complete ? 'Upload history loaded' : history.started ? 'Continue loading uploads' : 'Load all past uploads';
+    const dated = history.videos.filter(v => v.date && Number.isFinite(Date.parse(v.date))).map(v => day(new Date(v.date))).sort();
+    const coverage = dated.length ? history.videos.length + ' public uploads loaded, from ' + date(dated[0]) + ' to ' + date(dated.at(-1)) + '. ' : '';
+    $('#cal-history-status').textContent = coverage + (history.error || (history.complete ? 'All available public upload pages loaded. Private, unlisted and deleted videos are excluded.' : history.loading ? 'Loading older uploads…' : history.started ? 'Continue to retrieve older videos.' : channelId ? 'Preparing upload history…' : 'Link a public YouTube channel in Settings to see its uploads.'));
+    $('#cal-oldest').disabled = !dated.length;
+    if (channelId && !history.autoAttempted && !$('#v-calendar').hidden) {
+      history.autoAttempted = true;
+      const current = history;
+      queueMicrotask(() => {
+        if (history === current && dx.connections.youtube?.channelId === channelId) loadHistory();
+      });
     }
-    const Y=month.getFullYear(),M=month.getMonth(),dim=new Date(Y,M+1,0).getDate(),all=events();
-    $('#cal-date').value=selected;
-    $('#cal-h').textContent=month.toLocaleDateString(undefined,{month:'long',year:'numeric'});
-    let h=['M','T','W','T','F','S','S'].map((d,n)=>`<b aria-label="${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][n]}">${d}</b>`).join('')+'<i aria-hidden="true"></i>'.repeat((new Date(Y,M,1).getDay()+6)%7);
-    for(let n=1;n<=dim;n++){
-      const stamp=day(new Date(Y,M,n)),list=all.filter(e=>e.date===stamp);
-      h+=`<button type="button" class="cd ${list.length?'some':'free'}${stamp===day()?' now':''}" data-date="${stamp}" aria-pressed="${stamp===selected}" aria-label="${date(stamp)}, ${list.length} posts"><span>${n}</span>${list.length?`<small>${list.length}</small>`:''}<em>${esc(list[0]?.title||'')}</em></button>`;
+    const Y = month.getFullYear(), M = month.getMonth(), dim = new Date(Y, M + 1, 0).getDate(), all = events();
+    $('#cal-date').value = selected;
+    $('#cal-h').textContent = month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    let h = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, n) => `<b aria-label="${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][n]}">${d}</b>`).join('') + '<i aria-hidden="true"></i>'.repeat((new Date(Y, M, 1).getDay() + 6) % 7);
+    for (let n = 1; n <= dim; n++) {
+      const stamp = day(new Date(Y, M, n)), list = all.filter(e => e.date === stamp);
+      h += `<button type="button" class="cd ${list.length ? 'some' : 'free'}${stamp === day() ? ' now' : ''}" data-date="${stamp}" aria-pressed="${stamp === selected}" aria-label="${date(stamp)}, ${list.length} posts"><span>${n}</span>${list.length ? `<small>${list.length}</small>` : ''}<em>${esc(list[0]?.title || '')}</em></button>`;
     }
-    $('#cal').innerHTML=h;
-    const count=all.filter(i=>i.date.startsWith(day(month).slice(0,7))).length;
-    $('#cal-sum').textContent=count+' dated '+(count===1?'post':'posts')+' this month. Select a day to see its agenda.';
+    $('#cal').innerHTML = h;
+    const count = all.filter(i => i.date.startsWith(day(month).slice(0, 7))).length;
+    $('#cal-sum').textContent = count + ' dated ' + (count === 1 ? 'post' : 'posts') + ' this month. Select a day to see its agenda.';
     agenda();
   };
-  const loadHistory=async()=>{
-    const current=history,id=history.channelId;
-    if(!id||current.loading||current.complete)return;
-    current.loading=true;current.error='';draw();
-    try{
-      do{
-        const res=await fetch(`${window.vedhemConfig.apiBase}/api/uploads?channelId=${encodeURIComponent(id)}${current.next?'&pageToken='+encodeURIComponent(current.next):''}`,{signal:AbortSignal.timeout(20000)});
-        const data=await res.json();
-        if(history!==current||dx.connections.youtube?.channelId!==id)return;
-        if(!res.ok)throw Error(res.status===404?'Upload history requires the updated backend deployment.':'Could not load older uploads. Please try again later.');
-        if(!Array.isArray(data.videos)||!(data.nextPageToken===null||typeof data.nextPageToken==='string'))throw Error('Upload history returned an invalid page. Please try again.');
-        if(data.nextPageToken&&data.nextPageToken===current.next)throw Error('Upload history did not advance. Please try again later.');
-        current.videos=[...new Map([...current.videos,...data.videos].map(v=>[v.id,v])).values()];
-        current.next=data.nextPageToken;current.started=true;current.complete=!current.next;draw();
-      }while(!current.complete&&history===current&&dx.connections.youtube?.channelId===id);
-    }catch(e){if(history===current)current.error=e.name==='TimeoutError'?'Loading timed out. Loaded uploads are kept; try again.':e.message;}
-    finally{if(history===current){current.loading=false;draw();}}
+  const loadHistory = async () => {
+    const current = history, id = history.channelId;
+    if (!id || current.loading || current.complete) return;
+    current.loading = true;
+    current.error = '';
+    draw();
+    try {
+      do {
+        const res = await fetch(`${window.vedhemConfig.apiBase}/api/uploads?channelId=${encodeURIComponent(id)}${current.next ? '&pageToken=' + encodeURIComponent(current.next) : ''}`, { signal: AbortSignal.timeout(20000) });
+        const data = await res.json();
+        if (history !== current || dx.connections.youtube?.channelId !== id) return;
+        if (!res.ok) throw Error(res.status === 404 ? 'Upload history requires the updated backend deployment.' : 'Could not load older uploads. Please try again later.');
+        if (!Array.isArray(data.videos) || !(data.nextPageToken === null || typeof data.nextPageToken === 'string')) throw Error('Upload history returned an invalid page. Please try again.');
+        if (data.nextPageToken && data.nextPageToken === current.next) throw Error('Upload history did not advance. Please try again later.');
+        current.videos = [...new Map([...current.videos, ...data.videos].map(v => [v.id, v])).values()];
+        current.next = data.nextPageToken;
+        current.started = true;
+        current.complete = !current.next;
+        draw();
+      } while (!current.complete && history === current && dx.connections.youtube?.channelId === id);
+    } catch (e) {
+      if (history === current) current.error = e.name === 'TimeoutError' ? 'Loading timed out. Loaded uploads are kept; try again.' : e.message;
+    }
+    finally {
+      if (history === current) {
+        current.loading = false;
+        draw();
+      }
+    }
   };
-  $('#cal-history-load').addEventListener('click',loadHistory);
-  $('#cal-oldest').addEventListener('click',()=>{const dates=history.videos.filter(v=>v.date&&Number.isFinite(Date.parse(v.date))).map(v=>day(new Date(v.date))).sort();if(!dates.length)return;selected=dates[0];const oldest=new Date(selected+'T12:00:00');month=new Date(oldest.getFullYear(),oldest.getMonth(),1);draw();});
-  $('#cal-date').addEventListener('change',e=>{const value=e.target.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return;const next=new Date(value+'T12:00:00');if(!Number.isFinite(next.getTime()))return;selected=value;month=new Date(next.getFullYear(),next.getMonth(),1);draw();});
-  $('#cal').addEventListener('click',e=>{const b=e.target.closest('[data-date]');if(b){selected=b.dataset.date;draw();}});
-  $('#cal-add').addEventListener('click',()=>dx.newPost({date:selected}));
-  $('#cal-agenda').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)dx.editPost(b.dataset.edit);});
-  const moveMonth=offset=>{const n=new Date(selected+'T12:00:00').getDate();month.setMonth(month.getMonth()+offset);selected=day(new Date(month.getFullYear(),month.getMonth(),Math.min(n,new Date(month.getFullYear(),month.getMonth()+1,0).getDate())));draw();};
-  $('#cal-prev').addEventListener('click',()=>moveMonth(-1));
-  $('#cal-next').addEventListener('click',()=>moveMonth(1));
-  $('#cal-today').addEventListener('click',()=>{month=new Date(new Date().getFullYear(),new Date().getMonth(),1);selected=day();draw();});
-  dx.views.calendar={draw};
+  $('#cal-history-load').addEventListener('click', loadHistory);
+  $('#cal-oldest').addEventListener('click', () => {
+    const dates = history.videos.filter(v => v.date && Number.isFinite(Date.parse(v.date))).map(v => day(new Date(v.date))).sort();
+    if (!dates.length) return;
+    selected = dates[0];
+    const oldest = new Date(selected + 'T12:00:00');
+    month = new Date(oldest.getFullYear(), oldest.getMonth(), 1);
+    draw();
+  });
+  $('#cal-date').addEventListener('change', e => {
+    const value = e.target.value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return;
+    const next = new Date(value + 'T12:00:00');
+    if (!Number.isFinite(next.getTime())) return;
+    selected = value;
+    month = new Date(next.getFullYear(), next.getMonth(), 1);
+    draw();
+  });
+  $('#cal').addEventListener('click', e => {
+    const b = e.target.closest('[data-date]');
+    if (b) {
+      selected = b.dataset.date;
+      draw();
+    }
+  });
+  $('#cal-add').addEventListener('click', () => dx.newPost({ date: selected }));
+  $('#cal-agenda').addEventListener('click', e => {
+    const b = e.target.closest('[data-edit]');
+    if (b) dx.editPost(b.dataset.edit);
+  });
+  const moveMonth = offset => {
+    const n = new Date(selected + 'T12:00:00').getDate();
+    month.setMonth(month.getMonth() + offset);
+    selected = day(new Date(month.getFullYear(), month.getMonth(), Math.min(n, new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate())));
+    draw();
+  };
+  $('#cal-prev').addEventListener('click', () => moveMonth(-1));
+  $('#cal-next').addEventListener('click', () => moveMonth(1));
+  $('#cal-today').addEventListener('click', () => {
+    month = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    selected = day();
+    draw();
+  });
+  dx.views.calendar = { draw };
 })();
 
 ;
 (() => {
-  dx.views.analytics={draw(){
-    const {$,esc,k}=dx,posts=dx.posts,live=dx.live;
-    $('#analytics-notice').innerHTML=dx.liveError?`<p class="data-error">${esc(dx.liveError)} ${live?'Showing the previous snapshot.':''}</p>`:!live?'<p class="connect-prompt">No channel statistics yet. <a href="#settings">Link your YouTube channel</a>, then refresh.</p>':'';
-    const valid=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0;
-    const sum=key=>{const values=posts.map(p=>p[key]).filter(valid).map(Number);return values.length?values.reduce((a,b)=>a+b,0):null;};
-    const views=sum('v'),likes=sum('l'),comments=sum('c'),ratePosts=posts.filter(p=>valid(p.v)&&valid(p.l)&&valid(p.c)),rateViews=ratePosts.reduce((n,p)=>n+Number(p.v),0),rate=rateViews>0?ratePosts.reduce((n,p)=>n+Number(p.l)+Number(p.c),0)/rateViews*100:null;
-    dx.stats($('[data-stats=an]'),[['Recent upload views',k(views),posts.length+' uploads · cumulative'],['Public likes',k(likes),'Available counts only'],['Public comments',k(comments),'Available counts only'],['Interactions / view',rate==null?'—':rate.toFixed(2)+'%',ratePosts.length+' uploads with all three counts']]);
-    const exact=new Intl.NumberFormat(undefined,{maximumFractionDigits:0});
-    const ranked=[...posts].filter(p=>valid(p.v)).sort((a,b)=>Number(b.v)-Number(a.v)),max=Math.max(1,...ranked.map(p=>Number(p.v)));
-    $('#an-ch').innerHTML=ranked.slice(0,5).map(p=>`<div><span><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.t)}</a><b>${exact.format(Number(p.v))} views</b></span><i style="--w:${p.v/max*100}%"></i></div>`).join('')||'<p class="db-sub">No upload performance available yet.</p>';
-    $('#an-top').innerHTML=ranked.map((p,n)=>`<li data-video-id="${esc(p.id)}"><span class="upload-rank">${n+1}</span><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${p.thumbnail?`<img src="${esc(p.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span>${esc(p.t)}</span></a><strong data-video-views="${esc(p.v)}"><span class="upload-view-count">${exact.format(Number(p.v))}</span><span class="upload-view-label">views</span></strong></li>`).join('')||'<li class="none">Your recent uploads will appear here.</li>';
-    const pct=n=>n==null?'—':n.toFixed(2)+'%';
-    const ratio=(p,key)=>valid(p.v)&&Number(p.v)>0&&valid(p[key])?Number(p[key])/Number(p.v)*100:null;
-    const bars=(rows,unit)=>{
-      const ceiling=Math.max(1,...rows.map(r=>r.value));
-      return rows.map(r=>`<div class="an-bar"><div><span>${esc(r.title)}</span><b>${esc(unit==='%'?pct(r.value):exact.format(r.value))}</b></div><meter class="sr-only" min="0" max="${ceiling}" value="${r.value}" aria-label="${esc(r.title)}: ${esc(unit==='%'?pct(r.value):exact.format(r.value))}"></meter><i aria-hidden="true" style="--w:${r.value/ceiling*100}%"></i></div>`).join('')||'<p class="db-sub">No comparable counts available.</p>';
-    };
-    const viewRows=ranked.map(p=>({title:p.t,value:views>0?Number(p.v)/views*100:0}));
-    const interactionRows=ratePosts.filter(p=>Number(p.v)>0).map(p=>({title:p.t,value:(Number(p.l)+Number(p.c))/Number(p.v)*100})).sort((a,b)=>b.value-a.value);
-    const counts=ranked.map(p=>Number(p.v)).sort((a,b)=>a-b),mid=Math.floor(counts.length/2);
-    const median=counts.length?(counts.length%2?counts[mid]:(counts[mid-1]+counts[mid])/2):null;
-    const detail=ranked.map(p=>`<tr><th scope="row">${esc(p.t)}</th><td>${exact.format(Number(p.v))}</td><td>${views>0?pct(Number(p.v)/views*100):'—'}</td><td>${valid(p.l)?exact.format(Number(p.l)):'—'}</td><td>${pct(ratio(p,'l'))}</td><td>${valid(p.c)?exact.format(Number(p.c)):'—'}</td><td>${pct(ratio(p,'c'))}</td></tr>`).join('');
-    $('#an-details').innerHTML=`<div class="db-grid db-stats" id="an-summary"></div><div class="db-grid db-main"><section class="db-card"><h3>Share of recent upload views</h3><p class="db-sub">Each upload’s share of ${exact.format(views??0)} available cumulative views. Bar lengths compare uploads; labels show the share. Zero total views has no defined percentage.</p>${views>0?bars(viewRows.slice(0,10),'%'):'<p class="db-sub">No view shares available yet.</p>'}</section><section class="db-card"><h3>Interactions per 100 views</h3><p class="db-sub">(Likes + comments) ÷ views × 100. Top 10 uploads with all counts available and positive views. These are interactions, not unique people; rates may exceed 100%.</p>${bars(interactionRows.slice(0,10),'%')}</section></div><section class="db-card db-main"><h3>Upload breakdown</h3><p class="db-sub">Latest public uploads with known views. Like and comment rates use that upload’s own views. — means unavailable or a zero denominator; zero counts remain zero. Different upload ages affect comparisons.</p><div class="an-table-wrap" role="region" aria-label="Upload statistics" tabindex="0"><table class="an-table"><caption>Available cumulative public counts and percentages</caption><thead><tr><th scope="col">Upload</th><th scope="col">Views</th><th scope="col">View share</th><th scope="col">Likes</th><th scope="col">Like rate</th><th scope="col">Comments</th><th scope="col">Comment rate</th></tr></thead><tbody>${detail||'<tr><td colspan="7">No upload statistics available.</td></tr>'}</tbody></table></div></section>`;
-    dx.stats($('#an-summary'),[['Average upload views',counts.length?k(views/counts.length):'—',counts.length+' uploads with known views'],['Median upload views',k(median),'Middle value; less affected by outliers'],['Top upload view share',views>0?pct(Number(ranked[0].v)/views*100):'—','Share of available recent upload views'],['Top 5 upload view share',views>0?pct(ranked.slice(0,5).reduce((total,p)=>total+Number(p.v),0)/views*100):'—','Top '+Math.min(5,ranked.length)+' of '+ranked.length+' uploads with known views']]);
-    const suggestions=[];
-    if(ranked.length){suggestions.push('“'+ranked[0].t+'” leads your recent uploads with '+k(ranked[0].v)+' cumulative views. Consider a follow-up on the same topic.');}
-    if(posts.length&&views!=null)suggestions.push('Your '+posts.length+' recent uploads average '+k(Math.round(views/posts.filter(p=>p.v!=null).length))+' cumulative views each. Older uploads have had more time to reach people.');
-    if(posts.some(p=>p.l==null||p.c==null))suggestions.push('Some public counts are unavailable. Totals include available counts only.');
-    if(live?.hasMore)suggestions.push('This view covers your latest 25 public uploads, not your complete channel history.');
-    if(!dx.items.some(i=>i.s==='scheduled'))suggestions.push('You have no scheduled posts. Give your next idea a date to build a consistent plan.');
-    $('#an-sg').innerHTML=suggestions.map(t=>`<li>${esc(t)}</li>`).join('')||'<li>Connect a channel to get observations based on your own uploads.</li>';
-  }};
+  dx.views.analytics = {    
+draw() {
+      const { $, esc, k } = dx, posts = dx.posts, live = dx.live;
+      $('#analytics-notice').innerHTML = dx.liveError ? `<p class="data-error">${esc(dx.liveError)} ${live ? 'Showing the previous snapshot.' : ''}</p>` : !live ? '<p class="connect-prompt">No channel statistics yet. <a href="#settings">Link your YouTube channel</a>, then refresh.</p>' : '';
+      const valid = v => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0;
+      const sum = key => {
+        const values = posts.map(p => p[key]).filter(valid).map(Number);
+        return values.length ? values.reduce((a, b) => a + b, 0) : null;
+      };
+      const views = sum('v'), likes = sum('l'), comments = sum('c'), ratePosts = posts.filter(p => valid(p.v) && valid(p.l) && valid(p.c)), rateViews = ratePosts.reduce((n, p) => n + Number(p.v), 0), rate = rateViews > 0 ? ratePosts.reduce((n, p) => n + Number(p.l) + Number(p.c), 0) / rateViews * 100 : null;
+      dx.stats($('[data-stats=an]'), [['Recent upload views', k(views), posts.length + ' uploads · cumulative'], ['Public likes', k(likes), 'Available counts only'], ['Public comments', k(comments), 'Available counts only'], ['Interactions / view', rate == null ? '—' : rate.toFixed(2) + '%', ratePosts.length + ' uploads with all three counts']]);
+      const exact = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+      const ranked = [...posts].filter(p => valid(p.v)).sort((a, b) => Number(b.v) - Number(a.v)), max = Math.max(1, ...ranked.map(p => Number(p.v)));
+      $('#an-ch').innerHTML = ranked.slice(0, 5).map(p => `<div><span><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.t)}</a><b>${exact.format(Number(p.v))} views</b></span><i style="--w:${p.v / max * 100}%"></i></div>`).join('') || '<p class="db-sub">No upload performance available yet.</p>';
+      $('#an-top').innerHTML = ranked.map((p, n) => `<li data-video-id="${esc(p.id)}"><span class="upload-rank">${n + 1}</span><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${p.thumbnail ? `<img src="${esc(p.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<span>${esc(p.t)}</span></a><strong data-video-views="${esc(p.v)}"><span class="upload-view-count">${exact.format(Number(p.v))}</span><span class="upload-view-label">views</span></strong></li>`).join('') || '<li class="none">Your recent uploads will appear here.</li>';
+      const pct = n => n == null ? '—' : n.toFixed(2) + '%';
+      const ratio = (p, key) => valid(p.v) && Number(p.v) > 0 && valid(p[key]) ? Number(p[key]) / Number(p.v) * 100 : null;
+      const bars = (rows, unit) => {
+        const ceiling = Math.max(1, ...rows.map(r => r.value));
+        return rows.map(r => `<div class="an-bar"><div><span>${esc(r.title)}</span><b>${esc(unit === '%' ? pct(r.value) : exact.format(r.value))}</b></div><meter class="sr-only" min="0" max="${ceiling}" value="${r.value}" aria-label="${esc(r.title)}: ${esc(unit === '%' ? pct(r.value) : exact.format(r.value))}"></meter><i aria-hidden="true" style="--w:${r.value / ceiling * 100}%"></i></div>`).join('') || '<p class="db-sub">No comparable counts available.</p>';
+      };
+      const viewRows = ranked.map(p => ({ title: p.t, value: views > 0 ? Number(p.v) / views * 100 : 0 }));
+      const interactionRows = ratePosts.filter(p => Number(p.v) > 0).map(p => ({ title: p.t, value: (Number(p.l) + Number(p.c)) / Number(p.v) * 100 })).sort((a, b) => b.value - a.value);
+      const counts = ranked.map(p => Number(p.v)).sort((a, b) => a - b), mid = Math.floor(counts.length / 2);
+      const median = counts.length ? (counts.length % 2 ? counts[mid] : (counts[mid - 1] + counts[mid]) / 2) : null;
+      const detail = ranked.map(p => `<tr><th scope="row">${esc(p.t)}</th><td>${exact.format(Number(p.v))}</td><td>${views > 0 ? pct(Number(p.v) / views * 100) : '—'}</td><td>${valid(p.l) ? exact.format(Number(p.l)) : '—'}</td><td>${pct(ratio(p, 'l'))}</td><td>${valid(p.c) ? exact.format(Number(p.c)) : '—'}</td><td>${pct(ratio(p, 'c'))}</td></tr>`).join('');
+      $('#an-details').innerHTML = `<div class="db-grid db-stats" id="an-summary"></div><div class="db-grid db-main"><section class="db-card"><h3>Share of recent upload views</h3><p class="db-sub">Each upload’s share of ${exact.format(views ?? 0)} available cumulative views. Bar lengths compare uploads; labels show the share. Zero total views has no defined percentage.</p>${views > 0 ? bars(viewRows.slice(0, 10), '%') : '<p class="db-sub">No view shares available yet.</p>'}</section><section class="db-card"><h3>Interactions per 100 views</h3><p class="db-sub">(Likes + comments) ÷ views × 100. Top 10 uploads with all counts available and positive views. These are interactions, not unique people; rates may exceed 100%.</p>${bars(interactionRows.slice(0, 10), '%')}</section></div><section class="db-card db-main"><h3>Upload breakdown</h3><p class="db-sub">Latest public uploads with known views. Like and comment rates use that upload’s own views. — means unavailable or a zero denominator; zero counts remain zero. Different upload ages affect comparisons.</p><div class="an-table-wrap" role="region" aria-label="Upload statistics" tabindex="0"><table class="an-table"><caption>Available cumulative public counts and percentages</caption><thead><tr><th scope="col">Upload</th><th scope="col">Views</th><th scope="col">View share</th><th scope="col">Likes</th><th scope="col">Like rate</th><th scope="col">Comments</th><th scope="col">Comment rate</th></tr></thead><tbody>${detail || '<tr><td colspan="7">No upload statistics available.</td></tr>'}</tbody></table></div></section>`;
+      dx.stats($('#an-summary'), [['Average upload views', counts.length ? k(views / counts.length) : '—', counts.length + ' uploads with known views'], ['Median upload views', k(median), 'Middle value; less affected by outliers'], ['Top upload view share', views > 0 ? pct(Number(ranked[0].v) / views * 100) : '—', 'Share of available recent upload views'], ['Top 5 upload view share', views > 0 ? pct(ranked.slice(0, 5).reduce((total, p) => total + Number(p.v), 0) / views * 100) : '—', 'Top ' + Math.min(5, ranked.length) + ' of ' + ranked.length + ' uploads with known views']]);
+      const suggestions = [];
+      if (ranked.length) {
+        suggestions.push('“' + ranked[0].t + '” leads your recent uploads with ' + k(ranked[0].v) + ' cumulative views. Consider a follow-up on the same topic.');
+      }
+      if (posts.length && views != null) suggestions.push('Your ' + posts.length + ' recent uploads average ' + k(Math.round(views / posts.filter(p => p.v != null).length)) + ' cumulative views each. Older uploads have had more time to reach people.');
+      if (posts.some(p => p.l == null || p.c == null)) suggestions.push('Some public counts are unavailable. Totals include available counts only.');
+      if (live?.hasMore) suggestions.push('This view covers your latest 25 public uploads, not your complete channel history.');
+      if (!dx.items.some(i => i.s === 'scheduled')) suggestions.push('You have no scheduled posts. Give your next idea a date to build a consistent plan.');
+      $('#an-sg').innerHTML = suggestions.map(t => `<li>${esc(t)}</li>`).join('') || '<li>Connect a channel to get observations based on your own uploads.</li>';
+    }  
+};
 })();
 
 ;
 (() => {
- const {$}=dx;let access=null,checkoutLoading=null,busy=false,refreshing=null,lastError='';
- async function api(path,body){const {data}=await vedhemSb.auth.getSession();if(!data.session)throw Error('Please sign in again.');const r=await fetch(vedhemConfig.apiBase+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(60000)});const json=await r.json();if(!r.ok)throw Error(json.error||'Could not connect.');return json;}
- function lock(){
-  $('.ai-chat').hidden=true;$('.ai-chat').inert=true;$('#ai-lock').hidden=true;$('#ai-new').disabled=true;$('#ai-export').disabled=true;$('#ai-generate').disabled=true;$('#v-ai').classList.add('ai-locked');
- }
- function paint(){
-  const pro=!!(access?.pro||access?.admin);if(!pro)lock();else{$('.ai-chat').hidden=false;$('.ai-chat').inert=false;$('#ai-lock').hidden=true;$('#ai-new').disabled=false;$('#ai-export').disabled=false;$('#v-ai').classList.remove('ai-locked');if($('#ai-pricing-dialog').open)$('#ai-pricing-dialog').close();}
-  $('#billing-plan').textContent=access?.admin?'Admin · all Pro features unlocked':pro?'Vedhem Pro':access?'Vedhem Free':'Plan not verified';
-  $('#billing-usage').textContent=access?.admin?'Admin access':pro?'Pro active':'';
-  $('#billing-upgrade').hidden=pro;$('#billing-upgrade').disabled=busy||!access?.checkoutReady;
-  $('#ai-generate').disabled=!pro;dx.setAiBrandText($('#ai-lock-message'),'Vedhem AI is included with Pro. Upgrade in Settings to start creating.');
- }
- async function refresh(){
-  if(refreshing)return refreshing;
-  const buttons=[$('#billing-refresh'),$('#ai-pricing-refresh')],labels=buttons.map(b=>b.textContent);
-  buttons.forEach(b=>{b.disabled=true;b.textContent='Checking…';});$('#billing-message').textContent='Checking your plan…';$('#ai-pricing-status').textContent='Checking your access…';
-  refreshing=(async()=>{try{try{access=await api('/api/billing/status');}catch(backendError){const {data,error}=await vedhemSb.rpc('billing_access').abortSignal(AbortSignal.timeout(10000));if(error||!data||typeof data.pro!=='boolean'||typeof data.admin!=='boolean')throw backendError;access={...data,checkoutReady:false,aiReady:false};}lastError='';const text=access.admin?'Admin access confirmed.':access.pro?'Pro access confirmed.':'Your current plan is Free.';$('#billing-message').textContent=text;$('#ai-pricing-status').textContent=text;}catch(error){access=null;lastError=error.name==='TimeoutError'?'The plan check timed out. Please try again.':error.message;$('#billing-message').textContent=lastError;$('#ai-pricing-status').textContent=lastError;}finally{paint();buttons.forEach((b,i)=>{b.disabled=false;b.textContent=labels[i];});}return access;})();
-  try{return await refreshing;}finally{refreshing=null;}
- }
- async function checkout(){if(busy)return;busy=true;paint();try{
-  if(!access?.aiReady)throw Error('AI service setup is pending. Checkout is unavailable until it is ready.');
-  if(!window.Razorpay){checkoutLoading=checkoutLoading||new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=resolve;s.onerror=()=>{checkoutLoading=null;reject(Error('Could not load secure checkout.'));};document.head.append(s);});await checkoutLoading;}
-  const order=await api('/api/billing/order',{});
-  const checkout=new Razorpay({key:order.keyId,order_id:order.orderId,amount:order.amount,currency:order.currency,name:'Vedhem',description:'Pro · 30-day pass · no automatic renewal',handler:async payment=>{try{$('#billing-message').textContent='Verifying payment…';await api('/api/billing/verify',payment);await refresh();$('#billing-message').textContent='Payment verified. Pro is unlocked.';}catch(error){$('#billing-message').textContent=error.message+' If payment was deducted, use Refresh plan after confirmation.';}},modal:{ondismiss:()=>{$('#billing-message').textContent='Checkout closed. Your plan updates only after a verified payment.';}}});
-  checkout.on('payment.failed',()=>$('#billing-message').textContent='Payment did not complete. You can retry checkout.');checkout.open();
- }catch(error){$('#billing-message').textContent=error.message;}finally{busy=false;paint();}}
- $('#billing-upgrade').onclick=checkout;$('#billing-refresh').onclick=refresh;
- $('#ai-access-retry').onclick=()=>dx.aiOpen?.();
- dx.billing={get access(){return access;},get error(){return lastError;},api,refresh,lock,async allowed(){const a=await refresh();return !!(a?.pro||a?.admin);}};
+  const { $ } = dx;
+  let access = null, checkoutLoading = null, busy = false, refreshing = null, lastError = '';
+  async function api(path, body) {
+    const { data } = await vedhemSb.auth.getSession();
+    if (!data.session) throw Error('Please sign in again.');
+    const r = await fetch(vedhemConfig.apiBase + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + data.session.access_token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(60000) });
+    const json = await r.json();
+    if (!r.ok) throw Error(json.error || 'Could not connect.');
+    return json;
+  }
+  function lock() {
+    $('.ai-chat').hidden = true;
+    $('.ai-chat').inert = true;
+    $('#ai-lock').hidden = true;
+    $('#ai-new').disabled = true;
+    $('#ai-export').disabled = true;
+    $('#ai-generate').disabled = true;
+    $('#v-ai').classList.add('ai-locked');
+  }
+  function paint() {
+    const pro = !!(access?.pro || access?.admin);
+    if (!pro) lock(); else {
+      $('.ai-chat').hidden = false;
+      $('.ai-chat').inert = false;
+      $('#ai-lock').hidden = true;
+      $('#ai-new').disabled = false;
+      $('#ai-export').disabled = false;
+      $('#v-ai').classList.remove('ai-locked');
+      if ($('#ai-pricing-dialog').open) $('#ai-pricing-dialog').close();
+    }
+    $('#billing-plan').textContent = access?.admin ? 'Admin · all Pro features unlocked' : pro ? 'Vedhem Pro' : access ? 'Vedhem Free' : 'Plan not verified';
+    $('#billing-usage').textContent = access?.admin ? 'Admin access' : pro ? 'Pro active' : '';
+    $('#billing-upgrade').hidden = pro;
+    $('#billing-upgrade').disabled = busy || !access?.checkoutReady;
+    $('#ai-generate').disabled = !pro;
+    dx.setAiBrandText($('#ai-lock-message'), 'Vedhem AI is included with Pro. Upgrade in Settings to start creating.');
+  }
+  async function refresh() {
+    if (refreshing) return refreshing;
+    const buttons = [$('#billing-refresh'), $('#ai-pricing-refresh')], labels = buttons.map(b => b.textContent);
+    buttons.forEach(b => {
+      b.disabled = true;
+      b.textContent = 'Checking…';
+    });
+    $('#billing-message').textContent = 'Checking your plan…';
+    $('#ai-pricing-status').textContent = 'Checking your access…';
+    refreshing = (async () => {
+      try {
+        try {
+          access = await api('/api/billing/status');
+        } catch (backendError) {
+          const { data, error } = await vedhemSb.rpc('billing_access').abortSignal(AbortSignal.timeout(10000));
+          if (error || !data || typeof data.pro !== 'boolean' || typeof data.admin !== 'boolean') throw backendError;
+          access = { ...data, checkoutReady: false, aiReady: false };
+        }
+        lastError = '';
+        const text = access.admin ? 'Admin access confirmed.' : access.pro ? 'Pro access confirmed.' : 'Your current plan is Free.';
+        $('#billing-message').textContent = text;
+        $('#ai-pricing-status').textContent = text;
+      } catch (error) {
+        access = null;
+        lastError = error.name === 'TimeoutError' ? 'The plan check timed out. Please try again.' : error.message;
+        $('#billing-message').textContent = lastError;
+        $('#ai-pricing-status').textContent = lastError;
+      } finally {
+        paint();
+        buttons.forEach((b, i) => {
+          b.disabled = false;
+          b.textContent = labels[i];
+        });
+      }
+      return access;
+    })();
+    try {
+      return await refreshing;
+    } finally {
+      refreshing = null;
+    }
+  }
+  async function checkout() {
+    if (busy) return;
+    busy = true;
+    paint();
+    try {
+      if (!access?.aiReady) throw Error('AI service setup is pending. Checkout is unavailable until it is ready.');
+      if (!window.Razorpay) {
+        checkoutLoading = checkoutLoading || new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          s.onload = resolve;
+          s.onerror = () => {
+            checkoutLoading = null;
+            reject(Error('Could not load secure checkout.'));
+          };
+          document.head.append(s);
+        });
+        await checkoutLoading;
+      }
+      const order = await api('/api/billing/order', {});
+      const checkout = new Razorpay({        
+key: order.keyId, order_id: order.orderId, amount: order.amount, currency: order.currency, name: 'Vedhem', description: 'Pro · 30-day pass · no automatic renewal', handler: async payment => {
+          try {
+            $('#billing-message').textContent = 'Verifying payment…';
+            await api('/api/billing/verify', payment);
+            await refresh();
+            $('#billing-message').textContent = 'Payment verified. Pro is unlocked.';
+          } catch (error) {
+            $('#billing-message').textContent = error.message + ' If payment was deducted, use Refresh plan after confirmation.';
+          }
+        }, modal: {          
+ondismiss: () => {
+            $('#billing-message').textContent = 'Checkout closed. Your plan updates only after a verified payment.';
+          }        
+}      
+});
+      checkout.on('payment.failed', () => $('#billing-message').textContent = 'Payment did not complete. You can retry checkout.');
+      checkout.open();
+    } catch (error) {
+      $('#billing-message').textContent = error.message;
+    } finally {
+      busy = false;
+      paint();
+    }
+  }
+  $('#billing-upgrade').onclick = checkout;
+  $('#billing-refresh').onclick = refresh;
+  $('#ai-access-retry').onclick = () => dx.aiOpen?.();
+  dx.billing = {    
+get access() {
+      return access;
+    }, get error() {
+      return lastError;
+    }, api, refresh, lock, async allowed() {
+      const a = await refresh();
+      return !!(a?.pro || a?.admin);
+    }  
+};
 })();
 
 ;
 // A tab-local conversation; authenticated server checks Pro before provider access.
 (() => {
-  const {$}=dx;let messages=[],busy=false,controller=null,requestId=0,submitting=false;
-  const status=text=>{dx.setAiBrandText($('#ai-status'),text);$('.ai-feedback').hidden=!text&&$('#ai-retry').hidden;};
-  const scroll=()=>{const log=$('#ai-messages');log.scrollTop=log.scrollHeight;};
-  const resize=()=>{const input=$('#ai-brief');input.style.height='auto';input.style.height=Math.min(160,input.scrollHeight)+'px';};
-  const draw=()=>{
-    const log=$('#ai-messages');log.replaceChildren();$('#ai-welcome').hidden=messages.length>0;$('.ai-conversation-tools').hidden=messages.length===0;
-    for(let n=0;n<messages.length;n++){
-      const message=messages[n],article=document.createElement('article');article.className='ai-message ai-'+message.role;
-      article.setAttribute('aria-label',message.role==='user'?'Your message':'Vedhem AI reply');
-      const content=document.createElement('div');content.className='ai-message-text';content.textContent=message.content;article.append(content);
-      if(message.role==='assistant'){
-        const actions=document.createElement('div');actions.className='ai-message-actions';
-        for(const [action,text] of [['copy','Copy'],['save','Add to planner']]){const button=document.createElement('button');button.type='button';button.textContent=text;button.dataset.action=action;button.dataset.index=n;actions.append(button);}article.append(actions);
+  const { $ } = dx;
+  let messages = [], busy = false, controller = null, requestId = 0, submitting = false;
+  const status = text => {
+    dx.setAiBrandText($('#ai-status'), text);
+    $('.ai-feedback').hidden = !text && $('#ai-retry').hidden;
+  };
+  const scroll = () => {
+    const log = $('#ai-messages');
+    log.scrollTop = log.scrollHeight;
+  };
+  const resize = () => {
+    const input = $('#ai-brief');
+    input.style.height = 'auto';
+    input.style.height = Math.min(160, input.scrollHeight) + 'px';
+  };
+  const draw = () => {
+    const log = $('#ai-messages');
+    log.replaceChildren();
+    $('#ai-welcome').hidden = messages.length > 0;
+    $('.ai-conversation-tools').hidden = messages.length === 0;
+    for (let n = 0; n < messages.length; n++) {
+      const message = messages[n], article = document.createElement('article');
+      article.className = 'ai-message ai-' + message.role;
+      article.setAttribute('aria-label', message.role === 'user' ? 'Your message' : 'Vedhem AI reply');
+      const content = document.createElement('div');
+      content.className = 'ai-message-text';
+      content.textContent = message.content;
+      article.append(content);
+      if (message.role === 'assistant') {
+        const actions = document.createElement('div');
+        actions.className = 'ai-message-actions';
+        for (const [action, text] of [['copy', 'Copy'], ['save', 'Add to planner']]) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = text;
+          button.dataset.action = action;
+          button.dataset.index = n;
+          actions.append(button);
+        }
+        article.append(actions);
       }
       log.append(article);
     }
-    if(busy){const pending=document.createElement('p');pending.className='ai-thinking';dx.setAiBrandText(pending,'Vedhem AI is thinking…');log.append(pending);}scroll();
+    if (busy) {
+      const pending = document.createElement('p');
+      pending.className = 'ai-thinking';
+      dx.setAiBrandText(pending, 'Vedhem AI is thinking…');
+      log.append(pending);
+    }
+    scroll();
   };
-  const controls=()=>{
-    $('#ai-generate').disabled=busy||!(dx.billing.access?.pro||dx.billing.access?.admin);$('#ai-stop').hidden=!busy;
-    $('#ai-messages').setAttribute('aria-busy',String(busy));
+  const controls = () => {
+    $('#ai-generate').disabled = busy || !(dx.billing.access?.pro || dx.billing.access?.admin);
+    $('#ai-stop').hidden = !busy;
+    $('#ai-messages').setAttribute('aria-busy', String(busy));
   };
-  const reply=async()=>{
-    if(busy)return;
-    if(!(dx.billing.access?.pro||dx.billing.access?.admin)){status('Vedhem Pro is required to use AI.');return;}
-    const current=++requestId,activeController=new AbortController();busy=true;controller=activeController;const timeout=setTimeout(()=>activeController.abort('timeout'),60000);
-    controls();$('#ai-retry').hidden=true;status('');draw();
-    try{
-      const {data:session}=await vedhemSb.auth.getSession();
-      const res=await fetch(vedhemConfig.apiBase+'/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.session.access_token},signal:activeController.signal,body:JSON.stringify({messages:messages.slice(-16).map(({role,content})=>({role,content}))})});
-      if(!res.ok){const error=await res.json();throw Error(error.error||'Vedhem AI could not reply.');}
-      const data=await res.json(),text=data.choices?.[0]?.message?.content;
-      if(typeof text!=='string'||!text.trim())throw Error('The provider returned an empty reply. Try again.');
-      if(current!==requestId)return;
-      messages.push({role:'assistant',content:text.trim().slice(0,20000)});status('');
-    }catch(err){
-      if(current!==requestId)return;
-      status(activeController.signal.aborted?(activeController.signal.reason==='timeout'?'The reply timed out. You can retry.':'Reply stopped. You can retry or send a new message.'):err.name==='TypeError'?'Vedhem AI is temporarily unavailable. Please try again.':err.message);
-      $('#ai-retry').hidden=false;
-    }finally{clearTimeout(timeout);if(current===requestId){busy=false;controller=null;controls();draw();$('#ai-brief').focus({preventScroll:true});}}
-  };
-  $('#ai-form').addEventListener('submit',async e=>{
-    e.preventDefault();const input=$('#ai-brief'),text=input.value.trim();if(!text||busy||submitting)return;submitting=true;try{
-    // AI entry already verified this plan. Render immediately; the server rechecks
-    // authentication, entitlement and quota on every request.
-    if(!(dx.billing.access?.pro||dx.billing.access?.admin)){status('Vedhem Pro is required. Your message is kept below.');return;}
-    if(!dx.billing.access?.aiReady){status('Your chat is ready. Replies will be available when Vedhem AI launches.');return;}
-    if(messages.length>=80){status('Start a new chat to keep your conversation manageable. Copy any replies you want to keep first.');return;}
-    const style=$('#ai-style').value;messages.push({role:'user',content:text+(style==='balanced'?'':style==='concise'?'\n\nPlease keep your reply concise.':'\n\nPlease provide a detailed, structured reply.')});input.value='';resize();await reply();}finally{submitting=false;}
-  });
-  $('#ai-brief').addEventListener('input',resize);
-  $('#ai-brief').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!busy)$('#ai-form').requestSubmit();}});
-  document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{$('#ai-brief').value=b.dataset.prompt;resize();$('#ai-brief').focus();}));
-  $('#ai-stop').addEventListener('click',()=>controller?.abort());$('#ai-retry').addEventListener('click',reply);
-  $('#ai-new').addEventListener('click',()=>{
-    if((messages.length||$('#ai-brief').value.trim())&&!confirm('Start a new chat? This conversation is only kept in this tab.'))return;
-    requestId++;controller?.abort();controller=null;busy=false;messages=[];$('#ai-brief').value='';$('#ai-retry').hidden=true;status('');resize();controls();draw();$('#ai-brief').focus();
-  });
-  $('#ai-messages').addEventListener('click',async e=>{
-    const button=e.target.closest('[data-action]');if(!button)return;const message=messages[Number(button.dataset.index)];if(!message||message.role!=='assistant')return;
-    if(button.dataset.action==='copy'){try{await navigator.clipboard.writeText(message.content);status('Reply copied.');}catch{status('Select the reply text to copy it.');}return;}
-    if(message.content.length>8000){status('This reply is too long for one planner brief. Copy it or ask for a shorter version.');return;}
-    const prompt=messages.slice(0,Number(button.dataset.index)).findLast(m=>m.role==='user');
-    dx.newPost({t:(prompt?.content||'Vedhem AI draft').slice(0,120),ch:'YouTube',s:'draft',notes:message.content});
-  });
-  const pricing=$('#ai-pricing-dialog');
-  const closePricing=()=>{pricing.close();if(location.hash==='#ai')location.hash='overview';};
-  $('#ai-pricing-close').onclick=closePricing;pricing.addEventListener('cancel',e=>{e.preventDefault();closePricing();});
-  $('#ai-pricing-view').onclick=()=>pricing.close();
-  let opening=0;
-  dx.aiOpen=async()=>{
-    const turn=++opening;
-    // An unverified plan is neither Free nor Pro. Keep both interfaces gated.
-    dx.billing.lock();
-    if(!pricing.open){$('#ai-lock').dataset.loading='true';$('#ai-lock-message').textContent='Getting things ready…';$('#ai-access-retry').hidden=true;$('#ai-lock').hidden=false;}
-    const access=await dx.billing.refresh();
-    if(turn!==opening||location.hash!=='#ai')return;
-    $('#ai-lock').dataset.loading='false';resize();
-    if(!access){
-      if(pricing.open)pricing.close();
-      $('#ai-lock-message').textContent=dx.billing.error||'We could not verify your access. Try again.';
-      $('#ai-access-retry').hidden=false;$('#ai-lock').hidden=false;
+  const reply = async () => {
+    if (busy) return;
+    if (!(dx.billing.access?.pro || dx.billing.access?.admin)) {
+      status('Vedhem Pro is required to use AI.');
       return;
     }
-    $('#ai-pricing-status').textContent=access.pro||access.admin?'Access confirmed.':'Your current plan is Free.';
-    if(!(access.pro||access.admin)&&!pricing.open)pricing.showModal();
+    const current = ++requestId, activeController = new AbortController();
+    busy = true;
+    controller = activeController;
+    const timeout = setTimeout(() => activeController.abort('timeout'), 60000);
+    controls();
+    $('#ai-retry').hidden = true;
+    status('');
+    draw();
+    try {
+      const { data: session } = await vedhemSb.auth.getSession();
+      const res = await fetch(vedhemConfig.apiBase + '/api/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.session.access_token }, signal: activeController.signal, body: JSON.stringify({ messages: messages.slice(-16).map(({ role, content }) => ({ role, content })) }) });
+      if (!res.ok) {
+        const error = await res.json();
+        throw Error(error.error || 'Vedhem AI could not reply.');
+      }
+      const data = await res.json(), text = data.choices?.[0]?.message?.content;
+      if (typeof text !== 'string' || !text.trim()) throw Error('The provider returned an empty reply. Try again.');
+      if (current !== requestId) return;
+      messages.push({ role: 'assistant', content: text.trim().slice(0, 20000) });
+      status('');
+    } catch (err) {
+      if (current !== requestId) return;
+      status(activeController.signal.aborted ? (activeController.signal.reason === 'timeout' ? 'The reply timed out. You can retry.' : 'Reply stopped. You can retry or send a new message.') : err.name === 'TypeError' ? 'Vedhem AI is temporarily unavailable. Please try again.' : err.message);
+      $('#ai-retry').hidden = false;
+    } finally {
+      clearTimeout(timeout);
+      if (current === requestId) {
+        busy = false;
+        controller = null;
+        controls();
+        draw();
+        $('#ai-brief').focus({ preventScroll: true });
+      }
+    }
   };
-  $('#ai-pricing-refresh').onclick=dx.aiOpen;
-  addEventListener('hashchange',()=>{if(location.hash!=='#ai'){opening++;if(pricing.open)pricing.close();}});
-  $('#ai-export').onclick=()=>{if(!messages.length){status('Your conversation will appear here once you start chatting.');return;}const url=URL.createObjectURL(new Blob([messages.map(m=>(m.role==='user'?'You':'Vedhem AI')+':\n'+m.content).join('\n\n')],{type:'text/plain'})),a=document.createElement('a');a.href=url;a.download='vedhem-ai-chat.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-  dx.views.ai={draw:dx.aiOpen};
+  $('#ai-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const input = $('#ai-brief'), text = input.value.trim();
+    if (!text || busy || submitting) return;
+    submitting = true;
+    try {
+      // AI entry already verified this plan. Render immediately; the server rechecks
+      // authentication, entitlement and quota on every request.
+      if (!(dx.billing.access?.pro || dx.billing.access?.admin)) {
+        status('Vedhem Pro is required. Your message is kept below.');
+        return;
+      }
+      if (!dx.billing.access?.aiReady) {
+        status('Your chat is ready. Replies will be available when Vedhem AI launches.');
+        return;
+      }
+      if (messages.length >= 80) {
+        status('Start a new chat to keep your conversation manageable. Copy any replies you want to keep first.');
+        return;
+      }
+      const style = $('#ai-style').value;
+      messages.push({ role: 'user', content: text + (style === 'balanced' ? '' : style === 'concise' ? '\n\nPlease keep your reply concise.' : '\n\nPlease provide a detailed, structured reply.') });
+      input.value = '';
+      resize();
+      await reply();
+    } finally {
+      submitting = false;
+    }
+  });
+  $('#ai-brief').addEventListener('input', resize);
+  $('#ai-brief').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      if (!busy) $('#ai-form').requestSubmit();
+    }
+  });
+  document.querySelectorAll('[data-prompt]').forEach(b => b.addEventListener('click', () => {
+    $('#ai-brief').value = b.dataset.prompt;
+    resize();
+    $('#ai-brief').focus();
+  }));
+  $('#ai-stop').addEventListener('click', () => controller?.abort());
+  $('#ai-retry').addEventListener('click', reply);
+  $('#ai-new').addEventListener('click', () => {
+    if ((messages.length || $('#ai-brief').value.trim()) && !confirm('Start a new chat? This conversation is only kept in this tab.')) return;
+    requestId++;
+    controller?.abort();
+    controller = null;
+    busy = false;
+    messages = [];
+    $('#ai-brief').value = '';
+    $('#ai-retry').hidden = true;
+    status('');
+    resize();
+    controls();
+    draw();
+    $('#ai-brief').focus();
+  });
+  $('#ai-messages').addEventListener('click', async e => {
+    const button = e.target.closest('[data-action]');
+    if (!button) return;
+    const message = messages[Number(button.dataset.index)];
+    if (!message || message.role !== 'assistant') return;
+    if (button.dataset.action === 'copy') {
+      try {
+        await navigator.clipboard.writeText(message.content);
+        status('Reply copied.');
+      } catch {
+        status('Select the reply text to copy it.');
+      }
+      return;
+    }
+    if (message.content.length > 8000) {
+      status('This reply is too long for one planner brief. Copy it or ask for a shorter version.');
+      return;
+    }
+    const prompt = messages.slice(0, Number(button.dataset.index)).findLast(m => m.role === 'user');
+    dx.newPost({ t: (prompt?.content || 'Vedhem AI draft').slice(0, 120), ch: 'YouTube', s: 'draft', notes: message.content });
+  });
+  const pricing = $('#ai-pricing-dialog');
+  const closePricing = () => {
+    pricing.close();
+    if (location.hash === '#ai') location.hash = 'overview';
+  };
+  $('#ai-pricing-close').onclick = closePricing;
+  pricing.addEventListener('cancel', e => {
+    e.preventDefault();
+    closePricing();
+  });
+  $('#ai-pricing-view').onclick = () => pricing.close();
+  let opening = 0;
+  dx.aiOpen = async () => {
+    const turn = ++opening;
+    // An unverified plan is neither Free nor Pro. Keep both interfaces gated.
+    dx.billing.lock();
+    if (!pricing.open) {
+      $('#ai-lock').dataset.loading = 'true';
+      $('#ai-lock-message').textContent = 'Getting things ready…';
+      $('#ai-access-retry').hidden = true;
+      $('#ai-lock').hidden = false;
+    }
+    const access = await dx.billing.refresh();
+    if (turn !== opening || location.hash !== '#ai') return;
+    $('#ai-lock').dataset.loading = 'false';
+    resize();
+    if (!access) {
+      if (pricing.open) pricing.close();
+      $('#ai-lock-message').textContent = dx.billing.error || 'We could not verify your access. Try again.';
+      $('#ai-access-retry').hidden = false;
+      $('#ai-lock').hidden = false;
+      return;
+    }
+    $('#ai-pricing-status').textContent = access.pro || access.admin ? 'Access confirmed.' : 'Your current plan is Free.';
+    if (!(access.pro || access.admin) && !pricing.open) pricing.showModal();
+  };
+  $('#ai-pricing-refresh').onclick = dx.aiOpen;
+  addEventListener('hashchange', () => {
+    if (location.hash !== '#ai') {
+      opening++;
+      if (pricing.open) pricing.close();
+    }
+  });
+  $('#ai-export').onclick = () => {
+    if (!messages.length) {
+      status('Your conversation will appear here once you start chatting.');
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([messages.map(m => (m.role === 'user' ? 'You' : 'Vedhem AI') + ':\n' + m.content).join('\n\n')], { type: 'text/plain' })), a = document.createElement('a');
+    a.href = url;
+    a.download = 'vedhem-ai-chat.txt';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  dx.views.ai = { draw: dx.aiOpen };
 })();
 
 ;
@@ -1498,177 +2484,681 @@ const scriptSync = (() => {
 ;
 // Shared records use Supabase membership policies; personal workspace storage is untouched.
 (() => {
- const {$,esc}=dx,sb=window.vedhemSb;
- let workspaces=[],people=[],projects=[],active=null,project=null,baseline='',loading=false;
- const editable=()=>active&&['owner','editor'].includes(active.role);
- const status=(text,bad=false)=>{$('#team-status').textContent=text;$('#team-status').dataset.error=bad;};
- async function request(query){const {data,error}=await query.abortSignal(AbortSignal.timeout(15000));if(error)throw Error(['PGRST205','PGRST202','42P01'].includes(error.code)?'Team workspaces are not enabled yet. Please ask the account owner to finish setup.':error.message||'Could not reach your workspace.');return data;}
- const rpc=(name,args)=>request(sb.rpc(name,args));
- const fields=()=>({title:$('#team-project-title').value.trim(),stage:$('#team-stage').value,assignee:$('#team-assignee').value,date:$('#team-date').value,brief:$('#team-brief').value,script:$('#team-script').value,tasks:[...document.querySelectorAll('[data-team-task]')].map(row=>({text:row.querySelector('[type=text]').value.trim(),done:row.querySelector('[type=checkbox]').checked})).filter(t=>t.text)});
- const dirty=()=>JSON.stringify(fields())!==baseline;
- const close=()=>{if(!dirty()||confirm('Close without saving your project changes? Export your draft if you want a copy.'))$('#team-editor').close();};
- function renderProjects(){
-  const q=$('#team-search').value.toLowerCase();
-  $('#team-projects').innerHTML=projects.filter(p=>[p.data.title,p.data.script,p.data.brief].join(' ').toLowerCase().includes(q)).map(p=>{
-   const d=p.data,person=people.find(m=>m.user_id===d.assignee),tasks=Array.isArray(d.tasks)?d.tasks:[];
-   return `<button class="team-project-open" type="button" data-project="${esc(p.id)}"><b>${esc(d.title)}</b><span>${esc(({idea:'Idea',draft:'In production',review:'Ready for review',ready:'Ready to record',published:'Published'})[d.stage]||'Draft')} · ${esc(person?.email||'Unassigned')}${d.date?' · '+esc(d.date):''}</span><span>${d.script?'Script saved':'No script yet'} · ${tasks.filter(t=>t.done).length}/${tasks.length} tasks complete</span></button>`;
-  }).join('')||'<p class="db-note">No projects to show.</p>';
- }
- async function home(){
-  if(loading)return;loading=true;$('#team-loading').hidden=false;
-  try{
-   const [ws,invites]=await Promise.all([request(sb.from('team_workspaces').select('*').order('created_at')),request(sb.from('team_invites').select('*').gt('expires_at',new Date().toISOString()))]);
-   if(!Array.isArray(ws)||!Array.isArray(invites))throw Error('Team workspaces are not enabled yet. Please ask the account owner to finish setup.');
-   workspaces=ws;active=null;$('#team-active').hidden=true;$('#team-home').hidden=false;
-   $('#team-workspaces').innerHTML=ws.map(w=>`<div class="team-row"><div><b>${esc(w.name)}</b><small>${w.owner_id===dx.user.id?'Your workspace':'Shared with you'}</small></div><button class="btn line sm" type="button" data-workspace="${esc(w.id)}">Open</button></div>`).join('')||'<p class="db-note">Create your first shared workspace.</p>';
-   const mine=invites.filter(i=>i.email.toLowerCase()===dx.user.email?.toLowerCase());
-   $('#team-incoming').innerHTML=mine.map(i=>`<div class="team-row"><div><b>Workspace invitation</b><small>${esc(i.role)} · expires ${esc(new Date(i.expires_at).toLocaleDateString())}</small></div><button class="btn line sm" type="button" data-accept="${esc(i.id)}">Accept</button></div>`).join('')||'<p class="db-note">No pending invitations.</p>';
-   status('');
-  }catch(error){status(error.message,true);$('#team-loading').innerHTML='<button class="btn line sm" type="button" id="team-retry">Try again</button>';$('#team-retry').onclick=home;return;}
-  finally{loading=false;}
-  $('#team-loading').hidden=true;
- }
- async function openWorkspace(id){
-  status('Loading workspace…');
-  try{
-   const [members,rows]=await Promise.all([rpc('team_people',{w:id}),request(sb.from('team_projects').select('*').eq('workspace_id',id).order('updated_at',{ascending:false}))]);
-   if(!Array.isArray(members)||!Array.isArray(rows))throw Error('Could not load this workspace.');
-   const membership=members.find(m=>m.user_id===dx.user.id),w=workspaces.find(w=>w.id===id);
-   if(!membership||!w){await home();throw Error('You no longer have access to this workspace.');}
-   active={...w,role:membership.role};people=members;projects=rows;
-   $('#team-home').hidden=true;$('#team-active').hidden=false;$('#team-title').textContent=w.name;$('#team-role').textContent=membership.role;
-   $('#team-new-project').hidden=!editable();$('#team-import').hidden=!editable();$('#team-owner').hidden=membership.role!=='owner';
-   $('#team-people').innerHTML=members.map(m=>`<div class="team-row"><div><b>${esc(m.email)}</b><small>${esc(m.role)}</small></div>${membership.role==='owner'&&m.role!=='owner'?`<div class="team-person-actions"><button class="btn line sm" type="button" data-member="${esc(m.user_id)}" data-role="${m.role==='editor'?'viewer':'editor'}">Make ${m.role==='editor'?'viewer':'editor'}</button><button class="btn line sm" type="button" data-member="${esc(m.user_id)}" data-role="remove">Remove</button></div>`:''}</div>`).join('');
-   if(membership.role==='owner'){
-    const invites=await request(sb.from('team_invites').select('*').eq('workspace_id',id));
-    $('#team-pending').innerHTML=invites.map(i=>`<div class="team-row"><div>${esc(i.email)}<small>${esc(i.role)} · ${new Date(i.expires_at)<new Date()?'Expired':'Pending'}</small></div><button class="btn line sm" type="button" data-cancel="${esc(i.id)}">Revoke</button></div>`).join('')||'<p class="db-note">No pending invitations.</p>';
-   }
-   renderProjects();status('Shared workspace · changes save to your team account. Refresh to see teammates’ latest changes.');
-  }catch(error){status(error.message,true);}
- }
- async function comments(id){
-  try{const rows=await request(sb.from('team_comments').select('*').eq('project_id',id).order('created_at'));if(project?.id!==id)return;
-   $('#team-comment-list').innerHTML=rows.map(c=>`<div class="team-row"><div><small>${esc(people.find(m=>m.user_id===c.user_id)?.email||'Former member')} · ${esc(new Date(c.created_at).toLocaleString())}</small><p>${esc(c.body)}</p></div></div>`).join('')||'<p class="db-note">Start the discussion.</p>';
-  }catch(error){$('#team-comment-list').textContent=error.message;}
- }
- function openProject(p=null){
-  if(!active)return;project=p;const d=p?.data||{};
-  $('#team-project-title').value=d.title||'';$('#team-stage').value=d.stage||'idea';
-  $('#team-assignee').innerHTML='<option value="">Unassigned</option>'+people.map(m=>`<option value="${esc(m.user_id)}">${esc(m.email)}</option>`).join('');
-  if(d.assignee&&!people.some(m=>m.user_id===d.assignee))$('#team-assignee').insertAdjacentHTML('beforeend',`<option value="${esc(d.assignee)}">Former member · choose someone else</option>`);
-  $('#team-assignee').value=d.assignee||'';$('#team-date').value=d.date||'';$('#team-brief').value=d.brief||'';$('#team-script').value=d.script||'';
-  drawTasks(d.tasks||[]);
-  $('#team-project-fields').disabled=!editable();$('#team-project-save').hidden=!editable();$('#team-project-delete').hidden=!editable()||!p;
-  $('#team-comments').hidden=!p;$('#team-comment-list').textContent='Loading comments…';$('#team-comment-body').value='';$('#team-project-error').textContent='';
-  baseline=JSON.stringify(fields());dxSelects.refresh($('#team-editor'));$('#team-editor').showModal();if(p)comments(p.id);
- }
- function drawTasks(tasks){
-  $('#team-tasks').innerHTML=tasks.map((t,n)=>`<div data-team-task><input type="checkbox" aria-label="Complete task ${n+1}" ${t.done?'checked':''}><input type="text" maxlength="160" aria-label="Production task ${n+1}" value="${esc(t.text)}" placeholder="What needs to happen?"><button type="button" data-team-task-remove="${n}" aria-label="Remove task ${n+1}">×</button></div>`).join('');
-  $('#team-task-add').disabled=tasks.length>=20;
- }
- $('#team-task-add').onclick=()=>{const tasks=fields().tasks;if(tasks.length>=20)return;tasks.push({text:'',done:false});drawTasks(tasks);$('#team-tasks').lastElementChild.querySelector('[type=text]').focus();};
- $('#team-tasks').onclick=e=>{const b=e.target.closest('[data-team-task-remove]');if(!b)return;const rows=[...document.querySelectorAll('[data-team-task]')],tasks=rows.map(row=>({text:row.querySelector('[type=text]').value,done:row.querySelector('[type=checkbox]').checked}));tasks.splice(Number(b.dataset.teamTaskRemove),1);drawTasks(tasks);};
- async function action(button,fn){button.disabled=true;button.setAttribute('aria-busy','true');try{await fn();}catch(error){status(error.message,true);}finally{button.disabled=false;button.removeAttribute('aria-busy');}}
- $('#team-create').onsubmit=e=>{e.preventDefault();action(e.submitter,async()=>{const id=await rpc('team_create',{workspace_name:$('#team-name').value});$('#team-create').reset();await home();await openWorkspace(id);});};
- $('#team-workspaces').onclick=e=>{const b=e.target.closest('[data-workspace]');if(b)action(b,()=>openWorkspace(b.dataset.workspace));};
- $('#team-incoming').onclick=e=>{const b=e.target.closest('[data-accept]');if(b)action(b,async()=>{const id=await rpc('team_accept',{invitation:b.dataset.accept});await home();await openWorkspace(id);});};
- $('#team-invite').onsubmit=e=>{e.preventDefault();action(e.submitter,async()=>{await rpc('team_invite',{w:active.id,invite_email:$('#team-email').value,invite_role:$('#team-invite-role').value});$('#team-email').value='';await openWorkspace(active.id);status('Invitation created. Ask this person to sign in, verify their email and open Workspace.');});};
- $('#team-people').onclick=e=>{const b=e.target.closest('[data-member]');if(b&&confirm('Change this teammate’s access?'))action(b,async()=>{await rpc('team_member_change',{w:active.id,member_id:b.dataset.member,new_role:b.dataset.role==='remove'?null:b.dataset.role});await openWorkspace(active.id);});};
- $('#team-pending').onclick=e=>{const b=e.target.closest('[data-cancel]');if(b)action(b,async()=>{await rpc('team_cancel_invite',{invitation:b.dataset.cancel});await openWorkspace(active.id);});};
- $('#team-refresh').onclick=()=>openWorkspace(active.id);$('#team-back').onclick=home;$('#team-search').oninput=renderProjects;
- $('#team-new-project').onclick=()=>openProject();$('#team-projects').onclick=e=>{const b=e.target.closest('[data-project]');if(b)openProject(projects.find(p=>p.id===b.dataset.project));};
- $('#team-editor-close').onclick=close;$('#team-editor').addEventListener('cancel',e=>{e.preventDefault();close();});
- $('#team-project-form').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;b.setAttribute('aria-busy','true');try{
-  if(!editable())throw Error('This workspace is read-only for your role.');const data=fields();if(data.tasks.length>20)throw Error('Use up to 20 production tasks.');
-  await rpc('team_project_save',{w:active.id,project_id:project?.id||null,expected_revision:project?.revision||null,project_data:data});baseline=JSON.stringify(data);$('#team-editor').close();await openWorkspace(active.id);
- }catch(error){$('#team-project-error').textContent=error.message;}finally{b.disabled=false;b.removeAttribute('aria-busy');}};
- $('#team-project-delete').onclick=async e=>{if(!project||!confirm('Delete this shared project, script and comments for everyone? Export a draft first if needed.'))return;const b=e.target;b.disabled=true;b.setAttribute('aria-busy','true');try{await rpc('team_project_delete',{project_id:project.id,expected_revision:project.revision});baseline=JSON.stringify(fields());$('#team-editor').close();await openWorkspace(active.id);}catch(error){$('#team-project-error').textContent=error.message;}finally{b.disabled=false;b.removeAttribute('aria-busy');}};
- $('#team-comment-form').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;b.setAttribute('aria-busy','true');try{await rpc('team_comment',{project_id:project.id,comment_body:$('#team-comment-body').value});$('#team-comment-body').value='';await comments(project.id);}catch(error){$('#team-project-error').textContent=error.message;}finally{b.disabled=false;b.removeAttribute('aria-busy');}};
- $('#team-draft-export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(fields(),null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='vedhem-team-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
- $('#team-import-go').onclick=e=>{if(!confirm('Copy your personal projects and linked scripts into this shared workspace? Everyone in this team can read them.'))return;action(e.target,async()=>{
-  let scripts=[];try{scripts=JSON.parse(localStorage.getItem('vedhem-scripts-v1:'+dx.user.id)||'{}').scripts||[];}catch{throw Error('Could not read your personal scripts. Export them before trying again.');}
-  let copied=0;for(const item of dx.items){if(projects.some(p=>p.data.sourceAccount===dx.user.id&&p.data.sourceId===item.id))continue;
-   const row=await rpc('team_project_save',{w:active.id,project_id:null,expected_revision:null,project_data:{title:item.t,stage:item.s==='published'?'published':item.s==='idea'?'idea':'draft',assignee:'',date:item.date||'',brief:[item.audience,item.hook,item.notes].filter(Boolean).join('\n\n'),script:scripts.find(s=>s.planId===item.id)?.body||'',tasks:item.tasks||[],sourceAccount:dx.user.id,sourceId:item.id}});projects.push(row);copied++;
-  }await openWorkspace(active.id);status(copied+' personal projects copied. Originals kept.');
- });};
- addEventListener('beforeunload',e=>{if($('#team-editor').open&&dirty()){e.preventDefault();e.returnValue='';}});
- dx.views.workspace={draw:home};
+  const { $, esc } = dx, sb = window.vedhemSb;
+  let workspaces = [], people = [], projects = [], active = null, project = null, baseline = '', loading = false;
+  const editable = () => active && ['owner', 'editor'].includes(active.role);
+  const status = (text, bad = false) => {
+    $('#team-status').textContent = text;
+    $('#team-status').dataset.error = bad;
+  };
+  async function request(query) {
+    const { data, error } = await query.abortSignal(AbortSignal.timeout(15000));
+    if (error) throw Error(['PGRST205', 'PGRST202', '42P01'].includes(error.code) ? 'Team workspaces are not enabled yet. Please ask the account owner to finish setup.' : error.message || 'Could not reach your workspace.');
+    return data;
+  }
+  const rpc = (name, args) => request(sb.rpc(name, args));
+  const fields = () => ({ title: $('#team-project-title').value.trim(), stage: $('#team-stage').value, assignee: $('#team-assignee').value, date: $('#team-date').value, brief: $('#team-brief').value, script: $('#team-script').value, tasks: [...document.querySelectorAll('[data-team-task]')].map(row => ({ text: row.querySelector('[type=text]').value.trim(), done: row.querySelector('[type=checkbox]').checked })).filter(t => t.text) });
+  const dirty = () => JSON.stringify(fields()) !== baseline;
+  const close = () => {
+    if (!dirty() || confirm('Close without saving your project changes? Export your draft if you want a copy.')) $('#team-editor').close();
+  };
+  function renderProjects() {
+    const q = $('#team-search').value.toLowerCase();
+    $('#team-projects').innerHTML = projects.filter(p => [p.data.title, p.data.script, p.data.brief].join(' ').toLowerCase().includes(q)).map(p => {
+      const d = p.data, person = people.find(m => m.user_id === d.assignee), tasks = Array.isArray(d.tasks) ? d.tasks : [];
+      return `<button class="team-project-open" type="button" data-project="${esc(p.id)}"><b>${esc(d.title)}</b><span>${esc(({ idea: 'Idea', draft: 'In production', review: 'Ready for review', ready: 'Ready to record', published: 'Published' })[d.stage] || 'Draft')} · ${esc(person?.email || 'Unassigned')}${d.date ? ' · ' + esc(d.date) : ''}</span><span>${d.script ? 'Script saved' : 'No script yet'} · ${tasks.filter(t => t.done).length}/${tasks.length} tasks complete</span></button>`;
+    }).join('') || '<p class="db-note">No projects to show.</p>';
+  }
+  async function home() {
+    if (loading) return;
+    loading = true;
+    $('#team-loading').hidden = false;
+    try {
+      const [ws, invites] = await Promise.all([request(sb.from('team_workspaces').select('*').order('created_at')), request(sb.from('team_invites').select('*').gt('expires_at', new Date().toISOString()))]);
+      if (!Array.isArray(ws) || !Array.isArray(invites)) throw Error('Team workspaces are not enabled yet. Please ask the account owner to finish setup.');
+      workspaces = ws;
+      active = null;
+      $('#team-active').hidden = true;
+      $('#team-home').hidden = false;
+      $('#team-workspaces').innerHTML = ws.map(w => `<div class="team-row"><div><b>${esc(w.name)}</b><small>${w.owner_id === dx.user.id ? 'Your workspace' : 'Shared with you'}</small></div><button class="btn line sm" type="button" data-workspace="${esc(w.id)}">Open</button></div>`).join('') || '<p class="db-note">Create your first shared workspace.</p>';
+      const mine = invites.filter(i => i.email.toLowerCase() === dx.user.email?.toLowerCase());
+      $('#team-incoming').innerHTML = mine.map(i => `<div class="team-row"><div><b>Workspace invitation</b><small>${esc(i.role)} · expires ${esc(new Date(i.expires_at).toLocaleDateString())}</small></div><button class="btn line sm" type="button" data-accept="${esc(i.id)}">Accept</button></div>`).join('') || '<p class="db-note">No pending invitations.</p>';
+      status('');
+    } catch (error) {
+      status(error.message, true);
+      $('#team-loading').innerHTML = '<button class="btn line sm" type="button" id="team-retry">Try again</button>';
+      $('#team-retry').onclick = home;
+      return;
+    }
+    finally {
+      loading = false;
+    }
+    $('#team-loading').hidden = true;
+  }
+  async function openWorkspace(id) {
+    status('Loading workspace…');
+    try {
+      const [members, rows] = await Promise.all([rpc('team_people', { w: id }), request(sb.from('team_projects').select('*').eq('workspace_id', id).order('updated_at', { ascending: false }))]);
+      if (!Array.isArray(members) || !Array.isArray(rows)) throw Error('Could not load this workspace.');
+      const membership = members.find(m => m.user_id === dx.user.id), w = workspaces.find(w => w.id === id);
+      if (!membership || !w) {
+        await home();
+        throw Error('You no longer have access to this workspace.');
+      }
+      active = { ...w, role: membership.role };
+      people = members;
+      projects = rows;
+      $('#team-home').hidden = true;
+      $('#team-active').hidden = false;
+      $('#team-title').textContent = w.name;
+      $('#team-role').textContent = membership.role;
+      $('#team-new-project').hidden = !editable();
+      $('#team-import').hidden = !editable();
+      $('#team-owner').hidden = membership.role !== 'owner';
+      $('#team-people').innerHTML = members.map(m => `<div class="team-row"><div><b>${esc(m.email)}</b><small>${esc(m.role)}</small></div>${membership.role === 'owner' && m.role !== 'owner' ? `<div class="team-person-actions"><button class="btn line sm" type="button" data-member="${esc(m.user_id)}" data-role="${m.role === 'editor' ? 'viewer' : 'editor'}">Make ${m.role === 'editor' ? 'viewer' : 'editor'}</button><button class="btn line sm" type="button" data-member="${esc(m.user_id)}" data-role="remove">Remove</button></div>` : ''}</div>`).join('');
+      if (membership.role === 'owner') {
+        const invites = await request(sb.from('team_invites').select('*').eq('workspace_id', id));
+        $('#team-pending').innerHTML = invites.map(i => `<div class="team-row"><div>${esc(i.email)}<small>${esc(i.role)} · ${new Date(i.expires_at) < new Date() ? 'Expired' : 'Pending'}</small></div><button class="btn line sm" type="button" data-cancel="${esc(i.id)}">Revoke</button></div>`).join('') || '<p class="db-note">No pending invitations.</p>';
+      }
+      renderProjects();
+      status('Shared workspace · changes save to your team account. Refresh to see teammates’ latest changes.');
+    } catch (error) {
+      status(error.message, true);
+    }
+  }
+  async function comments(id) {
+    try {
+      const rows = await request(sb.from('team_comments').select('*').eq('project_id', id).order('created_at'));
+      if (project?.id !== id) return;
+      $('#team-comment-list').innerHTML = rows.map(c => `<div class="team-row"><div><small>${esc(people.find(m => m.user_id === c.user_id)?.email || 'Former member')} · ${esc(new Date(c.created_at).toLocaleString())}</small><p>${esc(c.body)}</p></div></div>`).join('') || '<p class="db-note">Start the discussion.</p>';
+    } catch (error) {
+      $('#team-comment-list').textContent = error.message;
+    }
+  }
+  function openProject(p = null) {
+    if (!active) return;
+    project = p;
+    const d = p?.data || {};
+    $('#team-project-title').value = d.title || '';
+    $('#team-stage').value = d.stage || 'idea';
+    $('#team-assignee').innerHTML = '<option value="">Unassigned</option>' + people.map(m => `<option value="${esc(m.user_id)}">${esc(m.email)}</option>`).join('');
+    if (d.assignee && !people.some(m => m.user_id === d.assignee)) $('#team-assignee').insertAdjacentHTML('beforeend', `<option value="${esc(d.assignee)}">Former member · choose someone else</option>`);
+    $('#team-assignee').value = d.assignee || '';
+    $('#team-date').value = d.date || '';
+    $('#team-brief').value = d.brief || '';
+    $('#team-script').value = d.script || '';
+    drawTasks(d.tasks || []);
+    $('#team-project-fields').disabled = !editable();
+    $('#team-project-save').hidden = !editable();
+    $('#team-project-delete').hidden = !editable() || !p;
+    $('#team-comments').hidden = !p;
+    $('#team-comment-list').textContent = 'Loading comments…';
+    $('#team-comment-body').value = '';
+    $('#team-project-error').textContent = '';
+    baseline = JSON.stringify(fields());
+    dxSelects.refresh($('#team-editor'));
+    $('#team-editor').showModal();
+    if (p) comments(p.id);
+  }
+  function drawTasks(tasks) {
+    $('#team-tasks').innerHTML = tasks.map((t, n) => `<div data-team-task><input type="checkbox" aria-label="Complete task ${n + 1}" ${t.done ? 'checked' : ''}><input type="text" maxlength="160" aria-label="Production task ${n + 1}" value="${esc(t.text)}" placeholder="What needs to happen?"><button type="button" data-team-task-remove="${n}" aria-label="Remove task ${n + 1}">×</button></div>`).join('');
+    $('#team-task-add').disabled = tasks.length >= 20;
+  }
+  $('#team-task-add').onclick = () => {
+    const tasks = fields().tasks;
+    if (tasks.length >= 20) return;
+    tasks.push({ text: '', done: false });
+    drawTasks(tasks);
+    $('#team-tasks').lastElementChild.querySelector('[type=text]').focus();
+  };
+  $('#team-tasks').onclick = e => {
+    const b = e.target.closest('[data-team-task-remove]');
+    if (!b) return;
+    const rows = [...document.querySelectorAll('[data-team-task]')], tasks = rows.map(row => ({ text: row.querySelector('[type=text]').value, done: row.querySelector('[type=checkbox]').checked }));
+    tasks.splice(Number(b.dataset.teamTaskRemove), 1);
+    drawTasks(tasks);
+  };
+  async function action(button, fn) {
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    try {
+      await fn();
+    } catch (error) {
+      status(error.message, true);
+    } finally {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
+  }
+  $('#team-create').onsubmit = e => {
+    e.preventDefault();
+    action(e.submitter, async () => {
+      const id = await rpc('team_create', { workspace_name: $('#team-name').value });
+      $('#team-create').reset();
+      await home();
+      await openWorkspace(id);
+    });
+  };
+  $('#team-workspaces').onclick = e => {
+    const b = e.target.closest('[data-workspace]');
+    if (b) action(b, () => openWorkspace(b.dataset.workspace));
+  };
+  $('#team-incoming').onclick = e => {
+    const b = e.target.closest('[data-accept]');
+    if (b) action(b, async () => {
+      const id = await rpc('team_accept', { invitation: b.dataset.accept });
+      await home();
+      await openWorkspace(id);
+    });
+  };
+  $('#team-invite').onsubmit = e => {
+    e.preventDefault();
+    action(e.submitter, async () => {
+      await rpc('team_invite', { w: active.id, invite_email: $('#team-email').value, invite_role: $('#team-invite-role').value });
+      $('#team-email').value = '';
+      await openWorkspace(active.id);
+      status('Invitation created. Ask this person to sign in, verify their email and open Workspace.');
+    });
+  };
+  $('#team-people').onclick = e => {
+    const b = e.target.closest('[data-member]');
+    if (b && confirm('Change this teammate’s access?')) action(b, async () => {
+      await rpc('team_member_change', { w: active.id, member_id: b.dataset.member, new_role: b.dataset.role === 'remove' ? null : b.dataset.role });
+      await openWorkspace(active.id);
+    });
+  };
+  $('#team-pending').onclick = e => {
+    const b = e.target.closest('[data-cancel]');
+    if (b) action(b, async () => {
+      await rpc('team_cancel_invite', { invitation: b.dataset.cancel });
+      await openWorkspace(active.id);
+    });
+  };
+  $('#team-refresh').onclick = () => openWorkspace(active.id);
+  $('#team-back').onclick = home;
+  $('#team-search').oninput = renderProjects;
+  $('#team-new-project').onclick = () => openProject();
+  $('#team-projects').onclick = e => {
+    const b = e.target.closest('[data-project]');
+    if (b) openProject(projects.find(p => p.id === b.dataset.project));
+  };
+  $('#team-editor-close').onclick = close;
+  $('#team-editor').addEventListener('cancel', e => {
+    e.preventDefault();
+    close();
+  });
+  $('#team-project-form').onsubmit = async e => {
+    e.preventDefault();
+    const b = e.submitter;
+    b.disabled = true;
+    b.setAttribute('aria-busy', 'true');
+    try {
+      if (!editable()) throw Error('This workspace is read-only for your role.');
+      const data = fields();
+      if (data.tasks.length > 20) throw Error('Use up to 20 production tasks.');
+      await rpc('team_project_save', { w: active.id, project_id: project?.id || null, expected_revision: project?.revision || null, project_data: data });
+      baseline = JSON.stringify(data);
+      $('#team-editor').close();
+      await openWorkspace(active.id);
+    } catch (error) {
+      $('#team-project-error').textContent = error.message;
+    } finally {
+      b.disabled = false;
+      b.removeAttribute('aria-busy');
+    }
+  };
+  $('#team-project-delete').onclick = async e => {
+    if (!project || !confirm('Delete this shared project, script and comments for everyone? Export a draft first if needed.')) return;
+    const b = e.target;
+    b.disabled = true;
+    b.setAttribute('aria-busy', 'true');
+    try {
+      await rpc('team_project_delete', { project_id: project.id, expected_revision: project.revision });
+      baseline = JSON.stringify(fields());
+      $('#team-editor').close();
+      await openWorkspace(active.id);
+    } catch (error) {
+      $('#team-project-error').textContent = error.message;
+    } finally {
+      b.disabled = false;
+      b.removeAttribute('aria-busy');
+    }
+  };
+  $('#team-comment-form').onsubmit = async e => {
+    e.preventDefault();
+    const b = e.submitter;
+    b.disabled = true;
+    b.setAttribute('aria-busy', 'true');
+    try {
+      await rpc('team_comment', { project_id: project.id, comment_body: $('#team-comment-body').value });
+      $('#team-comment-body').value = '';
+      await comments(project.id);
+    } catch (error) {
+      $('#team-project-error').textContent = error.message;
+    } finally {
+      b.disabled = false;
+      b.removeAttribute('aria-busy');
+    }
+  };
+  $('#team-draft-export').onclick = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(fields(), null, 2)], { type: 'application/json' })), a = document.createElement('a');
+    a.href = url;
+    a.download = 'vedhem-team-draft.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  $('#team-import-go').onclick = e => {
+    if (!confirm('Copy your personal projects and linked scripts into this shared workspace? Everyone in this team can read them.')) return;
+    action(e.target, async () => {
+      let scripts = [];
+      try {
+        scripts = JSON.parse(localStorage.getItem('vedhem-scripts-v1:' + dx.user.id) || '{}').scripts || [];
+      } catch {
+        throw Error('Could not read your personal scripts. Export them before trying again.');
+      }
+      let copied = 0;
+      for (const item of dx.items) {
+        if (projects.some(p => p.data.sourceAccount === dx.user.id && p.data.sourceId === item.id)) continue;
+        const row = await rpc('team_project_save', { w: active.id, project_id: null, expected_revision: null, project_data: { title: item.t, stage: item.s === 'published' ? 'published' : item.s === 'idea' ? 'idea' : 'draft', assignee: '', date: item.date || '', brief: [item.audience, item.hook, item.notes].filter(Boolean).join('\n\n'), script: scripts.find(s => s.planId === item.id)?.body || '', tasks: item.tasks || [], sourceAccount: dx.user.id, sourceId: item.id } });
+        projects.push(row);
+        copied++;
+      }
+      await openWorkspace(active.id);
+      status(copied + ' personal projects copied. Originals kept.');
+    });
+  };
+  addEventListener('beforeunload', e => {
+    if ($('#team-editor').open && dirty()) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+  dx.views.workspace = { draw: home };
 })();
 
 ;
 // Authenticated enquiry inbox. Every read and mutation is authorized again in PostgreSQL.
 (() => {
- const {$,esc}=dx,sb=window.vedhemSb;let role='client',staff=[],enquiries=[],selected=null,history=[],ready=false,busy=false,refreshing=false,timer=null,channel=null,queued=null,loadTurn=0,createNonce=null,controlSignature='',deleting=null;
- const drafts=new Map(),nonces=new Map(),labels={new:'New',in_progress:'In progress',closed:'Closed'};
- const agency=()=>role==='staff'||role==='admin';
- const status=(message,error=false)=>{$('#st-status').textContent=message;$('#st-status').dataset.error=error;};
- async function rpc(name,args={}){const {data,error}=await sb.rpc(name,args).abortSignal(AbortSignal.timeout(15000));if(error)throw Error(['PGRST202','PGRST205','42P01','42883'].includes(error.code)?(name==='studio_delete'?(role==='admin'?'Deletion is not enabled yet. Run the Studio deletion migration in Supabase, then try again.':'Enquiry deletion is temporarily unavailable. Please contact our team.'):'Studio messaging is not available yet. Please try again later.'):error.message||'Could not connect. Your draft is kept here.');return data;}
- const deleteFeedback=(message,error=false)=>{const note=$('#st-delete-status');note.textContent=message;note.hidden=!message;note.dataset.error=error;};
- const draft=()=>{if(selected)drafts.set(selected.id,$('#st-body').value);};
- function list(){
-  $('#st-list').innerHTML=enquiries.map(q=>`<button class="st-thread" type="button" data-st-thread="${esc(q.id)}" aria-current="${q.id===selected?.id}"><b>${esc(q.subject)}</b><small>${esc(q.service)} · ${esc(labels[q.status]||q.status)}</small>${agency()?`<small>${esc(q.client_email||'Client')} · ${q.assigned_to?'Assigned':'Unassigned'}</small>`:''}${Number(q.unread)>0?`<em>${Number(q.unread)}</em>`:''}</button>`).join('')||'<p class="db-note">No enquiries yet.</p>';
- }
- function paintStaff(){
-  $('#st-heading').textContent=agency()?'Studio inbox':'Let’s make something great.';$('#v-studio .db-sub').textContent=agency()?'Read client briefs, take enquiries and keep the conversation moving.':'Talk to our team about your next project. We’ll reply here.';$('#st-inbox-title').textContent=agency()?'Client enquiries':'Your enquiries';$('#st-new').hidden=agency();$('#st-admin').hidden=role!=='admin';
-  $('#st-staff-list').innerHTML=staff.map(person=>`<div class="st-person"><span>${esc(person.email)}${person.id===dx.user.id?' · you':''}</span>${person.id!==dx.user.id?`<button class="btn line sm" type="button" data-st-remove="${esc(person.email)}">Revoke</button>`:''}</div>`).join('');
- }
- function chat(){
-  const q=selected;if(!q)return;
-  $('#st-delete').hidden=role!=='admin'&&q.client_id!==dx.user.id;$('#st-delete').disabled=busy;$('#st-delete').setAttribute('aria-busy',String(deleting===q.id));$('#st-delete-label').textContent=deleting===q.id?'Deleting…':'Delete enquiry';
-  $('#st-title').textContent=q.subject;$('#st-meta').textContent=q.service+' · '+(labels[q.status]||q.status)+(agency()?' · '+(q.client_email||'Client'):'');
-  $('#st-close').textContent=q.status==='closed'?'Reopen enquiry':'Close enquiry';$('#st-staff-tools').hidden=!agency();$('#st-note-label').hidden=!agency();$('#st-assignment-label').hidden=role!=='admin';$('#st-take').hidden=!agency()||q.assigned_to===dx.user.id;
-  const signature=JSON.stringify([q.id,q.status,q.assigned_to,staff]);if(signature!==controlSignature){controlSignature=signature;
-  $('#st-state').value=q.status;$('#st-assignment').innerHTML='<option value="">Unassigned</option>'+staff.map(p=>`<option value="${esc(p.id)}">${esc(p.email)}</option>`).join('');$('#st-assignment').value=q.assigned_to||'';}
-  const canReply=q.status!=='closed'&&(!agency()||role==='admin'||q.assigned_to===dx.user.id);
-  $('#st-body').disabled=!canReply;$('#st-reply [type=submit]').disabled=!canReply||busy;$('#st-note').disabled=!canReply;
-  $('#st-compose-hint').textContent=q.status==='closed'?'Reopen to continue.':!canReply?'Take this enquiry to reply.':'Replies are saved to this conversation.';
-  const log=$('#st-messages'),nearBottom=log.scrollHeight-log.scrollTop-log.clientHeight<80;
-  log.innerHTML=history.map(m=>`<article class="st-message ${m.sender_id===dx.user.id?'mine ':''}${m.kind==='note'?'note':''}"><small>${m.kind==='note'?'Private staff note':m.sender_id===dx.user.id?'You':m.author==='agency'?'Vedhem Studio':'Client'}</small><p>${esc(m.body)}</p><time datetime="${esc(m.created_at)}">${esc(new Date(m.created_at).toLocaleString())}</time></article>`).join('');
-  if(nearBottom)log.scrollTop=log.scrollHeight;dxSelects.refresh($('#v-studio'));
- }
- async function openThread(id){
-  draft();deleteFeedback('');selected=enquiries.find(q=>q.id===id);if(!selected)return;const turn=++loadTurn;
-  $('#st-create').hidden=true;$('#st-empty').hidden=true;$('#st-chat').hidden=false;history=[];$('#st-body').value=drafts.get(id)||'';$('#st-note').checked=false;chat();$('#st-messages').textContent='Loading messages…';$('#st-reply [type=submit]').disabled=true;
-  try{const rows=await rpc('studio_history',{enquiry:id});if(turn!==loadTurn)return;if(!Array.isArray(rows))throw Error('Could not load messages.');history=rows;$('#st-older').hidden=rows.length<100;chat();$('#st-messages').scrollTop=$('#st-messages').scrollHeight;list();await read();status('');}catch(error){if(turn===loadTurn){status(error.message,true);$('#st-reply [type=submit]').disabled=true;}}
- }
- async function read(){const log=$('#st-messages');if(log.scrollHeight-log.scrollTop-log.clientHeight>80)return;const last=history.at(-1);if(selected&&last&&location.hash==='#studio'&&!document.hidden){await rpc('studio_read',{enquiry:selected.id,through_id:last.id});const q=enquiries.find(q=>q.id===selected.id);if(q)q.unread=0;list();}}
- async function refresh(){
-  if(refreshing||!ready)return;refreshing=true;
-  try{const rows=await rpc('studio_list');if(!Array.isArray(rows))throw Error('Could not load enquiries.');enquiries=rows;
-   if(selected){const q=rows.find(q=>q.id===selected.id);if(!q){draft();selected=null;loadTurn++;$('#st-chat').hidden=true;$('#st-empty').hidden=false;status('That enquiry is no longer available to this account.');}else{selected=q;const id=q.id,turn=loadTurn,newRows=await rpc('studio_history',{enquiry:id});if(selected?.id===id&&turn===loadTurn){if(!Array.isArray(newRows))throw Error('Could not load messages.');const known=new Set(history.map(m=>m.id));history=[...history,...newRows.filter(m=>!known.has(m.id))].sort((a,b)=>a.id-b.id);chat();await read();}}}
-   list();return true;
-  }catch(error){status(error.message+' Your draft is kept here.',true);return false;}finally{refreshing=false;}
- }
- function stop(){clearInterval(timer);clearTimeout(queued);timer=null;if(channel){sb.removeChannel(channel);channel=null;}}
- function watch(){stop();timer=setInterval(()=>{if(!document.hidden&&location.hash==='#studio')refresh();},10000);
-  const changed=()=>{clearTimeout(queued);queued=setTimeout(()=>{if(location.hash==='#studio')refresh();},250);};
-  channel=sb.channel('studio-inbox-'+dx.user.id).on('postgres_changes',{event:'*',schema:'public',table:'studio_enquiries'},changed).on('postgres_changes',{event:'INSERT',schema:'public',table:'studio_messages'},changed).subscribe();
- }
- async function home(){status('Loading your Studio inbox…');$('#st-refresh').disabled=true;
-  try{const boot=await rpc('studio_bootstrap');if(!boot||!['client','staff','admin'].includes(boot.role))throw Error('Studio messaging is not available yet. Please try again later.');role=boot.role;staff=Array.isArray(boot.staff)?boot.staff:[];ready=true;paintStaff();$('#st-new').disabled=false;const loaded=await refresh();if(location.hash==='#studio')watch();if(loaded)status('Messages update automatically. You can also refresh anytime.');}catch(error){ready=false;$('#st-new').disabled=true;status(error.message,true);}finally{$('#st-refresh').disabled=false;}
- }
- $('#st-refresh').onclick=()=>ready?refresh():home();$('#st-list').onclick=e=>{const button=e.target.closest('[data-st-thread]');if(button)openThread(button.dataset.stThread);};
- $('#st-new').onclick=()=>{draft();selected=null;loadTurn++;$('#st-chat').hidden=true;$('#st-empty').hidden=true;$('#st-create').hidden=false;$('#st-subject').focus();list();};
- $('#st-cancel').onclick=()=>{$('#st-create').hidden=true;$('#st-empty').hidden=false;};$('#st-body').oninput=draft;
- $('#st-create').onsubmit=async event=>{event.preventDefault();if(busy||!ready)return;busy=true;const button=$('#st-create [type=submit]');button.disabled=true;button.setAttribute('aria-busy','true');const payload={title:$('#st-subject').value.trim(),category:$('#st-service').value,message:$('#st-first').value.trim()},signature=JSON.stringify(payload);if(createNonce?.signature!==signature)createNonce={signature,id:crypto.randomUUID()};try{const id=await rpc('studio_create',{...payload,nonce:createNonce.id});createNonce=null;$('#st-create').reset();await refresh();await openThread(id);status('Enquiry sent. The team will reply here.');}catch(error){status(error.message+' Your brief is kept here.',true);}finally{busy=false;button.disabled=false;button.removeAttribute('aria-busy');if(selected)chat();}};
- $('#st-reply').onsubmit=async event=>{event.preventDefault();if(busy||!selected)return;const id=selected.id,body=$('#st-body').value.trim();if(!body)return;busy=true;const button=$('#st-reply [type=submit]');button.disabled=true;button.setAttribute('aria-busy','true');const privateNote=agency()&&$('#st-note').checked,signature=JSON.stringify([body,privateNote]);let pending=nonces.get(id);if(pending?.signature!==signature){pending={signature,id:crypto.randomUUID()};nonces.set(id,pending);}try{await rpc('studio_send',{enquiry:id,message:body,private_note:privateNote,nonce:pending.id});nonces.delete(id);drafts.delete(id);if(selected?.id===id){$('#st-body').value='';$('#st-note').checked=false;}await refresh();status('Message sent.');}catch(error){status(error.message+' Your message is kept here.',true);}finally{busy=false;button.removeAttribute('aria-busy');if(selected)chat();}};
- async function update(statusValue,assignee){if(!selected||busy)return;busy=true;try{await rpc('studio_update',{enquiry:selected.id,new_status:statusValue,assignee});await refresh();status('Enquiry updated.');}catch(error){status(error.message,true);}finally{busy=false;if(selected)chat();}}
- $('#st-close').onclick=()=>update(selected?.status==='closed'?'new':'closed',agency()?(role==='admin'?selected?.assigned_to:dx.user.id):null);
- $('#st-delete').onclick=async()=>{
-  if(!selected||busy)return;const id=selected.id;
-  if(!confirm('Delete this enquiry and all its messages? This cannot be undone.'))return;
-  busy=true;deleting=id;chat();deleteFeedback('Deleting enquiry…');
-  try{await rpc('studio_delete',{enquiry:id});drafts.delete(id);nonces.delete(id);enquiries=enquiries.filter(q=>q.id!==id);
-   if(selected?.id===id){selected=null;history=[];loadTurn++;controlSignature='';$('#st-body').value='';$('#st-chat').hidden=true;$('#st-empty').hidden=false;}
-   list();deleteFeedback('');status('Enquiry deleted.');
-  }catch(error){status(error.message,true);if(selected?.id===id){deleteFeedback(error.message,true);$('#st-delete-status').focus();}}finally{busy=false;deleting=null;if(selected)chat();}
- };
- $('#st-take').onclick=()=>update(selected?.status,dx.user.id);$('#st-update').onclick=()=>update($('#st-state').value,role==='admin'?$('#st-assignment').value||null:dx.user.id);
- $('#st-older').onclick=async()=>{if(!selected||!history.length)return;const id=selected.id;$('#st-older').disabled=true;try{const older=await rpc('studio_history',{enquiry:id,before_id:history[0].id});if(selected?.id!==id)return;history=[...older,...history];$('#st-older').hidden=older.length<100;chat();}catch(error){status(error.message,true);}finally{$('#st-older').disabled=false;}};
- $('#st-staff-form').onsubmit=async event=>{event.preventDefault();const button=$('#st-staff-form [type=submit]');button.disabled=true;button.setAttribute('aria-busy','true');try{await rpc('studio_staff_set',{email_address:$('#st-staff-email').value,enabled:true});$('#st-staff-email').value='';await home();status('Employee access granted.');}catch(error){status(error.message,true);}finally{button.disabled=false;button.removeAttribute('aria-busy');}};
- $('#st-staff-list').onclick=async event=>{const button=event.target.closest('[data-st-remove]');if(!button||!confirm('Revoke Studio access for '+button.dataset.stRemove+'?'))return;button.disabled=true;button.setAttribute('aria-busy','true');try{await rpc('studio_staff_set',{email_address:button.dataset.stRemove,enabled:false});await home();status('Employee access revoked.');}catch(error){status(error.message,true);button.disabled=false;button.removeAttribute('aria-busy');}};
- addEventListener('hashchange',()=>{if(location.hash!=='#studio'){draft();stop();loadTurn++;}});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash==='#studio'&&ready)refresh();});
- dx.views.studio={draw:home};
+  const { $, esc } = dx, sb = window.vedhemSb;
+  let role = 'client', staff = [], enquiries = [], selected = null, history = [], ready = false, busy = false, refreshing = false, timer = null, channel = null, queued = null, loadTurn = 0, createNonce = null, controlSignature = '', deleting = null;
+  const drafts = new Map(), nonces = new Map(), labels = { new: 'New', in_progress: 'In progress', closed: 'Closed' };
+  const agency = () => role === 'staff' || role === 'admin';
+  const status = (message, error = false) => {
+    $('#st-status').textContent = message;
+    $('#st-status').dataset.error = error;
+  };
+  async function rpc(name, args = {}) {
+    const { data, error } = await sb.rpc(name, args).abortSignal(AbortSignal.timeout(15000));
+    if (error) throw Error(['PGRST202', 'PGRST205', '42P01', '42883'].includes(error.code) ? (name === 'studio_delete' ? (role === 'admin' ? 'Deletion is not enabled yet. Run the Studio deletion migration in Supabase, then try again.' : 'Enquiry deletion is temporarily unavailable. Please contact our team.') : 'Studio messaging is not available yet. Please try again later.') : error.message || 'Could not connect. Your draft is kept here.');
+    return data;
+  }
+  const deleteFeedback = (message, error = false) => {
+    const note = $('#st-delete-status');
+    note.textContent = message;
+    note.hidden = !message;
+    note.dataset.error = error;
+  };
+  const draft = () => {
+    if (selected) drafts.set(selected.id, $('#st-body').value);
+  };
+  function list() {
+    $('#st-list').innerHTML = enquiries.map(q => `<button class="st-thread" type="button" data-st-thread="${esc(q.id)}" aria-current="${q.id === selected?.id}"><b>${esc(q.subject)}</b><small>${esc(q.service)} · ${esc(labels[q.status] || q.status)}</small>${agency() ? `<small>${esc(q.client_email || 'Client')} · ${q.assigned_to ? 'Assigned' : 'Unassigned'}</small>` : ''}${Number(q.unread) > 0 ? `<em>${Number(q.unread)}</em>` : ''}</button>`).join('') || '<p class="db-note">No enquiries yet.</p>';
+  }
+  function paintStaff() {
+    $('#st-heading').textContent = agency() ? 'Studio inbox' : 'Let’s make something great.';
+    $('#v-studio .db-sub').textContent = agency() ? 'Read client briefs, take enquiries and keep the conversation moving.' : 'Talk to our team about your next project. We’ll reply here.';
+    $('#st-inbox-title').textContent = agency() ? 'Client enquiries' : 'Your enquiries';
+    $('#st-new').hidden = agency();
+    $('#st-admin').hidden = role !== 'admin';
+    $('#st-staff-list').innerHTML = staff.map(person => `<div class="st-person"><span>${esc(person.email)}${person.id === dx.user.id ? ' · you' : ''}</span>${person.id !== dx.user.id ? `<button class="btn line sm" type="button" data-st-remove="${esc(person.email)}">Revoke</button>` : ''}</div>`).join('');
+  }
+  function chat() {
+    const q = selected;
+    if (!q) return;
+    $('#st-delete').hidden = role !== 'admin' && q.client_id !== dx.user.id;
+    $('#st-delete').disabled = busy;
+    $('#st-delete').setAttribute('aria-busy', String(deleting === q.id));
+    $('#st-delete-label').textContent = deleting === q.id ? 'Deleting…' : 'Delete enquiry';
+    $('#st-title').textContent = q.subject;
+    $('#st-meta').textContent = q.service + ' · ' + (labels[q.status] || q.status) + (agency() ? ' · ' + (q.client_email || 'Client') : '');
+    $('#st-close').textContent = q.status === 'closed' ? 'Reopen enquiry' : 'Close enquiry';
+    $('#st-staff-tools').hidden = !agency();
+    $('#st-note-label').hidden = !agency();
+    $('#st-assignment-label').hidden = role !== 'admin';
+    $('#st-take').hidden = !agency() || q.assigned_to === dx.user.id;
+    const signature = JSON.stringify([q.id, q.status, q.assigned_to, staff]);
+    if (signature !== controlSignature) {
+      controlSignature = signature;
+      $('#st-state').value = q.status;
+      $('#st-assignment').innerHTML = '<option value="">Unassigned</option>' + staff.map(p => `<option value="${esc(p.id)}">${esc(p.email)}</option>`).join('');
+      $('#st-assignment').value = q.assigned_to || '';
+    }
+    const canReply = q.status !== 'closed' && (!agency() || role === 'admin' || q.assigned_to === dx.user.id);
+    $('#st-body').disabled = !canReply;
+    $('#st-reply [type=submit]').disabled = !canReply || busy;
+    $('#st-note').disabled = !canReply;
+    $('#st-compose-hint').textContent = q.status === 'closed' ? 'Reopen to continue.' : !canReply ? 'Take this enquiry to reply.' : 'Replies are saved to this conversation.';
+    const log = $('#st-messages'), nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+    log.innerHTML = history.map(m => `<article class="st-message ${m.sender_id === dx.user.id ? 'mine ' : ''}${m.kind === 'note' ? 'note' : ''}"><small>${m.kind === 'note' ? 'Private staff note' : m.sender_id === dx.user.id ? 'You' : m.author === 'agency' ? 'Vedhem Studio' : 'Client'}</small><p>${esc(m.body)}</p><time datetime="${esc(m.created_at)}">${esc(new Date(m.created_at).toLocaleString())}</time></article>`).join('');
+    if (nearBottom) log.scrollTop = log.scrollHeight;
+    dxSelects.refresh($('#v-studio'));
+  }
+  async function openThread(id) {
+    draft();
+    deleteFeedback('');
+    selected = enquiries.find(q => q.id === id);
+    if (!selected) return;
+    const turn = ++loadTurn;
+    $('#st-create').hidden = true;
+    $('#st-empty').hidden = true;
+    $('#st-chat').hidden = false;
+    history = [];
+    $('#st-body').value = drafts.get(id) || '';
+    $('#st-note').checked = false;
+    chat();
+    $('#st-messages').textContent = 'Loading messages…';
+    $('#st-reply [type=submit]').disabled = true;
+    try {
+      const rows = await rpc('studio_history', { enquiry: id });
+      if (turn !== loadTurn) return;
+      if (!Array.isArray(rows)) throw Error('Could not load messages.');
+      history = rows;
+      $('#st-older').hidden = rows.length < 100;
+      chat();
+      $('#st-messages').scrollTop = $('#st-messages').scrollHeight;
+      list();
+      await read();
+      status('');
+    } catch (error) {
+      if (turn === loadTurn) {
+        status(error.message, true);
+        $('#st-reply [type=submit]').disabled = true;
+      }
+    }
+  }
+  async function read() {
+    const log = $('#st-messages');
+    if (log.scrollHeight - log.scrollTop - log.clientHeight > 80) return;
+    const last = history.at(-1);
+    if (selected && last && location.hash === '#studio' && !document.hidden) {
+      await rpc('studio_read', { enquiry: selected.id, through_id: last.id });
+      const q = enquiries.find(q => q.id === selected.id);
+      if (q) q.unread = 0;
+      list();
+    }
+  }
+  async function refresh() {
+    if (refreshing || !ready) return;
+    refreshing = true;
+    try {
+      const rows = await rpc('studio_list');
+      if (!Array.isArray(rows)) throw Error('Could not load enquiries.');
+      enquiries = rows;
+      if (selected) {
+        const q = rows.find(q => q.id === selected.id);
+        if (!q) {
+          draft();
+          selected = null;
+          loadTurn++;
+          $('#st-chat').hidden = true;
+          $('#st-empty').hidden = false;
+          status('That enquiry is no longer available to this account.');
+        } else {
+          selected = q;
+          const id = q.id, turn = loadTurn, newRows = await rpc('studio_history', { enquiry: id });
+          if (selected?.id === id && turn === loadTurn) {
+            if (!Array.isArray(newRows)) throw Error('Could not load messages.');
+            const known = new Set(history.map(m => m.id));
+            history = [...history, ...newRows.filter(m => !known.has(m.id))].sort((a, b) => a.id - b.id);
+            chat();
+            await read();
+          }
+        }
+      }
+      list();
+      return true;
+    } catch (error) {
+      status(error.message + ' Your draft is kept here.', true);
+      return false;
+    } finally {
+      refreshing = false;
+    }
+  }
+  function stop() {
+    clearInterval(timer);
+    clearTimeout(queued);
+    timer = null;
+    if (channel) {
+      sb.removeChannel(channel);
+      channel = null;
+    }
+  }
+  function watch() {
+    stop();
+    timer = setInterval(() => {
+      if (!document.hidden && location.hash === '#studio') refresh();
+    }, 10000);
+    const changed = () => {
+      clearTimeout(queued);
+      queued = setTimeout(() => {
+        if (location.hash === '#studio') refresh();
+      }, 250);
+    };
+    channel = sb.channel('studio-inbox-' + dx.user.id).on('postgres_changes', { event: '*', schema: 'public', table: 'studio_enquiries' }, changed).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'studio_messages' }, changed).subscribe();
+  }
+  async function home() {
+    status('Loading your Studio inbox…');
+    $('#st-refresh').disabled = true;
+    try {
+      const boot = await rpc('studio_bootstrap');
+      if (!boot || !['client', 'staff', 'admin'].includes(boot.role)) throw Error('Studio messaging is not available yet. Please try again later.');
+      role = boot.role;
+      staff = Array.isArray(boot.staff) ? boot.staff : [];
+      ready = true;
+      paintStaff();
+      $('#st-new').disabled = false;
+      const loaded = await refresh();
+      if (location.hash === '#studio') watch();
+      if (loaded) status('Messages update automatically. You can also refresh anytime.');
+    } catch (error) {
+      ready = false;
+      $('#st-new').disabled = true;
+      status(error.message, true);
+    } finally {
+      $('#st-refresh').disabled = false;
+    }
+  }
+  $('#st-refresh').onclick = () => ready ? refresh() : home();
+  $('#st-list').onclick = e => {
+    const button = e.target.closest('[data-st-thread]');
+    if (button) openThread(button.dataset.stThread);
+  };
+  $('#st-new').onclick = () => {
+    draft();
+    selected = null;
+    loadTurn++;
+    $('#st-chat').hidden = true;
+    $('#st-empty').hidden = true;
+    $('#st-create').hidden = false;
+    $('#st-subject').focus();
+    list();
+  };
+  $('#st-cancel').onclick = () => {
+    $('#st-create').hidden = true;
+    $('#st-empty').hidden = false;
+  };
+  $('#st-body').oninput = draft;
+  $('#st-create').onsubmit = async event => {
+    event.preventDefault();
+    if (busy || !ready) return;
+    busy = true;
+    const button = $('#st-create [type=submit]');
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    const payload = { title: $('#st-subject').value.trim(), category: $('#st-service').value, message: $('#st-first').value.trim() }, signature = JSON.stringify(payload);
+    if (createNonce?.signature !== signature) createNonce = { signature, id: crypto.randomUUID() };
+    try {
+      const id = await rpc('studio_create', { ...payload, nonce: createNonce.id });
+      createNonce = null;
+      $('#st-create').reset();
+      await refresh();
+      await openThread(id);
+      status('Enquiry sent. The team will reply here.');
+    } catch (error) {
+      status(error.message + ' Your brief is kept here.', true);
+    } finally {
+      busy = false;
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+      if (selected) chat();
+    }
+  };
+  $('#st-reply').onsubmit = async event => {
+    event.preventDefault();
+    if (busy || !selected) return;
+    const id = selected.id, body = $('#st-body').value.trim();
+    if (!body) return;
+    busy = true;
+    const button = $('#st-reply [type=submit]');
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    const privateNote = agency() && $('#st-note').checked, signature = JSON.stringify([body, privateNote]);
+    let pending = nonces.get(id);
+    if (pending?.signature !== signature) {
+      pending = { signature, id: crypto.randomUUID() };
+      nonces.set(id, pending);
+    }
+    try {
+      await rpc('studio_send', { enquiry: id, message: body, private_note: privateNote, nonce: pending.id });
+      nonces.delete(id);
+      drafts.delete(id);
+      if (selected?.id === id) {
+        $('#st-body').value = '';
+        $('#st-note').checked = false;
+      }
+      await refresh();
+      status('Message sent.');
+    } catch (error) {
+      status(error.message + ' Your message is kept here.', true);
+    } finally {
+      busy = false;
+      button.removeAttribute('aria-busy');
+      if (selected) chat();
+    }
+  };
+  async function update(statusValue, assignee) {
+    if (!selected || busy) return;
+    busy = true;
+    try {
+      await rpc('studio_update', { enquiry: selected.id, new_status: statusValue, assignee });
+      await refresh();
+      status('Enquiry updated.');
+    } catch (error) {
+      status(error.message, true);
+    } finally {
+      busy = false;
+      if (selected) chat();
+    }
+  }
+  $('#st-close').onclick = () => update(selected?.status === 'closed' ? 'new' : 'closed', agency() ? (role === 'admin' ? selected?.assigned_to : dx.user.id) : null);
+  $('#st-delete').onclick = async () => {
+    if (!selected || busy) return;
+    const id = selected.id;
+    if (!confirm('Delete this enquiry and all its messages? This cannot be undone.')) return;
+    busy = true;
+    deleting = id;
+    chat();
+    deleteFeedback('Deleting enquiry…');
+    try {
+      await rpc('studio_delete', { enquiry: id });
+      drafts.delete(id);
+      nonces.delete(id);
+      enquiries = enquiries.filter(q => q.id !== id);
+      if (selected?.id === id) {
+        selected = null;
+        history = [];
+        loadTurn++;
+        controlSignature = '';
+        $('#st-body').value = '';
+        $('#st-chat').hidden = true;
+        $('#st-empty').hidden = false;
+      }
+      list();
+      deleteFeedback('');
+      status('Enquiry deleted.');
+    } catch (error) {
+      status(error.message, true);
+      if (selected?.id === id) {
+        deleteFeedback(error.message, true);
+        $('#st-delete-status').focus();
+      }
+    } finally {
+      busy = false;
+      deleting = null;
+      if (selected) chat();
+    }
+  };
+  $('#st-take').onclick = () => update(selected?.status, dx.user.id);
+  $('#st-update').onclick = () => update($('#st-state').value, role === 'admin' ? $('#st-assignment').value || null : dx.user.id);
+  $('#st-older').onclick = async () => {
+    if (!selected || !history.length) return;
+    const id = selected.id;
+    $('#st-older').disabled = true;
+    try {
+      const older = await rpc('studio_history', { enquiry: id, before_id: history[0].id });
+      if (selected?.id !== id) return;
+      history = [...older, ...history];
+      $('#st-older').hidden = older.length < 100;
+      chat();
+    } catch (error) {
+      status(error.message, true);
+    } finally {
+      $('#st-older').disabled = false;
+    }
+  };
+  $('#st-staff-form').onsubmit = async event => {
+    event.preventDefault();
+    const button = $('#st-staff-form [type=submit]');
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    try {
+      await rpc('studio_staff_set', { email_address: $('#st-staff-email').value, enabled: true });
+      $('#st-staff-email').value = '';
+      await home();
+      status('Employee access granted.');
+    } catch (error) {
+      status(error.message, true);
+    } finally {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
+  };
+  $('#st-staff-list').onclick = async event => {
+    const button = event.target.closest('[data-st-remove]');
+    if (!button || !confirm('Revoke Studio access for ' + button.dataset.stRemove + '?')) return;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    try {
+      await rpc('studio_staff_set', { email_address: button.dataset.stRemove, enabled: false });
+      await home();
+      status('Employee access revoked.');
+    } catch (error) {
+      status(error.message, true);
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
+  };
+  addEventListener('hashchange', () => {
+    if (location.hash !== '#studio') {
+      draft();
+      stop();
+      loadTurn++;
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && location.hash === '#studio' && ready) refresh();
+  });
+  dx.views.studio = { draw: home };
 })();
 
 ;
