@@ -558,7 +558,49 @@ window.dx = (() => {
 })();
 
 ;
-// A device-local, account-scoped writing library, independent of planner sync.
+// Compare each script against the last shared version so unrelated edits can merge.
+const scriptSync = (() => {
+  const fingerprint = async doc => {
+    const text = JSON.stringify(Object.keys(doc).sort().map(key => [key, doc[key]]));
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+  };
+
+  async function index(docs) {
+    return new Map(await Promise.all(docs.map(async doc => [doc.id, {doc, hash: await fingerprint(doc)}])));
+  }
+
+  const baseline = entries => Object.fromEntries([...entries].map(([id, entry]) => [id, entry.hash]));
+  const same = (a, b) => a.size === b.size && [...a].every(([id, value]) => b.get(id)?.hash === value.hash);
+
+  function merge(base, local, cloud) {
+    const docs = new Map(), recovered = new Map();
+    for (const id of new Set([...local.keys(), ...cloud.keys()])) {
+      const device = local.get(id), remote = cloud.get(id);
+      const previous = Object.hasOwn(base, id) ? base[id] : undefined;
+      if (device?.hash === remote?.hash || remote?.hash === previous) {
+        if (device) docs.set(id, device.doc);
+      } else if (device?.hash === previous) {
+        if (remote) docs.set(id, remote.doc);
+      } else {
+        if (remote) docs.set(id, remote.doc);
+        if (device) {
+          // A repeat after a lost response produces the same recovery copy.
+          const copyId = 'recovered-' + device.hash;
+          recovered.set(id, {...device.doc, id:copyId, planId:'',
+            title:(device.doc.title || 'Untitled script').slice(0,148) + ' (recovered)'});
+        }
+      }
+    }
+    for (const doc of recovered.values()) if (!docs.has(doc.id)) docs.set(doc.id, doc);
+    return {docs:[...docs.values()], recovered};
+  }
+
+  return {index, baseline, same, merge};
+})();
+
+;
+// Local-first writing library with revision-checked personal account sync.
 (() => {
   const {$, esc} = dx;
   const view = $('#v-scripts'), editor = $('#sc-editor'), body = $('#sc-body');
@@ -573,6 +615,92 @@ window.dx = (() => {
   let key, raw = null, docs = [], active = null, blocked = false, unsaved = false, deleted = [], rendered = false;
   const current = () => docs.find(d => d.id === active);
   const message = text => { $('#sc-save-state').textContent = text; };
+  let syncBase = {}, syncState = 'Saved on this device', syncTimer, syncing = false;
+  function syncStatus(text) {
+    syncState = text;
+    $('#sc-sync-state').textContent = text;
+    if (!blocked && !unsaved) message(text);
+  }
+  function queueSync(delay = 1200) {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncScripts, delay);
+  }
+  function writeLibrary(nextDocs, nextBase) {
+    const next = JSON.stringify({version: 1, scripts: nextDocs, syncBase: nextBase});
+    if (next !== raw) localStorage.setItem(key, next);
+    raw = next;
+    syncBase = nextBase;
+  }
+  async function syncScripts() {
+    if (!key || !dx.user || blocked || unsaved || syncing || !window.vedhemSb) return;
+    if (!navigator.onLine) { syncStatus('Saved on this device · waiting for connection'); return; }
+    const userId = dx.user.id;
+    if (key !== 'vedhem-scripts-v1:' + userId) return;
+    syncing = true;
+    const originalRaw = raw;
+    const snapshot = structuredClone(docs);
+    const base = syncBase;
+    const table = () => window.vedhemSb.from('creator_script_libraries');
+    const request = query => query.abortSignal(AbortSignal.timeout(10000)).maybeSingle();
+    try {
+      if (localStorage.getItem(key) !== raw) return;
+      const remote = await request(table().select('scripts,revision').eq('user_id', userId));
+      if (remote.error) throw remote.error;
+      if (dx.user?.id !== userId || blocked || unsaved || raw !== originalRaw || localStorage.getItem(key) !== raw) return;
+      const [local, cloud] = await Promise.all([scriptSync.index(snapshot), scriptSync.index(remote.data?.scripts || [])]);
+      const merged = scriptSync.merge(base, local, cloud);
+      if (merged.docs.length > 100) {
+        syncStatus('Sync needs review · export and free up script space');
+        return;
+      }
+      const shared = await scriptSync.index(merged.docs);
+      if (dx.user?.id !== userId || blocked || unsaved || raw !== originalRaw || localStorage.getItem(key) !== raw) return;
+      if (!scriptSync.same(shared, cloud)) {
+        const values = {scripts: merged.docs, revision: (remote.data?.revision || 0) + 1};
+        const change = remote.data
+          ? table().update(values).eq('user_id', userId).eq('revision', remote.data.revision)
+          : table().insert({...values, user_id: userId});
+        const saved = await request(change.select('revision'));
+        if (saved.error && saved.error.code !== '23505') throw saved.error;
+        if (!saved.data) { queueSync(); return; }
+      }
+
+      // Keep edits made while the cloud write was in flight.
+      let result = merged;
+      let observedRaw = raw;
+      if (observedRaw !== originalRaw) {
+        const latest = await scriptSync.index(docs);
+        result = scriptSync.merge(scriptSync.baseline(local), latest, shared);
+        for (const [id, copy] of merged.recovered) {
+          if (latest.get(id)?.hash === local.get(id)?.hash) result.recovered.set(id, copy);
+        }
+      }
+      if (dx.user?.id !== userId || blocked || unsaved || raw !== observedRaw || localStorage.getItem(key) !== raw) return;
+      if (result.docs.length > 100) {
+        syncStatus('Sync needs review · export and free up script space');
+        return;
+      }
+      const changed = JSON.stringify(docs) !== JSON.stringify(result.docs);
+      const previous = current();
+      const nextActive = result.recovered.get(active)?.id || active;
+      const nextDoc = result.docs.find(doc => doc.id === nextActive);
+      writeLibrary(result.docs, scriptSync.baseline(shared));
+      docs = result.docs;
+      if (result.recovered.size) dx.notice('Both versions were kept. Look for the recovered copy in Scripts.');
+      if (rendered && previous && JSON.stringify(previous) !== JSON.stringify(nextDoc) && !editor.hidden) show(nextDoc?.id || null);
+      else if (rendered && changed) list();
+      if (changed) document.dispatchEvent(new Event('scriptschange'));
+      syncStatus(observedRaw === originalRaw ? 'Synced to your account' : 'Saved on this device · waiting to sync');
+      if (observedRaw !== originalRaw) queueSync();
+    } catch (error) {
+      if (dx.user?.id !== userId || unsaved || blocked) return;
+      const unavailable = ['42P01', 'PGRST205', '42501'].includes(error.code);
+      syncStatus(unavailable ? 'Saved on this device · account sync unavailable' : 'Saved on this device · sync will retry');
+    } finally { syncing = false; }
+  }
+  addEventListener('online', () => queueSync(0));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && key) queueSync(0); });
+  setInterval(() => { if (key && !document.hidden) queueSync(0); }, 30000);
   const spoken = text => text.replace(/^#{1,6}\s+.*$/gm, '').replace(/\[[^\]]*\]/g, '').trim();
   const wordCount = text => (text.match(/[\p{L}\p{N}]+(?:['’’-][\p{L}\p{N}]+)*/gu) || []).length;
   const download = (text, name, type) => {
@@ -589,6 +717,7 @@ window.dx = (() => {
       const stored = localStorage.getItem(key), parsed = stored ? JSON.parse(stored) : {scripts: []};
       if (!Array.isArray(parsed.scripts) || parsed.scripts.some(d => !d || typeof d.id !== 'string' || typeof d.body !== 'string')) throw Error();
       docs = parsed.scripts.map(d => ({...d, planId: typeof d.planId === 'string' ? d.planId : '', title: String(d.title || '').slice(0,160), audience: String(d.audience || ''), takeaway: String(d.takeaway || ''), notes: String(d.notes || ''), stage: ['draft','ready','recorded'].includes(d.stage) ? d.stage : 'draft', pace: Math.min(220,Math.max(80,Number(d.pace)||140))}));
+      syncBase = parsed.syncBase && typeof parsed.syncBase === 'object' ? parsed.syncBase : {};
       raw = stored; blocked = false; unsaved = false; $('#sc-recovery').hidden = true;
       return true;
     } catch { recovery('Your saved scripts could not be read. Your existing storage has not been overwritten. Export any open script before reloading.'); return false; }
@@ -598,8 +727,7 @@ window.dx = (() => {
     if (blocked) return false;
     try {
       if (localStorage.getItem(key) !== raw) { recovery('Scripts changed in another tab. Your open version is kept here. Save it as a new copy or load the saved scripts.'); return false; }
-      const next = JSON.stringify({version: 1, scripts: docs});
-      localStorage.setItem(key, next); raw = next; unsaved = false; message('Saved on this device'); document.dispatchEvent(new Event('scriptschange')); return true;
+      writeLibrary(docs, syncBase); unsaved = false; syncStatus('Saved on this device · waiting to sync'); queueSync(); document.dispatchEvent(new Event('scriptschange')); return true;
     } catch { message('Not saved · export a copy'); dx.notice('Script storage is unavailable or full. Keep this tab open and export your scripts before leaving.', true); return false; }
   }
   function list() {
@@ -655,7 +783,7 @@ window.dx = (() => {
     if (doc) {
       for (const [name, el] of Object.entries(fields)) el.value = doc[name] ?? '';
       $('#sc-pin').setAttribute('aria-pressed', !!doc.pinned); $('#sc-pin').textContent = doc.pinned ? 'Pinned' : 'Pin script';
-      if (!blocked) message(unsaved ? 'Not saved · export a copy' : 'Saved on this device');
+      if (!blocked) message(unsaved ? 'Not saved · export a copy' : syncState);
       stats(); window.dxSelects?.refresh(editor);
     }
     $('#sc-link-status').textContent = ''; renderPlanLink(); list(); requestAnimationFrame(resizeWriting);
@@ -779,6 +907,14 @@ window.dx = (() => {
   });
   addEventListener('storage',e => {
     if (!key || (e.key !== key && e.key !== null) || e.newValue === raw) return;
+    if (e.newValue && !unsaved && !blocked) {
+      try {
+        const next = JSON.parse(e.newValue), previous = JSON.parse(raw || '{"scripts":[]}');
+        if (JSON.stringify(next.scripts) === JSON.stringify(previous.scripts)) {
+          raw = e.newValue; syncBase = next.syncBase || {}; return;
+        }
+      } catch {}
+    }
     if (current()) recovery('Scripts changed in another tab. Your open version is kept here. Save it as a new copy or load the saved scripts.');
     else if (load()) show(docs[0]?.id || null);
   });
@@ -820,7 +956,7 @@ window.dx = (() => {
   });
   function ensure() {
     if (!dx.user) return false;
-    if (!key) { key = 'vedhem-scripts-v1:'+dx.user.id; return load(); }
+    if (!key) { key = 'vedhem-scripts-v1:'+dx.user.id; const loaded = load(); if (loaded) queueSync(0); return loaded; }
     return !blocked;
   }
   const scriptTask = task => /\b(?:write|writing|draft|finish|prepare)\b.*\bscript\b|\bscript\b.*\b(?:writing|draft)\b/i.test(task.text);
@@ -898,9 +1034,10 @@ window.dx = (() => {
     focusMode(false); location.hash = 'planner'; dx.editPost(plan.id);
   });
   $('#sc-sync-task').addEventListener('click',async e => {e.target.disabled = true;try{check();if(unsaved)throw Error('Save your script before updating the checklist.');await syncScriptTask(current());}catch(error){$('#sc-link-status').textContent=error.message;}finally{e.target.disabled=false;}});
-  document.addEventListener('workspacechange',renderPlanLink);
+  document.addEventListener('workspacechange', () => { if (!key) ensure(); renderPlanLink(); });
   dx.views.scripts = {draw() {
     if (!ensure()) return;
+    queueSync(0);
     if (!rendered) {
       let remembered; try { remembered = sessionStorage.getItem(key+':open'); } catch {}
       show(docs.some(d => d.id === remembered) ? remembered : null);
