@@ -13,3 +13,6 @@ a{color:inherit;text-decoration:none}button,input,textarea,select{font:inherit}b
 .rows{list-style:none;margin:0;padding:0}.rows li{display:flex;align-items:center;border-top:1px solid var(--g2)}.rows em{font-style:normal;background:var(--accent-soft);color:var(--g6);padding:3px 8px;border-radius:6px;font-size:.72rem}
 .theme{display:grid;place-items:center;width:40px;height:40px;flex:none;border:1.5px solid var(--g2);border-radius:10px;background:none;color:var(--ink);cursor:pointer}.theme:hover{background:var(--g1)}.theme svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}.theme .sun{display:none}[data-theme=dark] .theme .sun{display:block}[data-theme=dark] .theme .moon{display:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Product wordmark uses the same type as the homepage headline. */
+.vedhem-ai-brand{font-family:'Bricolage Grotesque','Helvetica Neue',Arial,sans-serif;font-weight:600;letter-spacing:-.03em;text-transform:none;white-space:nowrap}

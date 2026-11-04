@@ -1,7 +1,7 @@
 // A tab-local conversation; authenticated server checks Pro before provider access.
 (() => {
   const {$}=dx;let messages=[],busy=false,controller=null,requestId=0,submitting=false;
-  const status=text=>{$('#ai-status').textContent=text;$('.ai-feedback').hidden=!text&&$('#ai-retry').hidden;};
+  const status=text=>{dx.setAiBrandText($('#ai-status'),text);$('.ai-feedback').hidden=!text&&$('#ai-retry').hidden;};
   const scroll=()=>{const log=$('#ai-messages');log.scrollTop=log.scrollHeight;};
   const resize=()=>{const input=$('#ai-brief');input.style.height='auto';input.style.height=Math.min(160,input.scrollHeight)+'px';};
   const draw=()=>{
@@ -16,7 +16,7 @@
       }
       log.append(article);
     }
-    if(busy){const pending=document.createElement('p');pending.className='ai-thinking';pending.textContent='Vedhem AI is thinking…';log.append(pending);}scroll();
+    if(busy){const pending=document.createElement('p');pending.className='ai-thinking';dx.setAiBrandText(pending,'Vedhem AI is thinking…');log.append(pending);}scroll();
   };
   const controls=()=>{
     $('#ai-generate').disabled=busy||!(dx.billing.access?.pro||dx.billing.access?.admin);$('#ai-stop').hidden=!busy;

@@ -679,3 +679,6 @@ main>.hero{--gls:rgba(0,0,0,.18);--gl:rgba(0,0,0,.14)}
 [data-theme=dark] main>.hero{--gls:rgba(255,255,255,.20);--gl:rgba(255,255,255,.15)}
 main>.hero::after{opacity:1;z-index:0}
 @media(max-width:859px){main>.hero{--gls:rgba(0,0,0,.15)}[data-theme=dark] main>.hero{--gls:rgba(255,255,255,.18)}}
+
+/* Product wordmark uses the same type as the homepage headline. */
+.vedhem-ai-brand{font-family:'Bricolage Grotesque','Helvetica Neue',Arial,sans-serif;font-weight:600;letter-spacing:-.03em;text-transform:none;white-space:nowrap}

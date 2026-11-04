@@ -88,6 +88,15 @@ window.dx = (() => {
   let workspace = { items: [] }, key, revision = 0, cloud = false, dirty = false, queue = Promise.resolve(), syncing = false, fetching = false, refreshToken = 0, pendingWrites = 0;
   const api = {
     $, $$, esc, k, date, day, empty, views: {}, connections: {}, live: null, liveError: '', user: null,
+    setAiBrandText(element, text) {
+      element.replaceChildren(...String(text ?? '').split(/(Vedhem AI)/gi).map((part, index) => {
+        if (index % 2 === 0) return document.createTextNode(part);
+        const wordmark = document.createElement('span');
+        wordmark.className = 'vedhem-ai-brand';
+        wordmark.textContent = 'Vedhem AI';
+        return wordmark;
+      }));
+    },
     normalizeConnections(connections = {}) {
       const link = connections.youtube;
       if (!link || typeof link !== 'object') return {};
@@ -1172,7 +1181,7 @@ const scriptSync = (() => {
   $('#billing-plan').textContent=access?.admin?'Admin · all Pro features unlocked':pro?'Vedhem Pro':access?'Vedhem Free':'Plan not verified';
   $('#billing-usage').textContent=access?.admin?'Admin access':pro?'Pro active':'';
   $('#billing-upgrade').hidden=pro;$('#billing-upgrade').disabled=busy||!access?.checkoutReady;
-  $('#ai-generate').disabled=!pro;$('#ai-lock-message').textContent='Vedhem AI is included with Pro. Upgrade in Settings to start creating.';
+  $('#ai-generate').disabled=!pro;dx.setAiBrandText($('#ai-lock-message'),'Vedhem AI is included with Pro. Upgrade in Settings to start creating.');
  }
  async function refresh(){
   if(refreshing)return refreshing;
@@ -1197,7 +1206,7 @@ const scriptSync = (() => {
 // A tab-local conversation; authenticated server checks Pro before provider access.
 (() => {
   const {$}=dx;let messages=[],busy=false,controller=null,requestId=0,submitting=false;
-  const status=text=>{$('#ai-status').textContent=text;$('.ai-feedback').hidden=!text&&$('#ai-retry').hidden;};
+  const status=text=>{dx.setAiBrandText($('#ai-status'),text);$('.ai-feedback').hidden=!text&&$('#ai-retry').hidden;};
   const scroll=()=>{const log=$('#ai-messages');log.scrollTop=log.scrollHeight;};
   const resize=()=>{const input=$('#ai-brief');input.style.height='auto';input.style.height=Math.min(160,input.scrollHeight)+'px';};
   const draw=()=>{
@@ -1212,7 +1221,7 @@ const scriptSync = (() => {
       }
       log.append(article);
     }
-    if(busy){const pending=document.createElement('p');pending.className='ai-thinking';pending.textContent='Vedhem AI is thinking…';log.append(pending);}scroll();
+    if(busy){const pending=document.createElement('p');pending.className='ai-thinking';dx.setAiBrandText(pending,'Vedhem AI is thinking…');log.append(pending);}scroll();
   };
   const controls=()=>{
     $('#ai-generate').disabled=busy||!(dx.billing.access?.pro||dx.billing.access?.admin);$('#ai-stop').hidden=!busy;
@@ -1679,7 +1688,7 @@ const scriptSync = (() => {
     try{await load(v);if(t!==token)return;
       const previous=shown; shown=v;app.dataset.view=v;$$('.dx-view').forEach(el=>{el.hidden=el.id!=='v-'+v;});
       $$('.dx-nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-      $('#dx-title').textContent=views[v];document.title=views[v]+' | Vedhem';dx.views[v].draw();
+      dx.setAiBrandText($('#dx-title'),views[v]);document.title=views[v]+' | Vedhem';dx.views[v].draw();
       if(previous!==v&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#v-'+v).animate([{opacity:.5,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:140,easing:'ease-out'});
     }catch(e){dx.notice(e.message,true);}
   };

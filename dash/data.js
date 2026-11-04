@@ -11,6 +11,15 @@ window.dx = (() => {
   let workspace = { items: [] }, key, revision = 0, cloud = false, dirty = false, queue = Promise.resolve(), syncing = false, fetching = false, refreshToken = 0, pendingWrites = 0;
   const api = {
     $, $$, esc, k, date, day, empty, views: {}, connections: {}, live: null, liveError: '', user: null,
+    setAiBrandText(element, text) {
+      element.replaceChildren(...String(text ?? '').split(/(Vedhem AI)/gi).map((part, index) => {
+        if (index % 2 === 0) return document.createTextNode(part);
+        const wordmark = document.createElement('span');
+        wordmark.className = 'vedhem-ai-brand';
+        wordmark.textContent = 'Vedhem AI';
+        return wordmark;
+      }));
+    },
     normalizeConnections(connections = {}) {
       const link = connections.youtube;
       if (!link || typeof link !== 'object') return {};

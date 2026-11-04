@@ -9,7 +9,7 @@
   $('#billing-plan').textContent=access?.admin?'Admin · all Pro features unlocked':pro?'Vedhem Pro':access?'Vedhem Free':'Plan not verified';
   $('#billing-usage').textContent=access?.admin?'Admin access':pro?'Pro active':'';
   $('#billing-upgrade').hidden=pro;$('#billing-upgrade').disabled=busy||!access?.checkoutReady;
-  $('#ai-generate').disabled=!pro;$('#ai-lock-message').textContent='Vedhem AI is included with Pro. Upgrade in Settings to start creating.';
+  $('#ai-generate').disabled=!pro;dx.setAiBrandText($('#ai-lock-message'),'Vedhem AI is included with Pro. Upgrade in Settings to start creating.');
  }
  async function refresh(){
   if(refreshing)return refreshing;

@@ -14,7 +14,7 @@
     try{await load(v);if(t!==token)return;
       const previous=shown; shown=v;app.dataset.view=v;$$('.dx-view').forEach(el=>{el.hidden=el.id!=='v-'+v;});
       $$('.dx-nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-      $('#dx-title').textContent=views[v];document.title=views[v]+' | Vedhem';dx.views[v].draw();
+      dx.setAiBrandText($('#dx-title'),views[v]);document.title=views[v]+' | Vedhem';dx.views[v].draw();
       if(previous!==v&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#v-'+v).animate([{opacity:.5,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:140,easing:'ease-out'});
     }catch(e){dx.notice(e.message,true);}
   };
