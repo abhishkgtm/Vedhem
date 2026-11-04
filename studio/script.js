@@ -125,7 +125,7 @@ document.addEventListener("keydown", (e) => {
 });
 // If the viewport is resized past the mobile breakpoint while open, reset it.
 window.addEventListener("resize", () => {
-  if (window.innerWidth > 720 && navMobile.classList.contains("open")) {
+  if (window.innerWidth >= 860 && navMobile.classList.contains("open")) {
     setNavOpen(false);
   }
 });

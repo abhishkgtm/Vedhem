@@ -237,6 +237,60 @@ p, blockquote{ text-align: justify; text-justify: inter-word; -webkit-hyphens: a
   display: none;
 }
 
+@media(max-width:859px){
+  .nav-mobile{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    max-width: 880px;
+    margin: 10px auto 0;
+    padding: 10px;
+    border-radius: var(--radius-md);
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition: max-height var(--dur-med) var(--ease), opacity var(--dur-fast) var(--ease),
+                transform var(--dur-fast) var(--ease), visibility 0s linear var(--dur-med);
+  }
+  .nav-mobile a{
+    padding: 14px;
+    border-radius: 14px;
+    font: 600 1.1rem var(--font-display);
+    color: var(--fg);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity .3s ease, transform .35s var(--ease), background-color .2s;
+  }
+  .nav-mobile a:hover{ background: var(--glass-fill); }
+  .nav-mobile a.nav-mobile-cta{
+    margin-top: 6px;
+    padding-top: 17px;
+    border-top: 1px solid var(--line);
+    font-weight: 600;
+    color: var(--fg-white);
+  }
+
+  .nav-mobile.open{
+    max-height: 420px;
+    opacity: 1;
+    pointer-events: auto;
+    visibility: visible;
+    transform: translateY(0);
+    transition: max-height var(--dur-med) var(--ease), opacity var(--dur-fast) var(--ease),
+                transform var(--dur-fast) var(--ease), visibility 0s linear 0s;
+  }
+  .nav-mobile.open a{ opacity: 1; transform: translateY(0); }
+  .nav-mobile.open a:nth-child(1){ transition-delay: .06s; }
+  .nav-mobile.open a:nth-child(2){ transition-delay: .095s; }
+  .nav-mobile.open a:nth-child(3){ transition-delay: .13s; }
+  .nav-mobile.open a:nth-child(4){ transition-delay: .165s; }
+  .nav-mobile.open a:nth-child(5){ transition-delay: .2s; }
+}
+
 body.nav-open{ overflow: hidden; }
 
 /* ---------- 6. Hero ---------- */
@@ -763,56 +817,6 @@ body.nav-open{ overflow: hidden; }
   .nav-links, .nav-cta{ display: none; }
   .nav-toggle{ display: flex; }
 
-  .nav-mobile{
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    width: 100%;
-    max-width: 880px;
-    margin: 10px auto 0;
-    padding: 10px;
-    border-radius: var(--radius-md);
-    max-height: 0;
-    opacity: 0;
-    overflow: hidden;
-    pointer-events: none;
-    visibility: hidden;
-    transform: translateY(-8px);
-    transition: max-height var(--dur-med) var(--ease), opacity var(--dur-fast) var(--ease),
-                transform var(--dur-fast) var(--ease), visibility 0s linear var(--dur-med);
-  }
-  .nav-mobile a{
-    padding: 13px 16px;
-    border-radius: 10px;
-    font-size: 15.5px;
-    color: var(--fg);
-    opacity: 0;
-    transform: translateY(-6px);
-    transition: background var(--dur-fast) var(--ease), opacity .3s var(--ease), transform .3s var(--ease);
-  }
-  .nav-mobile a:hover{ background: var(--glass-fill); }
-  .nav-mobile a.nav-mobile-cta{
-    margin-top: 6px;
-    padding-top: 17px;
-    border-top: 1px solid var(--line);
-    font-weight: 600;
-    color: var(--fg-white);
-  }
-
-  .nav-mobile.open{
-    max-height: 420px;
-    opacity: 1;
-    pointer-events: auto;
-    visibility: visible;
-    transform: translateY(0);
-    transition: max-height var(--dur-med) var(--ease), opacity var(--dur-fast) var(--ease),
-                transform var(--dur-fast) var(--ease), visibility 0s linear 0s;
-  }
-  .nav-mobile.open a{ opacity: 1; transform: translateY(0); }
-  .nav-mobile.open a:nth-child(1){ transition-delay: .06s; }
-  .nav-mobile.open a:nth-child(2){ transition-delay: .11s; }
-  .nav-mobile.open a:nth-child(3){ transition-delay: .16s; }
-  .nav-mobile.open a:nth-child(4){ transition-delay: .21s; }
 
   .section{ padding: 64px 20px; }
 
