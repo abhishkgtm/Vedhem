@@ -10,6 +10,21 @@ The build also checks first-party pages, scripts and styles for other social pla
 
 Connect this frontend project to `abhishkgtm/Vedhem`, production branch `main`, with the repository root as its Root Directory. A successful push triggers a fresh deployment; redeploying an older commit will keep its older source.
 
+## Where to make changes
+
+| Area | Edit here |
+| --- | --- |
+| Homepage, pricing preview and marketing copy | `index.html` and `style.css` |
+| Public navigation, theme switching and offline behavior | `script.js` and `dark-theme.css` |
+| Sign-in, signup and password reset | The matching HTML page, `auth.js`, `auth.css` and `session.js` |
+| Dashboard shell and sidebar | `dashboard.html`, `dashboard.js`, `dashboard.css` and `dashboard-base.css` |
+| Dashboard sections | The corresponding files in `dash/`. `dash/data.js` handles shared workspace data. |
+| Studio landing page and work cards | `studio/index.html`, `studio/style.css` and `studio/theme.css` |
+| Studio case studies and shared navigation | `studio/work/*.html` and `studio/shell.js`. Case studies use Studio's shared styles. |
+| Database schema and policies | `supabase/migrations/`. Applying a migration is separate from deploying the frontend. |
+
+Edit source files first. `npm run build` regenerates `dashboard-app.js` and `dashboard-app.css`, updates their cache versions, and writes the deployable copy to `public/`. Use `npm test` to exercise that copy. Feature modules are loaded in the order listed in `scripts/build-dashboard.cjs`.
+
 ## Development
 
 Dark-mode colours are defined in `dark-theme.css` and shared by every public page and the dashboard bundle. The palette separates page, navigation, card, raised, inset and hover surfaces; edit those shared tokens to keep the site consistent. Light-mode styling and black/white text selection stay independent.
