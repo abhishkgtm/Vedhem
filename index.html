@@ -24,8 +24,8 @@
 .hero .hero-text{
   min-height:calc(100vh - var(--header-height));
   min-height:calc(100svh - var(--header-height));
-  padding-top:12px;
-  padding-bottom:calc(var(--header-height) + 12px);
+  padding-top:0;
+  padding-bottom:var(--header-height);
 }
 .hcar{display:none}
 /* carousel component (shared by mobile and desktop) */
@@ -44,6 +44,7 @@
 /* Mobile: center the stacked slideshow and copy together. */
 @media(max-width:859px){
   .hero-text{justify-content:center}
+  .hero-text h1{font-size:clamp(2.4rem,7vw,3rem)}
   .hcar{display:flex;flex-direction:column;gap:12px;flex:none;height:clamp(170px,33vh,340px);height:clamp(170px,33svh,340px);margin-bottom:22px;width:100%;min-width:0}
   .hview{flex:1;min-height:0}
 }
