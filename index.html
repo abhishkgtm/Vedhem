@@ -19,6 +19,11 @@
 <style data-header-fallback>.studio-nav-btn{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.studio-button-mark{width:22px;height:13px;flex:none}</style>
 <link rel="stylesheet" href="style.css?v=ai-wordmark-1">
 <style>
+@media(min-width:860px){
+  header > .bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+  header > .bar > a{justify-self:start}
+  header > .bar > .acts{justify-self:end}
+}
 /* Center the showcase and copy in the viewport, accounting for the 64px header bar and its border. */
 .hero{--header-height:65px;padding-top:0}
 .hero .hero-text{
