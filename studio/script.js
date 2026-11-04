@@ -147,30 +147,6 @@ if (!prefersReducedMotion) {
 }
 
 /* ---------------------------------------------------------------------
-   6. CONTACT FORM — opens the visitor's email client with the
-   message pre-filled. Swap this for a real backend / form service
-   (e.g. Formspree) by replacing the submit handler below.
-   --------------------------------------------------------------------- */
-
-const contactForm = document.getElementById("contactForm");
-contactForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const name = contactForm.name.value.trim();
-  const email = contactForm.email.value.trim();
-  const service = contactForm.service.value;
-  const message = contactForm.message.value.trim();
-
-  const subject = encodeURIComponent(`New project enquiry — ${service}`);
-  const body = encodeURIComponent(
-    `Name: ${name}\nEmail: ${email}\nInterested in: ${service}\n\n${message}`
-  );
-  window.location.href = `mailto:VEDHEM.business@gmail.com?subject=${subject}&body=${body}`;
-
-  const note = document.getElementById("formNote");
-  note.textContent = "Thanks - your email app should be opening now.";
-});
-
-/* ---------------------------------------------------------------------
    6b. COPY EMAIL BUTTON — copies the address to the clipboard and
    swaps the icon for a checkmark briefly to confirm it worked.
    --------------------------------------------------------------------- */

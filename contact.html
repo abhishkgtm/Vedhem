@@ -172,29 +172,12 @@
 
   <section class="sec" style="padding-top:0">
     <div class="wrap ct-grid">
-      <form class="ct-form" id="cform" action="mailto:vedhem.business@gmail.com" method="post" enctype="text/plain">
-        <div class="ct-step"><span class="ct-num">1</span><h2>What's this about?</h2></div>
-        <div class="ct-topics" role="radiogroup" aria-label="Topic">
-            <label class="ct-topic"><input type="radio" name="reason" value="General question" checked><span class="ct-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-chat"/></svg>General</span></label>
-            <label class="ct-topic"><input type="radio" name="reason" value="Graphic design"><span class="ct-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-pen"/></svg>Graphic design</span></label>
-            <label class="ct-topic"><input type="radio" name="reason" value="Video editing"><span class="ct-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-film"/></svg>Video editing</span></label>
-            <label class="ct-topic"><input type="radio" name="reason" value="Vedhem AI"><span class="ct-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-spark"/></svg>Vedhem AI</span></label>
-            <label class="ct-topic"><input type="radio" name="reason" value="Custom / team plan"><span class="ct-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-users"/></svg>Team plan</span></label>
-            <label class="ct-topic"><input type="radio" name="reason" value="Partnership"><span class="ct-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-link"/></svg>Partnership</span></label>
-        </div>
-
-        <div class="ct-step"><span class="ct-num">2</span><h2>Your details</h2></div>
-        <div class="ct-row">
-          <div class="ct-f"><label for="name">Name</label><input id="name" name="name" type="text" placeholder="Your name" autocomplete="name" required></div>
-          <div class="ct-f"><label for="email">Email</label><input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required></div>
-        </div>
-
-        <div class="ct-step"><span class="ct-num">3</span><h2>Your message</h2></div>
-        <div class="ct-f"><label for="message" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Message</label><textarea id="message" name="message" placeholder="Tell us a bit about what you need" required></textarea></div>
-
-        <button class="btn block ct-send" type="submit">Send message <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-arrow"/></svg></button>
-        <p class="ct-note" id="cnote" role="status">This opens your email app with everything pre-filled.</p>
-      </form>
+      <section class="ct-form" id="contact-inbox" aria-labelledby="contact-inbox-heading">
+        <div class="ct-step"><h2 id="contact-inbox-heading">Message us in Vedhem</h2></div>
+        <p class="ct-sub">Send a question, project brief or team enquiry from your Vedhem account. You can follow the conversation and read replies in your inbox.</p>
+        <a class="btn block ct-send" href="/login?next=studio">Open the Vedhem inbox <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-arrow"/></svg></a>
+        <p class="ct-note" id="cnote" role="status">Sign in or create a free account to send a message.</p>
+      </section>
 
       <aside class="ct-side" aria-label="Contact details">
         <h2>Reach us directly</h2>
@@ -207,9 +190,9 @@
         <div class="ct-meta"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-clock"/></svg>We usually reply within 1–2 business days.</div>
         <div class="ct-hr"></div>
         <p class="ct-label">What we can help with</p>
-        <button class="ct-h" type="button" data-topic="Graphic design"><span class="ct-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-pen"/></svg></span><span><b>Graphic design</b><span>Logos, post templates, thumbnails and brand kits.</span></span></button>
-        <button class="ct-h" type="button" data-topic="Video editing"><span class="ct-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-film"/></svg></span><span><b>Video editing</b><span>YouTube Shorts, captions and long-form videos.</span></span></button>
-        <button class="ct-h" type="button" data-topic="Vedhem AI"><span class="ct-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-spark"/></svg></span><span><b>Vedhem AI</b><span>Post ideas, planning and getting set up.</span></span></button>
+        <div class="ct-h"><span class="ct-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-pen"/></svg></span><span><b>Graphic design</b><span>Logos, post templates, thumbnails and brand kits.</span></span></div>
+        <div class="ct-h"><span class="ct-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-film"/></svg></span><span><b>Video editing</b><span>YouTube Shorts, captions and long-form videos.</span></span></div>
+        <div class="ct-h"><span class="ct-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-spark"/></svg></span><span><b>Vedhem AI</b><span>Post ideas, planning and getting set up.</span></span></div>
       </aside>
     </div>
   </section>
@@ -218,7 +201,7 @@
     <div class="final reveal">
       <h2>Looking for a custom plan?</h2>
       <p>Tell us your team size and what you need, and we'll put together a plan that fits.</p>
-      <div class="row"><button class="btn ghost" type="button" id="cplan">Ask about a team plan</button></div>
+      <div class="row"><a class="btn ghost" href="/login?next=studio">Ask about a team plan</a></div>
     </div>
   </section>
 </main>
@@ -256,38 +239,16 @@
 <script src="vendor/supabase-2.45.4.js" defer></script>
 <script src="session.js?v=clean-urls-1" defer></script>
 <script>
-// Topic tiles, quick-pick buttons, copy-email and a clean pre-filled mailto on submit.
-(() => {
-  const EMAIL = 'vedhem.business@gmail.com';
-  const form = document.getElementById('cform'), note = document.getElementById('cnote'), msg = document.getElementById('message');
-  const radios = [...form.querySelectorAll('input[name=reason]')];
-  const fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
-  const pick = topic => { const r = radios.find(x => x.value === topic); if (r) r.checked = true; };
-  const goForm = () => {
-    if (innerWidth < 860) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (fine) msg.focus({ preventScroll: true });
-  };
-  document.querySelectorAll('.ct-h').forEach(b => b.addEventListener('click', () => { pick(b.dataset.topic); goForm(); }));
-  document.getElementById('cplan').addEventListener('click', () => {
-    pick('Custom / team plan');
-    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    if (fine) setTimeout(() => msg.focus({ preventScroll: true }), 450);
-  });
-  const copy = document.getElementById('ccopy');
-  copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(EMAIL); copy.classList.add('copied'); setTimeout(() => copy.classList.remove('copied'), 1800); }
-    catch (e) { note.textContent = 'Copy failed. You can write to ' + EMAIL + ' directly.'; }
-  });
-  form.addEventListener('submit', e => {
-    e.preventDefault();
-    const d = new FormData(form), topic = d.get('reason') || 'General question';
-    const subject = topic + ' — ' + d.get('name');
-    const body = 'Name: ' + d.get('name') + '\nEmail: ' + d.get('email') + '\nTopic: ' + topic + '\n\n' + d.get('message');
-    note.textContent = 'Opening your email app… if nothing opens, write to ' + EMAIL + '.';
-    note.classList.add('ok');
-    location.href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-  });
-})();
+document.getElementById('ccopy').addEventListener('click', async () => {
+  const email = 'vedhem.business@gmail.com';
+  const note = document.getElementById('cnote');
+  try {
+    await navigator.clipboard.writeText(email);
+    note.textContent = 'Email address copied.';
+  } catch {
+    note.textContent = 'Copy the address manually: ' + email;
+  }
+});
 </script>
 </body>
 </html>
