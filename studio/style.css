@@ -513,7 +513,6 @@ body.nav-open{ overflow: hidden; }
   transition: transform .7s var(--ease);
 }
 .work-card:hover img{ transform: scale(1.04); }
-.work-visual-video img{ object-fit: contain; }
 .work-info{ padding: 22px; }
 .work-cat{
   display: block;
