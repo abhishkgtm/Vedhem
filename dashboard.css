@@ -120,8 +120,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog .studio-form{width:100%}dialog
 #v-overview [data-name]{overflow-wrap:anywhere}
 
 /* Keep Vedhem AI distinct in both sidebar themes. */
-.dx-nav #dx-ai-link{background:#101010;color:#fff;border:1px solid #3a3a3a}
-.dx-nav #dx-ai-link:hover{background:#242424}
+.dx-nav #dx-ai-link{background:#303030;color:#fff;border:1px solid #3a3a3a}
+.dx-nav #dx-ai-link:hover{background:#404040}
 .dx-nav #dx-ai-link[aria-current=page]{border-color:#a3a3a3}
 #dx-ai-link .dx-lab{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1;white-space:nowrap}
 #dx-ai-link .dx-pro{padding:2px 7px;border-radius:999px;background:#fff;color:#151515;font-size:.63rem;font-weight:700;line-height:1.4}
