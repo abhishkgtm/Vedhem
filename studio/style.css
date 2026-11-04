@@ -513,6 +513,7 @@ body.nav-open{ overflow: hidden; }
   transition: transform .7s var(--ease);
 }
 .work-card:hover img{ transform: scale(1.04); }
+.work-visual-video img{ object-fit: contain; }
 .work-info{ padding: 22px; }
 .work-cat{
   display: block;
@@ -879,17 +880,17 @@ body.nav-open{ overflow: hidden; }
 .case-heading p, .case-notes p{ text-align: left; }
 .case-heading > p:last-child{ max-width: 55ch; font-size: 17px; }
 .case-study figure{ margin: 0; }
-.case-hero img, .case-crop{ width: 100%; border-radius: var(--radius-md); }
-.case-hero img{ height: auto; }
+.case-hero img, .case-companion img, .case-video{ width: 100%; border-radius: var(--radius-md); }
+.case-hero img, .case-companion img{ height: auto; }
 .case-study figcaption{ color: var(--fg-muted); font-size: 13px; margin-top: 10px; }
 .case-notes{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 52px 0; }
 .case-notes section, .case-storyboard{ padding: 24px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg-soft); }
 .case-notes h2, .case-storyboard h2{ font-size: 23px; margin-bottom: 12px; }
-.case-detail-grid{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
-.case-crop{ aspect-ratio: 3/2; overflow: hidden; }
-.case-crop img{ width: 100%; height: 100%; object-fit: cover; transform: scale(1.55); transform-origin: inherit; }
+.case-gallery .case-companion{ margin-top: 20px; max-width: 860px; }
+.case-video{ aspect-ratio: 16/9; overflow: hidden; background: #000; }
+.case-video iframe{ display: block; width: 100%; height: 100%; border: 0; }
+.case-hero figcaption a, .case-heading > p:last-child a{ text-decoration: underline; }
 .case-storyboard{ margin-bottom: 48px; }
 .case-storyboard ol{ margin-bottom: 0; padding-left: 20px; color: var(--fg-muted); }
 .case-links{ display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
 @media(max-width: 720px){ .case-notes{ grid-template-columns: 1fr; margin: 36px 0; } }
-@media(max-width: 420px){ .case-detail-grid{ grid-template-columns: 1fr; } }
