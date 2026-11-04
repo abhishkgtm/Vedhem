@@ -493,50 +493,37 @@ body.nav-open{ overflow: hidden; }
 .card p{ font-size: 14.5px; }
 
 /* ---------- 8. Work ---------- */
+#work{ scroll-margin-top: 64px; }
+.work-intro{ margin-top: 12px; text-align: left; }
 .work-grid{
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
 }
 .work-card{
-  position: relative;
   display: block;
   border-radius: var(--radius-md);
   overflow: hidden;
-  aspect-ratio: 4/5;
   border: 1px solid var(--line);
   background: var(--bg-soft);
-  cursor: pointer;
 }
-.work-card .work-visual{
-  position: absolute; inset: 0;
+.work-visual{ aspect-ratio: 3/2; overflow: hidden; }
+.work-visual img{
+  width: 100%; height: 100%; object-fit: cover;
   transition: transform .7s var(--ease);
 }
-.work-card:hover .work-visual{ transform: scale(1.06); }
-.work-card .work-visual img{
-  position: absolute; inset: 0;
-  width: 100%; height: 100%;
-  object-fit: cover;
-  /* sample placeholder photos are desaturated to match the site's black & white palette */
-  filter: grayscale(1) contrast(1.08) brightness(.82);
-  transition: filter .5s var(--ease);
-}
-.work-card:hover .work-visual img{ filter: grayscale(.25) contrast(1.05) brightness(.92); }
-.work-card .work-info{
-  position: absolute; left:0; right:0; bottom:0;
-  padding: 22px;
-  background: linear-gradient(180deg, transparent, rgba(0,0,0,.75) 60%);
-}
-.work-card .work-cat{
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: .1em;
+.work-card:hover img{ transform: scale(1.04); }
+.work-info{ padding: 22px; }
+.work-cat{
+  display: block;
+  margin-bottom: 8px;
+  font: 11px var(--font-mono);
+  letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--fg-muted);
-  display:block;
-  margin-bottom: 6px;
 }
-.work-card h3{ font-size: 17px; }
+.work-card h3{ margin-bottom: 8px; }
+.work-info p{ font-size: 14px; text-align: left; }
 
 /* ---------- 8b. Testimonials ---------- */
 /* Full-bleed two-row marquee: each row scrolls continuously and independently,
@@ -798,7 +785,6 @@ body.nav-open{ overflow: hidden; }
   .hero-model{ height: 360px; order: -1; }
   .hero-title{ font-size: clamp(44px, 9vw, 68px); }
   .services-grid{ grid-template-columns: repeat(2, 1fr); }
-  .work-grid{ grid-template-columns: repeat(3, 1fr); }
   .about-grid, .contact-grid{ grid-template-columns: 1fr; gap: 48px; }
 }
 
@@ -826,10 +812,7 @@ body.nav-open{ overflow: hidden; }
             mask-image: radial-gradient(ellipse 120% 100% at 50% 35%, #000 25%, transparent 100%);
   }
   .services-grid{ grid-template-columns: 1fr; }
-  .work-grid{ grid-template-columns: repeat(2, 1fr); gap: 12px; }
-  .work-card .work-info{ padding: 14px; }
-  .work-card .work-cat{ font-size: 9.5px; margin-bottom: 4px; }
-  .work-card h3{ font-size: 14px; }
+  .work-grid{ grid-template-columns: 1fr; }
   /* Landing screen, every phone size: nav -> space -> clapper -> space -> headline + copy,
      all inside the first screen; the buttons sit just below the fold and scroll-reveal.
      --em sizes the clapper from the width, but never larger than the height allows.

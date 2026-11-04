@@ -8,23 +8,8 @@
    ========================================================================== */
 
 /* ---------------------------------------------------------------------
-   1. CONTENT DATA — edit these arrays to update real project
-   thumbnails/titles/links, your real social links, and your real
-   client testimonials. No other file needs to change when you do.
+   1. CONTENT DATA — social links and illustrative testimonials.
    --------------------------------------------------------------------- */
-
-const WORK_ITEMS = [
-  // "img" is a placeholder sample image — replace with your real thumbnail URL.
-  // "link" is where the card goes when clicked — replace "#" with the real project URL.
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
-  { cat: "VEDHEM",           title: "VEDHEM",                         img: "", link: "https://VEDHEM.vercel.app/" },
-];
 
 // Sample placeholder quotes — swap in real client testimonials whenever you have them.
 const TESTIMONIALS = [
@@ -141,38 +126,6 @@ function renderSocialIcons(container) {
   ).join("");
 }
 renderSocialIcons(document.getElementById("socialRow"));
-
-function renderWork() {
-  const grid = document.getElementById("workGrid");
-  grid.innerHTML = WORK_ITEMS.map((item, i) => {
-    const angle = 12 + i * 33;
-    const hasLink = Boolean(item.link && item.link.trim());
-    // Cards with no real link render as a plain <div> so they're inert on
-    // click — no navigation, no jump-to-top, no href="#" in the URL bar.
-    const tag = hasLink ? "a" : "div";
-    const linkAttrs = hasLink ? ` href="${item.link}" target="_blank" rel="noopener"` : "";
-    // Cards with no thumbnail yet just show the patterned gradient underneath
-    // instead of a broken <img> — swap in item.img once you have a real asset.
-    const hasImg = Boolean(item.img && item.img.trim());
-    const imgTag = hasImg
-      ? `<img src="${item.img}" alt="${item.title}" loading="lazy" onerror="this.style.display='none'">`
-      : "";
-    return `
-    <${tag} class="work-card notch reveal"${linkAttrs}>
-      <div class="work-visual" style="background:
-        radial-gradient(circle at 30% 20%, rgba(255,255,255,0.10), transparent 60%),
-        repeating-linear-gradient(${angle}deg, rgba(255,255,255,0.07) 0 2px, transparent 2px 22px),
-        linear-gradient(160deg, #151515, #0a0a0a);">
-        ${imgTag}
-      </div>
-      <div class="work-info">
-        <span class="work-cat">${item.cat}</span>
-        <h3>${item.title}</h3>
-      </div>
-    </${tag}>`;
-  }).join("");
-}
-renderWork();
 
 /* ---------------------------------------------------------------------
    3. SCROLL REVEAL

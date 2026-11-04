@@ -14,7 +14,6 @@ body{isolation:isolate}.bg-pattern{z-index:0}main,.footer{position:relative;z-in
 @media(max-width:520px){.nav{gap:12px;padding:9px 10px 9px 16px}.nav-cta{padding:10px 13px;font-size:12px}.studio-theme{width:36px;height:36px}}
 @media(prefers-reduced-motion:reduce){.studio-theme{transition:none}}
 /* Portfolio previews keep their own dark artwork surface in either theme. */
-.work-card h3{color:#fff}.work-card .work-cat{color:#b8b8b8}
 
 /* Shared Vedhem typography, measures and spacing. */
 :root{--font-display:'Bricolage Grotesque','Helvetica Neue',Arial,sans-serif;--font-body:'Instrument Sans','Helvetica Neue',Arial,sans-serif;--font-mono:var(--font-body);--container:1180px}
