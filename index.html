@@ -24,13 +24,13 @@
   header > .bar > a{justify-self:start}
   header > .bar > .acts{justify-self:end}
 }
-/* Center the showcase and copy in the viewport, accounting for the 64px header bar and its border. */
+/* Equal space above and below the group within the viewport below navigation. */
 .hero{--header-height:65px;padding-top:0}
 .hero .hero-text{
   min-height:calc(100vh - var(--header-height));
   min-height:calc(100svh - var(--header-height));
-  padding-top:0;
-  padding-bottom:var(--header-height);
+  min-height:calc(100dvh - var(--header-height));
+  padding-block:24px;
 }
 .hcar{display:none}
 /* carousel component (shared by mobile and desktop) */
