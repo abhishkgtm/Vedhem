@@ -115,3 +115,10 @@ Auth provider/email callbacks deliberately keep the previously registered `/logi
 ## Branded loading states
 
 `loading.js` / `loading.css` provide the shared Vedhem monogram animation for dashboard startup, AI access/replies, channel and workspace statuses, search results and pending form actions. The loader uses the exact original two-path logo, a staggered resolve and a masked light sweep. It decorates existing pending states without delaying requests or changing their status text, and removes itself when the state ends. Public pages load the same assets; the dashboard bundles them. Decorative SVGs are hidden from assistive technology, dimensions are intrinsic, and reduced-motion users see a still monogram.
+
+
+## Shared theme sweep
+
+The same `loading.js` / `loading.css` assets also own theme changes across public pages, account pages, Studio case studies and the dashboard bundle. A 480ms native View Transition reveals the new theme across the visible viewport. It adds no dependencies, network requests, scroll listeners or persistent animation layers. Per-element CSS transitions are suppressed only during the sweep so the new snapshot has settled colors. Rapid toggles skip the running capture and keep the latest choice; completion or capture failure removes the temporary styles. Browsers without View Transitions and users requesting reduced motion switch without the sweep. The saved choice, cross-tab synchronization, back/forward restoration and accessible button labels share one handler. Studio's cursor glow now stops requesting frames when settled or hidden.
+
+Run `node --test --test-name-pattern="Shared theme sweep|Theme sweep keeps" tests/dashboard.test.cjs` after building for browser coverage of the public, account, Studio and dashboard controls, tab synchronization, rapid input, scroll preservation and unsupported-browser fallbacks.

@@ -1195,3 +1195,81 @@ test('Public sign-in shows the same logo while pending and removes it on failure
  await context.route('**/auth/v1/signup?*',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({user:{id:user.id,identities:[{id:'fixture'}]},session:null})}));
  await page.goto(base+'/signup');await page.locator('#name').fill('Creator');await page.locator('#email').fill('creator@example.test');await page.locator('#password').fill('Example123');await page.locator('.au-submit').click();await page.waitForFunction(()=>document.querySelector('.au-note').textContent.includes('Check your email'));await page.waitForFunction(()=>!document.querySelector('.au-submit>.vd-loader'));assert.equal(await page.locator('.au-submit').isDisabled(),true,'Completed signup stays locked without looking busy');
 });
+
+test('Shared theme sweep covers public, account, Studio and dashboard pages without shifting scroll',async t=>{
+ const {page,context,errors}=await setup(t,{authenticated:false,width:1440});
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await context.addInitScript(()=>{
+  const start=document.startViewTransition.bind(document);
+  document.startViewTransition=callback=>window.themeTestTransition=start(callback);
+ });
+ const routes=['/','/about','/contact','/privacy','/login','/signup','/forgot','/reset','/studio',...['first-pour','gaming-video','quiet-city','ridge-supply','salt-hour','stride-after-dark'].map(slug=>'/studio/work/'+slug)];
+ for(const route of routes){
+  await page.goto(base+route);
+  const toggle=page.locator('.theme, #studioTheme').first();
+  const previous=await page.locator('html').getAttribute('data-theme');
+  await toggle.click();
+  await page.evaluate(()=>window.themeTestTransition.ready);
+  const during=await page.evaluate(()=>({
+   sweeping:document.documentElement.classList.contains('theme-sweeping'),
+   animation:getComputedStyle(document.documentElement,'::view-transition-new(root)').animationName,
+   overflow:document.body.style.overflow,
+   duration:getComputedStyle(document.documentElement,'::view-transition-new(root)').animationDuration
+  }));
+  assert.equal(during.sweeping,true,route);
+  assert.match(during.animation,/vd-theme-sweep/,route);
+  assert.equal(during.duration,'0.48s');assert.notEqual(during.overflow,'hidden');
+  await page.evaluate(()=>window.themeTestTransition.finished);
+  await page.waitForFunction(()=>!document.documentElement.classList.contains('theme-sweeping'));
+  assert.equal(await page.locator('html').getAttribute('data-theme'),previous==='dark'?'light':'dark');
+  assert.match(await toggle.getAttribute('aria-label'),previous==='dark'?/dark/:/light/);
+ }
+ assert.deepEqual(errors,[]);
+ const dashboard=await setup(t,{width:1440});await open(dashboard.page);
+ await dashboard.page.emulateMedia({reducedMotion:'no-preference'});
+ await dashboard.page.evaluate(()=>{
+  const start=document.startViewTransition.bind(document);
+  document.startViewTransition=callback=>window.themeTestTransition=start(callback);
+ });
+ await dashboard.page.locator('#set-theme').evaluate(el=>el.click());
+ await dashboard.page.evaluate(()=>window.themeTestTransition.ready);
+ assert.equal(await dashboard.page.locator('html').getAttribute('data-theme'),'dark');
+ await dashboard.page.evaluate(()=>window.themeTestTransition.finished);
+ await noOverflow(dashboard.page);
+});
+
+test('Theme sweep keeps the last rapid choice, syncs tabs, and falls back safely',async t=>{
+ const {page,context,errors}=await setup(t,{authenticated:false});
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.goto(base+'/about');
+ await page.evaluate(()=>{
+  window.themeTestStarts=0;
+  const start=document.startViewTransition.bind(document);
+  document.startViewTransition=callback=>{window.themeTestStarts++;return window.themeTestTransition=start(callback);};
+  const button=document.querySelector('.theme');button.click();button.click();button.click();
+ });
+ await page.evaluate(()=>window.themeTestTransition.finished);
+ await page.waitForFunction(()=>!document.documentElement.classList.contains('theme-sweeping'));
+ assert.equal(await page.evaluate(()=>window.themeTestStarts),1,'Rapid input must not queue snapshots');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('vedhem-theme')),'dark');
+ await page.evaluate(()=>scrollTo({top:250,behavior:'instant'}));
+ const scroll=await page.evaluate(()=>scrollY);
+ await page.locator('.theme').evaluate(el=>el.click());await page.evaluate(()=>window.themeTestTransition.finished);
+ assert.equal(await page.evaluate(()=>scrollY),scroll,'Theme changes preserve scroll position');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ const starts=await page.evaluate(()=>window.themeTestStarts);
+ await page.locator('.theme').click();
+ assert.equal(await page.evaluate(()=>window.themeTestStarts),starts,'Reduced motion must bypass snapshots');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+ const second=await context.newPage();await second.goto(base+'/privacy');
+ await second.locator('.theme').click();
+ await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.evaluate(()=>{document.startViewTransition=undefined;});
+ await page.locator('.theme').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+ await page.evaluate(()=>{document.startViewTransition=()=>{throw new Error('Capture unavailable');};});
+ await page.locator('.theme').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+ assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('theme-sweeping')),false);
+ assert.deepEqual(errors,[]);
+});

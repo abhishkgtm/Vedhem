@@ -2,8 +2,8 @@
 // In the page it runs the site scripts; registered as a service worker it makes the site work offline.
 if (typeof window === 'undefined') {
   /* ---------- service worker ---------- */
-  const CACHE = 'vedhem-v39-3a192ccacab32d3e2e216666'; // bump (v2, v3...) after editing any file so installed apps update
-  const SHELL = ['loading.js?v=1', 'loading.css?v=1', '/', '/contact', '/about', '/login', '/signup', '/forgot', '/reset', '/privacy', '/dashboard', 'dashboard-app.js?v=3a192ccacab3', 'dashboard-app.css?v=2d3e2e216666', 'vendor/supabase-2.45.4.js', 'auth.css', 'legal.css', 'auth.js?v=clean-urls-1', 'session.js?v=clean-urls-1', 'config.js', '/onboarding', 'onboarding.js?v=clean-urls-1', 'onboarding.css', 'founder.jpg', 'style.css?v=ai-wordmark-1', 'studio-promo.css', '/studio', 'studio/style.css?v=8', 'studio/script.js?v=10', 'studio/theme.js?v=1', 'studio/theme.css?v=5', 'dark-theme.css', 'script.js', 'favicon.png'];
+  const CACHE = 'vedhem-v40-2ff04cfb57b6217345389afb'; // bump (v2, v3...) after editing any file so installed apps update
+  const SHELL = ['loading.js?v=2', 'loading.css?v=2', '/', '/contact', '/about', '/login', '/signup', '/forgot', '/reset', '/privacy', '/dashboard', 'dashboard-app.js?v=2ff04cfb57b6', 'dashboard-app.css?v=217345389afb', 'vendor/supabase-2.45.4.js', 'auth.css', 'legal.css', 'auth.js?v=clean-urls-1', 'session.js?v=clean-urls-1', 'config.js', '/onboarding', 'onboarding.js?v=clean-urls-1', 'onboarding.css', 'founder.jpg', 'style.css?v=ai-wordmark-1', 'studio-promo.css', '/studio', 'studio/style.css?v=8', 'studio/script.js?v=14', 'studio/theme.js?v=2', 'studio/theme.css?v=5', 'dark-theme.css', 'script.js', 'script.js?v=theme-sweep-1', 'favicon.png'];
   self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
   });
@@ -126,18 +126,7 @@ tabs.forEach(tab => tab.addEventListener('click', () => {
   rows.forEach(row => { row.hidden = !(tab.dataset.ch === 'all' || row.dataset.ch === tab.dataset.ch); });
 }));
 
-// Theme toggle: smooth cross-fade (View Transitions, with CSS fallback)
-document.querySelector('.theme')?.addEventListener('click', () => {
-  const root = document.documentElement;
-  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-  const apply = () => { root.dataset.theme = next; try { localStorage.setItem('vedhem-theme', next); } catch (e) {} };
-  apply(); // Keep theme changes immediate; avoid full-page rendering snapshots.
-});
-
-// Keep the chosen theme across pages: other open tabs and back/forward navigation follow the saved choice
-const savedTheme = () => { try { return localStorage.getItem('vedhem-theme') === 'dark' ? 'dark' : 'light'; } catch (e) { return document.documentElement.dataset.theme; } };
-addEventListener('storage', e => { if (e.key === 'vedhem-theme') document.documentElement.dataset.theme = savedTheme(); });
-addEventListener('pageshow', e => { if (e.persisted) document.documentElement.dataset.theme = savedTheme(); });
+// Theme switching is shared by every page in loading.js.
 
 // Company slideshow (desktop), paused when off-screen
 $$('[data-slides]').forEach(box => {

@@ -115,17 +115,24 @@ const glow = document.getElementById("cursorGlow");
 let glowTarget = { x: -1000, y: -1000 };
 let glowPos = { x: -1000, y: -1000 };
 
-if (!prefersReducedMotion && window.matchMedia("(hover:hover)").matches) {
-  window.addEventListener("mousemove", (e) => {
-    glowTarget.x = e.clientX;
-    glowTarget.y = e.clientY;
-  });
-  (function tickGlow() {
+if (glow && !prefersReducedMotion && window.matchMedia("(hover:hover)").matches) {
+  let glowFrame = 0;
+  function tickGlow() {
+    glowFrame = 0;
     glowPos.x += (glowTarget.x - glowPos.x) * 0.12;
     glowPos.y += (glowTarget.y - glowPos.y) * 0.12;
     glow.style.transform = `translate(${glowPos.x}px, ${glowPos.y}px)`;
-    requestAnimationFrame(tickGlow);
-  })();
+    if (Math.abs(glowTarget.x - glowPos.x) + Math.abs(glowTarget.y - glowPos.y) > 0.5)
+      glowFrame = requestAnimationFrame(tickGlow);
+  }
+  window.addEventListener("mousemove", (e) => {
+    glowTarget.x = e.clientX;
+    glowTarget.y = e.clientY;
+    if (!glowFrame) glowFrame = requestAnimationFrame(tickGlow);
+  }, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { cancelAnimationFrame(glowFrame); glowFrame = 0; }
+  });
 }
 
 /* ---------------------------------------------------------------------
