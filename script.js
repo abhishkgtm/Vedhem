@@ -2,8 +2,8 @@
 // In the page it runs the site scripts; registered as a service worker it makes the site work offline.
 if (typeof window === 'undefined') {
   /* ---------- service worker ---------- */
-  const CACHE = 'vedhem-v40-2ff04cfb57b6217345389afb'; // bump (v2, v3...) after editing any file so installed apps update
-  const SHELL = ['loading.js?v=2', 'loading.css?v=2', '/', '/contact', '/about', '/login', '/signup', '/forgot', '/reset', '/privacy', '/dashboard', 'dashboard-app.js?v=2ff04cfb57b6', 'dashboard-app.css?v=217345389afb', 'vendor/supabase-2.45.4.js', 'auth.css', 'legal.css', 'auth.js?v=clean-urls-1', 'session.js?v=clean-urls-1', 'config.js', '/onboarding', 'onboarding.js?v=clean-urls-1', 'onboarding.css', 'founder.jpg', 'style.css?v=ai-wordmark-1', 'studio-promo.css', '/studio', 'studio/style.css?v=8', 'studio/script.js?v=14', 'studio/theme.js?v=2', 'studio/theme.css?v=5', 'dark-theme.css', 'script.js', 'script.js?v=theme-sweep-1', 'favicon.png'];
+  const CACHE = 'vedhem-v41-9ac522f87695c3a8345ab23c'; // bump (v2, v3...) after editing any file so installed apps update
+  const SHELL = ['loading.js?v=3', 'loading.css?v=3', '/', '/contact', '/about', '/login', '/signup', '/forgot', '/reset', '/privacy', '/dashboard', 'dashboard-app.js?v=9ac522f87695', 'dashboard-app.css?v=c3a8345ab23c', 'vendor/supabase-2.45.4.js', 'auth.css', 'legal.css', 'auth.js?v=clean-urls-1', 'session.js?v=clean-urls-1', 'config.js', '/onboarding', 'onboarding.js?v=clean-urls-1', 'onboarding.css', 'founder.jpg', 'style.css?v=ai-wordmark-1', 'studio-promo.css', '/studio', 'studio/style.css?v=8', 'studio/script.js?v=14', 'studio/theme.js?v=2', 'studio/theme.css?v=5', 'dark-theme.css', 'script.js', 'script.js?v=theme-sweep-1', 'favicon.png'];
   self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
   });

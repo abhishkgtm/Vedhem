@@ -1196,7 +1196,7 @@ test('Public sign-in shows the same logo while pending and removes it on failure
  await page.goto(base+'/signup');await page.locator('#name').fill('Creator');await page.locator('#email').fill('creator@example.test');await page.locator('#password').fill('Example123');await page.locator('.au-submit').click();await page.waitForFunction(()=>document.querySelector('.au-note').textContent.includes('Check your email'));await page.waitForFunction(()=>!document.querySelector('.au-submit>.vd-loader'));assert.equal(await page.locator('.au-submit').isDisabled(),true,'Completed signup stays locked without looking busy');
 });
 
-test('Shared theme sweep covers public, account, Studio and dashboard pages without shifting scroll',async t=>{
+test('Shared theme ripple covers public, account, Studio and dashboard pages without shifting scroll',async t=>{
  const {page,context,errors}=await setup(t,{authenticated:false,width:1440});
  await page.emulateMedia({reducedMotion:'no-preference'});
  await context.addInitScript(()=>{
@@ -1214,11 +1214,18 @@ test('Shared theme sweep covers public, account, Studio and dashboard pages with
    sweeping:document.documentElement.classList.contains('theme-sweeping'),
    animation:getComputedStyle(document.documentElement,'::view-transition-new(root)').animationName,
    overflow:document.body.style.overflow,
+   mask:getComputedStyle(document.documentElement,'::view-transition-new(root)').maskImage,
+   originX:parseFloat(document.documentElement.style.getPropertyValue('--vd-theme-x')),
+   originY:parseFloat(document.documentElement.style.getPropertyValue('--vd-theme-y')),
    duration:getComputedStyle(document.documentElement,'::view-transition-new(root)').animationDuration
   }));
   assert.equal(during.sweeping,true,route);
-  assert.match(during.animation,/vd-theme-sweep/,route);
-  assert.equal(during.duration,'0.48s');assert.notEqual(during.overflow,'hidden');
+  assert.equal(during.animation,'vd-theme-ripple',route);
+  assert.match(during.mask,/radial-gradient/);
+  const bounds=await toggle.boundingBox();
+  assert.ok(Math.abs(during.originX-(bounds.x+bounds.width/2))<1,route+' ripple starts at button x');
+  assert.ok(Math.abs(during.originY-(bounds.y+bounds.height/2))<1,route+' ripple starts at button y');
+  assert.equal(during.duration,'0.52s');assert.notEqual(during.overflow,'hidden');
   await page.evaluate(()=>window.themeTestTransition.finished);
   await page.waitForFunction(()=>!document.documentElement.classList.contains('theme-sweeping'));
   assert.equal(await page.locator('html').getAttribute('data-theme'),previous==='dark'?'light':'dark');
@@ -1231,14 +1238,18 @@ test('Shared theme sweep covers public, account, Studio and dashboard pages with
   const start=document.startViewTransition.bind(document);
   document.startViewTransition=callback=>window.themeTestTransition=start(callback);
  });
- await dashboard.page.locator('#set-theme').evaluate(el=>el.click());
+ await navigate(dashboard.page,'settings');
+ await dashboard.page.locator('#set-theme').click();
  await dashboard.page.evaluate(()=>window.themeTestTransition.ready);
  assert.equal(await dashboard.page.locator('html').getAttribute('data-theme'),'dark');
+ const origin=await dashboard.page.evaluate(()=>({x:parseFloat(document.documentElement.style.getPropertyValue('--vd-theme-x')),y:parseFloat(document.documentElement.style.getPropertyValue('--vd-theme-y'))}));
+ const button=await dashboard.page.locator('#set-theme').boundingBox();
+ assert.ok(Math.abs(origin.x-button.x-button.width/2)<1);assert.ok(Math.abs(origin.y-button.y-button.height/2)<1);
  await dashboard.page.evaluate(()=>window.themeTestTransition.finished);
  await noOverflow(dashboard.page);
 });
 
-test('Theme sweep keeps the last rapid choice, syncs tabs, and falls back safely',async t=>{
+test('Theme ripple keeps the last rapid choice, syncs tabs, and falls back safely',async t=>{
  const {page,context,errors}=await setup(t,{authenticated:false});
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.goto(base+'/about');
@@ -1272,4 +1283,35 @@ test('Theme sweep keeps the last rapid choice, syncs tabs, and falls back safely
  await page.locator('.theme').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
  assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('theme-sweeping')),false);
  assert.deepEqual(errors,[]);
+});
+
+test('Theme ripple interpolates a soft radial mask and releases temporary styles',async t=>{
+ const {page,context}=await setup(t,{authenticated:false,width:390});
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await context.addInitScript(()=>{
+  const start=document.startViewTransition.bind(document);
+  document.startViewTransition=callback=>window.themeTestTransition=start(callback);
+ });
+ await page.goto(base+'/');await page.locator('.theme').click();
+ await page.evaluate(async()=>{
+  await window.themeTestTransition.ready;
+  window.rippleAnimation=document.getAnimations().find(a=>a.animationName==='vd-theme-ripple');
+  window.rippleAnimation.pause();window.rippleAnimation.currentTime=80;
+ });
+ const radius=()=>page.evaluate(()=>parseFloat(getComputedStyle(document.documentElement,'::view-transition-new(root)').getPropertyValue('--vd-theme-radius')));
+ const early=await radius();assert.ok(early>0,'Radius must interpolate rather than jump at the midpoint');
+ await page.evaluate(()=>window.rippleAnimation.currentTime=180);
+ const middle=await radius();assert.ok(middle>early);
+ const effect=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement,'::view-transition-new(root)');return {mask:s.maskImage,clip:s.clipPath,filter:s.filter};});
+ assert.match(effect.mask,/radial-gradient/);assert.equal(effect.clip,'none');assert.equal(effect.filter,'none','Do not blur the full page');
+ await page.screenshot({path:path.join(__dirname,'artifacts/theme-ripple-mobile.png')});
+ await page.evaluate(()=>window.rippleAnimation.finish());
+ await page.evaluate(()=>window.themeTestTransition.finished);
+ await page.waitForFunction(()=>!document.documentElement.classList.contains('theme-sweeping'));
+ assert.equal(await page.locator('html').evaluate(el=>el.style.getPropertyValue('--vd-theme-reach')),'');
+ // Older View Transition implementations should dissolve instead of jumping.
+ await page.evaluate(()=>{CSS.registerProperty=undefined;});
+ await page.locator('.theme').click();await page.evaluate(()=>window.themeTestTransition.ready);
+ assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement,'::view-transition-new(root)').animationName),'vd-theme-dissolve');
+ await page.evaluate(()=>window.themeTestTransition.finished);
 });

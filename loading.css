@@ -1,14 +1,19 @@
-/* One viewport sweep, with no permanent compositing layers or per-card fades. */
+/* A feathered radial reveal, without full-page blur or permanent GPU layers. */
+@property --vd-theme-radius{syntax:'<length>';inherits:false;initial-value:0px}
 html.theme-sweeping::view-transition{pointer-events:none}
 html.theme-sweeping::view-transition-group(root){animation:none}
 html.theme-sweeping::view-transition-image-pair(root){isolation:isolate}
 html.theme-sweeping::view-transition-old(root),html.theme-sweeping::view-transition-new(root){animation:none;mix-blend-mode:normal}
 html.theme-sweeping::view-transition-old(root){z-index:1}
-html.theme-sweeping::view-transition-new(root){z-index:2;animation:vd-theme-sweep 480ms cubic-bezier(.22,.68,.2,1) both}
-html.theme-sweeping[data-theme-sweep=light]::view-transition-new(root){animation-name:vd-theme-sweep-light}
-html.theme-sweeping *,html.theme-sweeping *::before,html.theme-sweeping *::after{transition:none!important}
-@keyframes vd-theme-sweep{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
-@keyframes vd-theme-sweep-light{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+html.theme-sweeping::view-transition-new(root){z-index:2;animation:vd-theme-dissolve 220ms ease-out both}
+html.theme-sweeping[data-theme-sweep=radial]::view-transition-new(root){
+ mask-image:radial-gradient(circle at var(--vd-theme-x) var(--vd-theme-y),#000 max(0px,calc(var(--vd-theme-radius) - var(--vd-theme-feather))),transparent var(--vd-theme-radius));
+ mask-repeat:no-repeat;
+ animation:vd-theme-ripple 520ms cubic-bezier(.22,.61,.36,1) both;
+}
+html.theme-sweeping *,html.theme-sweeping *::before,html.theme-sweeping *::after{transition:none!important;animation-play-state:paused!important}
+@keyframes vd-theme-ripple{from{--vd-theme-radius:0px}to{--vd-theme-radius:var(--vd-theme-reach)}}
+@keyframes vd-theme-dissolve{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){
  html.theme-sweeping::view-transition-new(root){animation:none}
 }

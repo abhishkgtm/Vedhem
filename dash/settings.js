@@ -145,7 +145,7 @@
     e.target.disabled = true; await dx.sync(); e.target.disabled = false;
     $('#set-storage').textContent = $('#storage-status').textContent;
   });
-  $('#set-theme').addEventListener('click', () => document.querySelector('.dx-top .theme').click());
+  // The shared theme handler animates directly from this settings button.
   $('#set-account-copy').addEventListener('click', async e => {
     if (!confirm('Replace this device’s planner with the saved account copy? Export any device-only changes first.')) return;
     e.target.disabled = true; await dx.useAccountCopy(); e.target.disabled = false;
