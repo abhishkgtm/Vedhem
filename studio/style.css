@@ -893,3 +893,10 @@ body.nav-open{ overflow: hidden; }
 .case-storyboard ol{ margin-bottom: 0; padding-left: 20px; color: var(--fg-muted); }
 .case-links{ display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
 @media(max-width: 720px){ .case-notes{ grid-template-columns: 1fr; margin: 36px 0; } }
+
+/* Video work cards use the cover image as a poster and signal playback access. */
+.work-visual--video { position: relative; }
+.work-play { position: absolute; right: 1rem; bottom: 1rem; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 999px; color: #fff; background: rgba(10, 10, 10, .7); border: 1px solid rgba(255,255,255,.38); backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgba(0,0,0,.24); transition: transform .2s ease, background .2s ease; }
+.work-play svg { width: 1.25rem; height: 1.25rem; margin-left: 2px; fill: currentColor; }
+.work-card:hover .work-play, .work-card:focus-visible .work-play { transform: scale(1.08); background: rgba(10, 10, 10, .9); }
+.case-video { display: block; width: 100%; height: auto; border-radius: inherit; background: #111; }
