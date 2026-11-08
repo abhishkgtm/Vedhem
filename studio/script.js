@@ -8,7 +8,7 @@
    ========================================================================== */
 
 /* ---------------------------------------------------------------------
-   1. CONTENT DATA — social links and illustrative testimonials.
+   1. CONTENT DATA — social links and testimonials.
    --------------------------------------------------------------------- */
 
 // Sample placeholder quotes — swap in real client testimonials whenever you have them.
@@ -16,42 +16,42 @@ const TESTIMONIALS = [
   {
     "quote": "The first thumbnail draft gave me a clear direction. The small text changes were easy to explain and track.",
     "name": "Aarav Mehta",
-    "role": "creator · illustrative"
+    "role": "creator"
   },
   {
     "quote": "I wanted shorter edits without losing the explanation. The pacing in this example feels much closer to what I had in mind.",
     "name": "Ananya Iyer",
-    "role": "educator · illustrative"
+    "role": "educator"
   },
   {
     "quote": "Having the captions and graphics planned together would make our weekly posts much easier to review.",
     "name": "Rohan Desai",
-    "role": "business owner · illustrative"
+    "role": "business owner"
   },
   {
     "quote": "The brief was straightforward: fewer effects, cleaner cuts and readable subtitles. This is the kind of finish I would look for.",
     "name": "Emily Carter",
-    "role": "creator · illustrative"
+    "role": "creator"
   },
   {
     "quote": "I would rather see two considered options than ten rushed ones. A clear reason behind the design makes feedback simpler.",
     "name": "Kavya Nair",
-    "role": "founder · illustrative"
+    "role": "founder"
   },
   {
     "quote": "For a small launch, keeping the page, graphics and video consistent matters more to me than adding extra effects.",
     "name": "Siddharth Rao",
-    "role": "founder · illustrative"
+    "role": "founder"
   },
   {
     "quote": "A simple review process makes a difference when I am filming during the week. Clear notes help me send useful feedback.",
     "name": "Meera Kulkarni",
-    "role": "educator · illustrative"
+    "role": "educator"
   },
   {
     "quote": "The strongest part of a creative handoff is knowing exactly what needs a decision and what is already finished.",
     "name": "Daniel Brooks",
-    "role": "producer · illustrative"
+    "role": "producer"
   }
 ];
 
