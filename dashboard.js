@@ -4,7 +4,7 @@
   const studioEntry=()=>location.hash==='#studio'?'?next=studio':'';
   if(!sb) { location.replace('/login'+studioEntry()); return; }
   const {$,$$}=dx;
-  const views={overview:'Overview',planner:'Planner',scripts:'Scripts',map:'Content map',ai:'Vedhem AI',calendar:'Calendar',analytics:'Analytics',settings:'Settings',workspace:'Workspace',studio:'Studio'};
+  const views={overview:'Overview',planner:'Planner',scripts:'Scripts',map:'Content map',ai:'Vedod AI',calendar:'Calendar',analytics:'Analytics',settings:'Settings',workspace:'Workspace',studio:'Studio'};
   const root=document.documentElement, side=$('#dx-side'), main=$('.dx-main'), burger=$('#dx-burger'), col=$('#dx-col');
   let shown=null, token=0, timer, leaving=false, initializing=false;
   const leave=()=>{if(leaving)return;leaving=true;clearInterval(timer);location.replace('/login'+studioEntry());};
@@ -14,7 +14,7 @@
     try{await load(v);if(t!==token)return;
       const previous=shown; shown=v;app.dataset.view=v;$$('.dx-view').forEach(el=>{el.hidden=el.id!=='v-'+v;});
       $$('.dx-nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-      dx.setAiBrandText($('#dx-title'),views[v]);document.title=views[v]+' | Vedhem';dx.views[v].draw();
+      dx.setAiBrandText($('#dx-title'),views[v]);document.title=views[v]+' | Vedod';dx.views[v].draw();
       if(previous!==v&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#v-'+v).animate([{opacity:.5,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:140,easing:'ease-out'});
     }catch(e){dx.notice(e.message,true);}
   };
