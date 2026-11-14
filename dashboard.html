@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Dashboard | Vedhem</title>
-<meta name="description" content="Your Vedhem dashboard.">
+<title>Dashboard | Vedod</title>
+<meta name="description" content="Your Vedod dashboard.">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="favicon.png">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Vedhem">
+<meta name="apple-mobile-web-app-title" content="Vedod">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("vedhem-theme")==="dark"?"dark":"light";if(localStorage.getItem("vedhem-sb")==="min")document.documentElement.dataset.sb="min"}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,7 +38,7 @@
   <symbol id="i-workspace" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M21 21v-3a6 6 0 0 0-4-5"/></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><path d="M12 3v18M12 7h7M12 12H5M12 17h7"/></symbol>
   <symbol id="i-script" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8ZM14 3v5h5M8 12h8M8 16h5"/></symbol>
-  <!-- Vedhem AI uses the original Vedhem monogram. -->
+  <!-- Vedod AI uses the original Vedod monogram. -->
   <symbol id="i-ai" viewBox="302 615 1195 569">
     <path d="M302 615H455A136 136 0 0 0 727 615H879L690 1184H492Z"/>
     <path d="M921 615H1074A136 136 0 0 0 1346 615H1497L1308 1184H1168A136 136 0 0 0 896 1184H732Z"/>
@@ -49,12 +49,12 @@
 <div class="dx" hidden>
   <aside class="dx-side" id="dx-side" aria-label="Dashboard">
     <div class="dx-brand">
-      <a href="/" aria-label="Vedhem home"><svg class="lg" role="img" aria-label="Vedhem"><use href="#lg"/></svg></a>
+      <a href="/" aria-label="Vedod home"><svg class="lg" role="img" aria-label="Vedod"><use href="#lg"/></svg></a>
       <button class="dx-ico" id="dx-col" type="button" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button>
       <button class="dx-ico" id="dx-close" type="button" aria-label="Close menu">×</button>
     </div>
     <nav class="dx-nav" aria-label="Dashboard sections">
-      <a href="#ai" id="dx-ai-link" data-v="ai" title="Vedhem AI Pro" aria-label="Vedhem AI Pro"><svg class="i ai-brand" aria-hidden="true"><use href="#i-ai"/></svg><span class="dx-lab"><span class="vedhem-ai-brand">Vedhem AI</span> <span class="dx-pro">PRO</span></span></a>
+      <a href="#ai" id="dx-ai-link" data-v="ai" title="Vedod AI Pro" aria-label="Vedod AI Pro"><svg class="i ai-brand" aria-hidden="true"><use href="#i-ai"/></svg><span class="dx-lab"><span class="vedhem-ai-brand">Vedod AI</span> <span class="dx-pro">PRO</span></span></a>
       <a href="#overview" data-v="overview" title="Overview"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="dx-lab">Overview</span></a>
       <a href="#analytics" data-v="analytics" title="Analytics"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="dx-lab">Analytics</span></a>
       <a href="#planner" data-v="planner" title="Planner"><svg class="i" aria-hidden="true"><use href="#i-plan"/></svg><span class="dx-lab">Planner</span></a>
@@ -86,7 +86,7 @@
         <div class="channel-notice" id="channel-notice"></div>
         <div class="db-grid db-stats" data-stats="ov"></div>
         <div class="db-grid db-main">
-          <section class="db-card"><h3>Your next 7 days</h3><p class="db-sub">Posts you have scheduled in Vedhem.</p><ul class="db-bars" aria-label="Scheduled posts per day"></ul></section>
+          <section class="db-card"><h3>Your next 7 days</h3><p class="db-sub">Posts you have scheduled in Vedod.</p><ul class="db-bars" aria-label="Scheduled posts per day"></ul></section>
           <section class="db-card" id="top-proj"></section>
         </div>
         <section class="db-card db-main"><div class="card-heading"><h3>Up next</h3><a href="#calendar">View calendar →</a></div><p class="db-sub">Planning reminders. Publishing is managed on your channel.</p><ul class="rows" id="up"></ul></section>
@@ -154,16 +154,16 @@
         <input class="content-search" id="map-search" type="search" placeholder="Search your published content…" aria-label="Search published content">
         <ol class="tl" id="tl"></ol>
       </section>
-      <section class="dx-view ai-locked" id="v-ai" aria-label="Vedhem AI" hidden>
+      <section class="dx-view ai-locked" id="v-ai" aria-label="Vedod AI" hidden>
         <canvas id="ai-wave" aria-hidden="true"></canvas>
         <div id="ai-lock" role="status" data-loading="true" hidden><p id="ai-lock-message">Getting things ready…</p><button class="btn line sm" id="ai-access-retry" type="button" hidden>Try again</button></div>
         <div class="ai-chat" inert hidden>
           <div class="ai-heading ai-conversation-tools" hidden><button class="btn line sm" id="ai-export" type="button">Export chat</button><button class="btn line sm" id="ai-new" type="button">＋ New chat</button></div>
 
           <div class="ai-welcome" id="ai-welcome"><h2>What are we creating today?</h2><div class="ai-prompts"><button type="button" data-prompt="Help me brainstorm five original video ideas for my audience. Ask about my niche first."><span aria-hidden="true">✧</span><b>Find a fresh idea</b><small>Something your audience will care about.</small></button><button type="button" data-prompt="Help me write a stronger opening hook for a video. Ask me what the video is about."><span aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></span><b>Make the hook count</b><small>Give viewers a reason to stay.</small></button><button type="button" data-prompt="Help me plan a realistic week of content. Ask about my goals and available time."><span aria-hidden="true">☷</span><b>Plan what’s next</b><small>Turn your ideas into a clear plan.</small></button></div></div>
-          <div class="ai-messages" id="ai-messages" role="log" aria-label="Conversation with Vedhem AI" aria-live="polite"></div>
+          <div class="ai-messages" id="ai-messages" role="log" aria-label="Conversation with Vedod AI" aria-live="polite"></div>
           <div class="ai-feedback" hidden><p id="ai-status" role="status"></p><button class="btn line sm" id="ai-retry" type="button" hidden>Retry reply</button></div>
-          <form id="ai-form" class="ai-composer"><label class="sr-only" for="ai-brief">Message <span class="vedhem-ai-brand">Vedhem AI</span></label><textarea id="ai-brief" rows="2" maxlength="3000" placeholder="Tell me about your next video…" required></textarea><div class="ai-composer-actions"><div class="ai-compose-tools" role="group" aria-label="Writing tools"><label class="sr-only" for="ai-style">Reply style</label><select id="ai-style"><option value="balanced">Auto</option><option value="concise">Concise</option><option value="detailed">Detailed</option></select></div><button class="btn line sm" id="ai-stop" type="button" hidden>Stop</button><button class="btn sm" id="ai-generate" type="submit" aria-label="Send message">↑</button></div></form>
+          <form id="ai-form" class="ai-composer"><label class="sr-only" for="ai-brief">Message <span class="vedhem-ai-brand">Vedod AI</span></label><textarea id="ai-brief" rows="2" maxlength="3000" placeholder="Tell me about your next video…" required></textarea><div class="ai-composer-actions"><div class="ai-compose-tools" role="group" aria-label="Writing tools"><label class="sr-only" for="ai-style">Reply style</label><select id="ai-style"><option value="balanced">Auto</option><option value="concise">Concise</option><option value="detailed">Detailed</option></select></div><button class="btn line sm" id="ai-stop" type="button" hidden>Stop</button><button class="btn sm" id="ai-generate" type="submit" aria-label="Send message">↑</button></div></form>
 
         </div>
       </section>
@@ -179,8 +179,8 @@
         <div id="an-details"></div>
         <section class="db-card db-main"><h3>What the data tells you</h3><ul class="sg" id="an-sg"></ul><p class="db-note">Watch time, impressions, revenue and historical daily growth require a YouTube Analytics OAuth connection and are not shown here.</p></section>
       </section>
-      <section class="dx-view" id="v-studio" aria-label="Vedhem Studio" hidden>
-        <div class="section-heading"><div><p class="eyebrow">Vedhem Studio</p><h2 id="st-heading">Let’s make something great.</h2><p class="db-sub">Talk to our team about your next project. We’ll reply here.</p></div><a class="btn line sm" href="/studio">Explore Studio →</a></div>
+      <section class="dx-view" id="v-studio" aria-label="Vedod Studio" hidden>
+        <div class="section-heading"><div><p class="eyebrow">Vedod Studio</p><h2 id="st-heading">Let’s make something great.</h2><p class="db-sub">Talk to our team about your next project. We’ll reply here.</p></div><a class="btn line sm" href="/studio">Explore Studio →</a></div>
         <p id="st-status" class="db-note" role="status"></p>
         <div class="st-layout"><aside class="db-card st-sidebar" aria-label="Enquiries"><div class="card-heading"><h3 id="st-inbox-title">Your enquiries</h3><button class="btn line sm" id="st-refresh" type="button">Refresh</button></div><button class="btn sm" id="st-new" type="button" disabled>＋ New enquiry</button><div id="st-list" class="st-list"></div></aside>
         <div class="db-card st-conversation"><form id="st-create" hidden><h3>Start a conversation</h3><label>What do you need?<select id="st-service"><option>Graphic design</option><option>Video editing</option><option>Social media management</option><option>Advertising</option><option>Website building</option><option>Animation</option><option>Other</option></select></label><label>Project title<input id="st-subject" maxlength="160" required placeholder="Thumbnails for my next videos"></label><label>Your brief<textarea id="st-first" rows="5" maxlength="5000" required placeholder="Tell us about the project, your timeline and budget. You can include reference links."></textarea></label><div class="st-actions"><button class="btn sm" type="submit">Send enquiry</button><button class="btn line sm" id="st-cancel" type="button">Cancel</button></div></form>
@@ -217,7 +217,7 @@
 
 <dialog id="team-editor" aria-labelledby="team-editor-title"><form id="team-project-form" class="studio-form"><div class="card-heading"><h3 id="team-editor-title">Video project</h3><button class="dx-ico" id="team-editor-close" type="button" aria-label="Close team project">×</button></div><fieldset id="team-project-fields"><label>Title<input id="team-project-title" maxlength="160" required></label><div class="form-grid"><label>Stage<select id="team-stage"><option value="idea">Idea</option><option value="draft">In production</option><option value="review">Ready for review</option><option value="ready">Ready to record</option><option value="published">Published</option></select></label><label>Assigned to<select id="team-assignee"></select></label></div><label>Target date<input id="team-date" type="date"></label><label>Brief & notes<textarea id="team-brief" rows="3" maxlength="8000"></textarea></label><label>Script<textarea id="team-script" rows="12" maxlength="100000" placeholder="Write your video script here…"></textarea></label><div class="team-checklist"><h4>Production checklist</h4><div id="team-tasks"></div><button class="btn line sm" id="team-task-add" type="button">＋ Add task</button></div></fieldset><p id="team-project-error" role="alert"></p><div class="team-bar"><button class="btn sm" id="team-project-save" type="submit">Save project</button><button class="btn line sm" id="team-project-delete" type="button">Delete project</button><button class="btn line sm" id="team-draft-export" type="button">Export draft</button></div></form><section id="team-comments"><h3>Discussion</h3><div id="team-comment-list"></div><form id="team-comment-form"><label>Add feedback<textarea id="team-comment-body" rows="2" maxlength="3000" required></textarea></label><button class="btn line sm" type="submit">Post comment</button></form></section></dialog>
 
-<dialog id="sc-link-dialog" aria-labelledby="sc-link-title"><form id="sc-link-form" class="studio-form"><div class="card-heading"><h3 id="sc-link-title">Link a script to a video plan</h3><button class="dx-ico" id="sc-link-close" type="button" aria-label="Close script linking">×</button></div><label>Script<select id="sc-link-script" required></select></label><label>Video plan<select id="sc-link-video" required></select></label><p class="db-note">Scripts and their links sync with your Vedhem account. Marking a linked script ready completes the plan’s script-writing task.</p><p id="sc-link-error" role="alert"></p><button class="btn sm" type="submit">Link script</button></form></dialog>
+<dialog id="sc-link-dialog" aria-labelledby="sc-link-title"><form id="sc-link-form" class="studio-form"><div class="card-heading"><h3 id="sc-link-title">Link a script to a video plan</h3><button class="dx-ico" id="sc-link-close" type="button" aria-label="Close script linking">×</button></div><label>Script<select id="sc-link-script" required></select></label><label>Video plan<select id="sc-link-video" required></select></label><p class="db-note">Scripts and their links sync with your Vedod account. Marking a linked script ready completes the plan’s script-writing task.</p><p id="sc-link-error" role="alert"></p><button class="btn sm" type="submit">Link script</button></form></dialog>
 
 <dialog id="sc-template-dialog" aria-labelledby="sc-template-title">
   <div class="card-heading"><div><p class="eyebrow">A fresh start</p><h3 id="sc-template-title">What are you writing?</h3></div><button class="dx-ico" type="button" id="sc-template-close" aria-label="Close templates">×</button></div>
