@@ -12,11 +12,11 @@ window.dx = (() => {
   const api = {
     $, $$, esc, k, date, day, empty, views: {}, connections: {}, live: null, liveError: '', user: null,
     setAiBrandText(element, text) {
-      element.replaceChildren(...String(text ?? '').split(/(Vedhem AI)/gi).map((part, index) => {
+      element.replaceChildren(...String(text ?? '').split(/(Vedod AI)/gi).map((part, index) => {
         if (index % 2 === 0) return document.createTextNode(part);
         const wordmark = document.createElement('span');
         wordmark.className = 'vedhem-ai-brand';
-        wordmark.textContent = 'Vedhem AI';
+        wordmark.textContent = 'Vedod AI';
         return wordmark;
       }));
     },
