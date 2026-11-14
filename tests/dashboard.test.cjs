@@ -139,7 +139,7 @@ test('device fallback survives reload without claiming account sync',async t=>{
   assert.match(await page.locator('#storage-status').innerText(),/Device only/);
   assert.deepEqual(errors,[]);
 });
-test('Vedhem AI makes a provider request and saves the reviewed draft, without persisting a key',async t=>{
+test('Vedod AI makes a provider request and saves the reviewed draft, without persisting a key',async t=>{
   const {page,state,errors}=await setup(t);await open(page,'ai');
   await page.locator('#ai-brief').fill('A launch video for independent creators');
   await page.locator('#ai-generate').click();await page.locator('.ai-assistant').waitFor();
@@ -207,7 +207,7 @@ test('dashboard is interactive before slow sync completes and preserves an early
   await page.waitForFunction(()=>document.querySelector('#storage-status').textContent==='Synced to your account');
   assert.equal(state.row.payload.items[0].t,'An early idea');
   assert.equal(await page.locator('#ai-brief').inputValue(),'Keep this unfinished brief');
-  assert.equal(await page.locator('#dx-title').innerText(),'Vedhem AI');
+  assert.equal(await page.locator('#dx-title').innerText(),'Vedod AI');
   assert.deepEqual(errors,[]);
 });
 test('an edit made while the first account row is being inserted is synced afterward',async t=>{
@@ -306,7 +306,7 @@ test('planner status controls request a date and drag moves preserve the brief',
   await page.locator('.pl-item').dragTo(page.locator('[data-drop=draft]'));
   await page.waitForFunction(()=>dx.items[0].s==='draft');assert.equal(state.row.payload.items[0].date,'2027-01-04');
 });
-test('Vedhem AI carries conversation context and keeps the chat safe and tab-local',async t=>{
+test('Vedod AI carries conversation context and keeps the chat safe and tab-local',async t=>{
   const {page,state,errors}=await setup(t);await open(page,'ai');
   await page.waitForFunction(()=>dx.billing.access?.aiReady&&!document.querySelector('.ai-chat').inert);
   await page.locator('#ai-brief').fill('Help with a launch');await page.locator('#ai-generate').click();await page.locator('.ai-assistant').waitFor();
