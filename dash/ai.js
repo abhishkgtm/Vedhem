@@ -8,7 +8,7 @@
     const log=$('#ai-messages');log.replaceChildren();$('#ai-welcome').hidden=messages.length>0;$('.ai-conversation-tools').hidden=messages.length===0;
     for(let n=0;n<messages.length;n++){
       const message=messages[n],article=document.createElement('article');article.className='ai-message ai-'+message.role;
-      article.setAttribute('aria-label',message.role==='user'?'Your message':'Vedhem AI reply');
+      article.setAttribute('aria-label',message.role==='user'?'Your message':'Vedod AI reply');
       const content=document.createElement('div');content.className='ai-message-text';content.textContent=message.content;article.append(content);
       if(message.role==='assistant'){
         const actions=document.createElement('div');actions.className='ai-message-actions';
@@ -16,7 +16,7 @@
       }
       log.append(article);
     }
-    if(busy){const pending=document.createElement('p');pending.className='ai-thinking';dx.setAiBrandText(pending,'Vedhem AI is thinking…');log.append(pending);}scroll();
+    if(busy){const pending=document.createElement('p');pending.className='ai-thinking';dx.setAiBrandText(pending,'Vedod AI is thinking…');log.append(pending);}scroll();
   };
   const controls=()=>{
     $('#ai-generate').disabled=busy||!(dx.billing.access?.pro||dx.billing.access?.admin);$('#ai-stop').hidden=!busy;
@@ -24,20 +24,20 @@
   };
   const reply=async()=>{
     if(busy)return;
-    if(!(dx.billing.access?.pro||dx.billing.access?.admin)){status('Vedhem Pro is required to use AI.');return;}
+    if(!(dx.billing.access?.pro||dx.billing.access?.admin)){status('Vedod Pro is required to use AI.');return;}
     const current=++requestId,activeController=new AbortController();busy=true;controller=activeController;const timeout=setTimeout(()=>activeController.abort('timeout'),60000);
     controls();$('#ai-retry').hidden=true;status('');draw();
     try{
       const {data:session}=await vedhemSb.auth.getSession();
       const res=await fetch(vedhemConfig.apiBase+'/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.session.access_token},signal:activeController.signal,body:JSON.stringify({messages:messages.slice(-16).map(({role,content})=>({role,content}))})});
-      if(!res.ok){const error=await res.json();throw Error(error.error||'Vedhem AI could not reply.');}
+      if(!res.ok){const error=await res.json();throw Error(error.error||'Vedod AI could not reply.');}
       const data=await res.json(),text=data.choices?.[0]?.message?.content;
       if(typeof text!=='string'||!text.trim())throw Error('The provider returned an empty reply. Try again.');
       if(current!==requestId)return;
       messages.push({role:'assistant',content:text.trim().slice(0,20000)});status('');
     }catch(err){
       if(current!==requestId)return;
-      status(activeController.signal.aborted?(activeController.signal.reason==='timeout'?'The reply timed out. You can retry.':'Reply stopped. You can retry or send a new message.'):err.name==='TypeError'?'Vedhem AI is temporarily unavailable. Please try again.':err.message);
+      status(activeController.signal.aborted?(activeController.signal.reason==='timeout'?'The reply timed out. You can retry.':'Reply stopped. You can retry or send a new message.'):err.name==='TypeError'?'Vedod AI is temporarily unavailable. Please try again.':err.message);
       $('#ai-retry').hidden=false;
     }finally{clearTimeout(timeout);if(current===requestId){busy=false;controller=null;controls();draw();$('#ai-brief').focus({preventScroll:true});}}
   };
@@ -45,8 +45,8 @@
     e.preventDefault();const input=$('#ai-brief'),text=input.value.trim();if(!text||busy||submitting)return;submitting=true;try{
     // AI entry already verified this plan. Render immediately; the server rechecks
     // authentication, entitlement and quota on every request.
-    if(!(dx.billing.access?.pro||dx.billing.access?.admin)){status('Vedhem Pro is required. Your message is kept below.');return;}
-    if(!dx.billing.access?.aiReady){status('Your chat is ready. Replies will be available when Vedhem AI launches.');return;}
+    if(!(dx.billing.access?.pro||dx.billing.access?.admin)){status('Vedod Pro is required. Your message is kept below.');return;}
+    if(!dx.billing.access?.aiReady){status('Your chat is ready. Replies will be available when Vedod AI launches.');return;}
     if(messages.length>=80){status('Start a new chat to keep your conversation manageable. Copy any replies you want to keep first.');return;}
     const style=$('#ai-style').value;messages.push({role:'user',content:text+(style==='balanced'?'':style==='concise'?'\n\nPlease keep your reply concise.':'\n\nPlease provide a detailed, structured reply.')});input.value='';resize();await reply();}finally{submitting=false;}
   });
@@ -63,7 +63,7 @@
     if(button.dataset.action==='copy'){try{await navigator.clipboard.writeText(message.content);status('Reply copied.');}catch{status('Select the reply text to copy it.');}return;}
     if(message.content.length>8000){status('This reply is too long for one planner brief. Copy it or ask for a shorter version.');return;}
     const prompt=messages.slice(0,Number(button.dataset.index)).findLast(m=>m.role==='user');
-    dx.newPost({t:(prompt?.content||'Vedhem AI draft').slice(0,120),ch:'YouTube',s:'draft',notes:message.content});
+    dx.newPost({t:(prompt?.content||'Vedod AI draft').slice(0,120),ch:'YouTube',s:'draft',notes:message.content});
   });
   const pricing=$('#ai-pricing-dialog');
   const closePricing=()=>{pricing.close();if(location.hash==='#ai')location.hash='overview';};
@@ -89,6 +89,6 @@
   };
   $('#ai-pricing-refresh').onclick=dx.aiOpen;
   addEventListener('hashchange',()=>{if(location.hash!=='#ai'){opening++;if(pricing.open)pricing.close();}});
-  $('#ai-export').onclick=()=>{if(!messages.length){status('Your conversation will appear here once you start chatting.');return;}const url=URL.createObjectURL(new Blob([messages.map(m=>(m.role==='user'?'You':'Vedhem AI')+':\n'+m.content).join('\n\n')],{type:'text/plain'})),a=document.createElement('a');a.href=url;a.download='vedhem-ai-chat.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  $('#ai-export').onclick=()=>{if(!messages.length){status('Your conversation will appear here once you start chatting.');return;}const url=URL.createObjectURL(new Blob([messages.map(m=>(m.role==='user'?'You':'Vedod AI')+':\n'+m.content).join('\n\n')],{type:'text/plain'})),a=document.createElement('a');a.href=url;a.download='vedhem-ai-chat.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   dx.views.ai={draw:dx.aiOpen};
 })();
