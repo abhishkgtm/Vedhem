@@ -1,4 +1,4 @@
-# Vedhem
+# Vedod
 
 A static creator workspace at vedhem.com. Serve the checkout with a static HTTP server; the generated dashboard bundles are checked in for static deployment.
 
@@ -8,7 +8,7 @@ A static creator workspace at vedhem.com. Serve the checkout with a static HTTP 
 
 The build also checks first-party pages, scripts and styles for other social platform names and all-platform marketing claims. A violation stops deployment. YouTube is the site's only promoted social integration; custom creative briefs and plans remain supported without linking a channel.
 
-Connect this frontend project to `abhishkgtm/Vedhem`, production branch `main`, with the repository root as its Root Directory. A successful push triggers a fresh deployment; redeploying an older commit will keep its older source.
+Connect this frontend project to `abhishkgtm/Vedod`, production branch `main`, with the repository root as its Root Directory. A successful push triggers a fresh deployment; redeploying an older commit will keep its older source.
 
 ## Development
 
@@ -17,7 +17,7 @@ Dark-mode colours are defined in `dark-theme.css` and shared by every public pag
 Use Node 24.5+ and Python 3 in the cloud environment. Run `npm ci` for browser-test dependencies, then run `npm run build` after editing dashboard sources. The build combines local dashboard scripts and styles into `dashboard-app.js` and `dashboard-app.css`; commit the updated bundles and HTML with their sources. The build adds content hashes to asset URLs so cached dashboard code cannot mask interface updates. Then:
 
 1. In this repository: `python3 -m http.server 8000 --bind 127.0.0.1 --directory public`.
-2. In Backend-Vedhem: `npm ci`, then `NODE_USE_ENV_PROXY=1 PORT=3001 npm start`. Set the YouTube Data API v3 key securely in that service's environment.
+2. In Backend-Vedod: `npm ci`, then `NODE_USE_ENV_PROXY=1 PORT=3001 npm start`. Set the YouTube Data API v3 key securely in that service's environment.
 
 `config.js` selects the local API on loopback hosts and the production Vercel API elsewhere. To use another deployment, set `window.VEDHEM_API_BASE` before loading config.js. Never put a YouTube API key or Supabase service-role key in frontend code.
 
@@ -27,10 +27,10 @@ Use Node 24.5+ and Python 3 in the cloud environment. Run `npm ci` for browser-t
 - Planner starts empty with a YouTube workflow: Ideas → In production → Scheduled → Published. Board and list cards show the next unfinished task and checklist progress; the focus card surfaces the earliest target date (including overdue plans) or an in-production video. Quick idea capture, search, stage/date/format/priority filters, sorting and drag-and-drop share the existing workspace. The editor separates Brief, Production and Publish, with audience, opening hook, thumbnail concept, an 8,000-character outline, up to 8 tasks (including a 6-step YouTube checklist), an HTTPS asset link and local date/time. Keyboard-accessible tabs, duplicate, undo delete, unsaved-change protection and concurrent-edit detection remain available. Existing plans and custom formats remain editable without a database migration. Dates are planning reminders; uploading and scheduling happen in YouTube Studio.
 - Scripts opens to a searchable library with title, stage, speaking length and last-edited rows. Opening a script shows a dedicated writing page; brief, production notes, outline and speaking pace live in an optional Details panel. On phones, Details opens as its own view and closes back to the editor, and returning to All scripts preserves the search. The editor expands as you write, and the open script is restored on tab reload. Scripts is a dedicated writing workspace with blank, YouTube video, Short, tutorial and storytelling templates. Drafts include a creative brief, production notes, stages, pins, search, a heading outline, native text undo, find/replace, focus mode, spoken-word counts and adjustable speaking-time estimates. The rehearsal teleprompter excludes headings and bracketed visual cues, and offers manual start/pause, speed and text-size controls. Scripts autosave to account-scoped browser storage and sync in the background to the signed-in account. When two devices edit the same draft, the cloud version and a recovered copy of the local edit are both kept. TXT, Markdown and JSON exports remain available. Failed saves are visibly reported, concurrent tabs preserve the open version for recovery, and deletion has undo until the page closes. There is a 100-script limit and 100,000-character limit per script.
 - Scripts connect to Planner through the video plan’s stable ID, which travels with the script. A plan can save its current brief and open or create its script; existing scripts can link from either screen. Titles, audience, hooks and outline seed new scripts without overwriting existing writing. Ready/recorded scripts complete matching script-writing tasks (or add one if the checklist has room), leaving other tasks unchanged. Unlinking and deleting a plan preserve script text; undoing a plan deletion restores its connection. Script copies and imported backups start unlinked.
-- All dropdowns use Vedhem’s custom matte-glass combobox and listbox, including on mobile; hidden native selects only retain form values. Triggers keep 16px of space after the chevron. Menus support keyboard navigation, type-to-find, Escape, outside dismissal and selected-option checkmarks, and render above cards and dialogs with viewport-aware placement. Planner cards include direct Delete actions with a persistent undo notification.
-- Calendar automatically loads all public YouTube upload history when opened, shows the loaded count and date range, and can jump to the oldest loaded upload or any date. History loads in pages, stays in tab memory, and resets when the connected channel changes. If loading fails, loaded dates remain and retry continues from the failed page. Deploy the Backend-Vedhem `/api/uploads` endpoint before using this feature. Private, unlisted and deleted videos are excluded; Analytics continues to use only the recent-upload snapshot.
+- All dropdowns use Vedod’s custom matte-glass combobox and listbox, including on mobile; hidden native selects only retain form values. Triggers keep 16px of space after the chevron. Menus support keyboard navigation, type-to-find, Escape, outside dismissal and selected-option checkmarks, and render above cards and dialogs with viewport-aware placement. Planner cards include direct Delete actions with a persistent undo notification.
+- Calendar automatically loads all public YouTube upload history when opened, shows the loaded count and date range, and can jump to the oldest loaded upload or any date. History loads in pages, stays in tab memory, and resets when the connected channel changes. If loading fails, loaded dates remain and retry continues from the failed page. Deploy the Backend-Vedod `/api/uploads` endpoint before using this feature. Private, unlisted and deleted videos are excluded; Analytics continues to use only the recent-upload snapshot.
 - Content map combines recent YouTube uploads and posts you manually mark published. The product supports YouTube only. Older planner entries remain available; saving one adapts it to the YouTube workspace and retains its original channel metadata for exports.
-- Vedhem AI is Pro-only and uses the authenticated backend. Settings includes Pricing & billing. Razorpay provides a ₹299 one-time 30-day pass; no automatic renewal. Paid AI has 100 submitted requests per UTC calendar month. Verified admin access for evoset7@gmail.com is seeded in the protected billing database. No provider or Razorpay secret is included in the browser.
+- Vedod AI is Pro-only and uses the authenticated backend. Settings includes Pricing & billing. Razorpay provides a ₹299 one-time 30-day pass; no automatic renewal. Paid AI has 100 submitted requests per UTC calendar month. Verified admin access for evoset7@gmail.com is seeded in the protected billing database. No provider or Razorpay secret is included in the browser.
 - Account settings edit your profile, link/unlink a public channel, export the planner, retry sync, change theme, and log out. Account deletion requires the database RPC below.
 
 The dashboard renders cached account data immediately and syncs in the background. Public channel metrics arrive separately. Connected accounts use their channel name and photo; unconnected accounts use their account profile. Sidebar scrolling remains accessible with its scrollbar hidden, and motion respects reduced-motion preferences.
@@ -45,7 +45,7 @@ Run `supabase/migrations/20261007_creator_workspace.sql` once in the existing pr
 
 The browser uses the existing public Supabase configuration in session.js. A signed-in account is required; never add service-role credentials to the site. Without the migration, planner changes remain in browser storage for that account and the UI clearly shows **Device only**. Keep a planner export before clearing browser data. A conflicting account edit keeps the device copy instead of overwriting remote changes.
 
-Deploy Backend-Vedhem before the frontend, keeping the existing Vercel `YOUTUBE_API_KEY` binding. The database migration is a separate step; a Git push does not apply SQL or configure deployment secrets.
+Deploy Backend-Vedod before the frontend, keeping the existing Vercel `YOUTUBE_API_KEY` binding. The database migration is a separate step; a Git push does not apply SQL or configure deployment secrets.
 
 ## Validation
 
@@ -69,7 +69,7 @@ Shared project changes require explicit Save; a stale revision keeps the draft o
 
 ## Pro and Razorpay activation
 
-Run `supabase/migrations/20261024_billing.sql` once in Supabase SQL Editor. Configure the Backend-Vedhem Vercel project with `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, and `OPENAI_API_KEY`. Keep these server-only. Optional `OPENAI_MODEL` defaults to gpt-4o-mini. Start with Razorpay test credentials; validate a complete test payment, webhook delivery, refund and expiry before live keys. Configure a webhook at `https://backend-vedhem.vercel.app/api/billing/webhook` for `payment.captured` and `refund.processed`, using the matching webhook secret.
+Run `supabase/migrations/20261024_billing.sql` once in Supabase SQL Editor. Configure the Backend-Vedod Vercel project with `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, and `OPENAI_API_KEY`. Keep these server-only. Optional `OPENAI_MODEL` defaults to gpt-4o-mini. Start with Razorpay test credentials; validate a complete test payment, webhook delivery, refund and expiry before live keys. Configure a webhook at `https://backend-vedhem.vercel.app/api/billing/webhook` for `payment.captured` and `refund.processed`, using the matching webhook secret.
 
 The admin email must belong to a verified Supabase user; it is checked through protected database functions. Browser metadata, query parameters and local storage cannot grant Pro. Sign-in is still required for admins. Admin exemption covers Pro features, not other users' workspace data.
 
@@ -78,7 +78,7 @@ Payments are granted only after HMAC verification and/or a signed webhook plus a
 
 ## AI presentation
 
-Vedhem AI opens with “What are we creating today?”, three suggestion cards and a responsive composer with a reply-style selector. New chat and Export chat appear once a conversation starts. A theme-aware canvas dot wave animates at 30fps, stops when the section is hidden and uses a static frame for reduced-motion preferences. Free or unverified access opens an accessible pricing dialog with a blurred backdrop; paid/admin access uses the existing backend entitlement check. Escape returns to Overview, and View plans opens Settings. No provider-key fields are shown. If replies are not configured, the composer preserves the draft and reports that replies are not available; it never fabricates AI output. Pricing displays ₹299/month and ₹2,999/year without feature lists. Yearly checkout is explicitly unavailable: the existing verified payment integration still purchases only a monthly 30-day pass. No yearly charge or automatic subscription is represented as implemented.
+Vedod AI opens with “What are we creating today?”, three suggestion cards and a responsive composer with a reply-style selector. New chat and Export chat appear once a conversation starts. A theme-aware canvas dot wave animates at 30fps, stops when the section is hidden and uses a static frame for reduced-motion preferences. Free or unverified access opens an accessible pricing dialog with a blurred backdrop; paid/admin access uses the existing backend entitlement check. Escape returns to Overview, and View plans opens Settings. No provider-key fields are shown. If replies are not configured, the composer preserves the draft and reports that replies are not available; it never fabricates AI output. Pricing displays ₹299/month and ₹2,999/year without feature lists. Yearly checkout is explicitly unavailable: the existing verified payment integration still purchases only a monthly 30-day pass. No yearly charge or automatic subscription is represented as implemented.
 
 ## Studio
 
@@ -104,7 +104,7 @@ Realtime events trigger authorized refreshes, with ten-second polling and manual
 
 Run `supabase/migrations/20261025_studio_delete.sql` after the chat migration to enable deletion. Clients may permanently delete their own enquiries, including all messages and read markers; admins may delete any enquiry. Employees cannot delete another client's conversation. The dashboard asks for confirmation first.
 
-Studio contact includes a Vedhem-logo login button. Its allowlisted `next=studio` destination survives password login, Google sign-in, signup/email confirmation and onboarding, opening Dashboard → Studio. Standard sign-in still opens Overview.
+Studio contact includes a Vedod-logo login button. Its allowlisted `next=studio` destination survives password login, Google sign-in, signup/email confirmation and onboarding, opening Dashboard → Studio. Standard sign-in still opens Overview.
 
 ## Clean URLs
 
@@ -114,7 +114,7 @@ Auth provider/email callbacks deliberately keep the previously registered `/logi
 
 ## Branded loading states
 
-`loading.js` / `loading.css` provide the shared Vedhem monogram animation for dashboard startup, AI access/replies, channel and workspace statuses, search results and pending form actions. The loader uses the exact original two-path logo, a staggered resolve and a masked light sweep. It decorates existing pending states without delaying requests or changing their status text, and removes itself when the state ends. Public pages load the same assets; the dashboard bundles them. Decorative SVGs are hidden from assistive technology, dimensions are intrinsic, and reduced-motion users see a still monogram.
+`loading.js` / `loading.css` provide the shared Vedod monogram animation for dashboard startup, AI access/replies, channel and workspace statuses, search results and pending form actions. The loader uses the exact original two-path logo, a staggered resolve and a masked light sweep. It decorates existing pending states without delaying requests or changing their status text, and removes itself when the state ends. Public pages load the same assets; the dashboard bundles them. Decorative SVGs are hidden from assistive technology, dimensions are intrinsic, and reduced-motion users see a still monogram.
 
 
 ## Shared theme ripple
