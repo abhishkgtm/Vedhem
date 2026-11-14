@@ -1,7 +1,7 @@
 (() => {
   const video = document.querySelector('#firstPourVideo');
   if (!video) return;
-  const manifestUrl = '/studio/media/vedhem-pitch/manifest.json';
+  const manifestUrl = '/media/vedhem-pitch/manifest.json';
   let objectUrl;
   const loadVideo = async () => {
     try {
