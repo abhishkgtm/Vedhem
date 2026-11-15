@@ -283,7 +283,7 @@
     try {
       if (file.size > 12000000) throw Error('This backup is too large. Import a file smaller than 12 MB.');
       const data = JSON.parse(await file.text());
-      if (data.version !== 1 || !Array.isArray(data.scripts) || !data.scripts.length) throw Error('Choose a valid Vedod Scripts backup.');
+      if (data.version !== 1 || !Array.isArray(data.scripts) || !data.scripts.length) throw Error('Choose a valid Vedhem Scripts backup.');
       if (data.scripts.length + docs.length > 100) throw Error('The imported scripts would exceed the 100-script library limit.');
       const imported = data.scripts.map(d => {
         if (!d || typeof d.body !== 'string' || d.body.length > 100000) throw Error('A script in this backup is invalid or too long.');
