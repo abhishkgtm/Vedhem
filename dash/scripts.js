@@ -33,7 +33,7 @@
     if (!key || !dx.user || blocked || unsaved || syncing || !window.vedhemSb) return;
     if (!navigator.onLine) { syncStatus('Saved on this device · waiting for connection'); return; }
     const userId = dx.user.id;
-    if (key !== 'vedod-scripts-v1:' + userId) return;
+    if (key !== 'vedhem-scripts-v1:' + userId) return;
     syncing = true;
     const originalRaw = raw;
     const snapshot = structuredClone(docs);
@@ -276,14 +276,14 @@
   for (const [selector,extension] of [['#sc-export','txt'],['#sc-markdown','md']]) $(selector).addEventListener('click',() => {
     const doc = current(); if (doc) download(`${extension === 'md' ? '# ' : ''}${doc.title || 'Untitled script'}\n\n${doc.body}`,filename(doc)+'.'+extension,'text/plain;charset=utf-8');
   });
-  $('#sc-backup').addEventListener('click',() => download(JSON.stringify({version:1,exportedAt:new Date().toISOString(),scripts:docs},null,2),'vedod-scripts-'+dx.day()+'.json','application/json'));
+  $('#sc-backup').addEventListener('click',() => download(JSON.stringify({version:1,exportedAt:new Date().toISOString(),scripts:docs},null,2),'vedhem-scripts-'+dx.day()+'.json','application/json'));
   $('#sc-import').addEventListener('click',() => $('#sc-import-file').click());
   $('#sc-import-file').addEventListener('change',async e => {
     const file = e.target.files[0]; e.target.value = ''; if (!file || blocked) return;
     try {
       if (file.size > 12000000) throw Error('This backup is too large. Import a file smaller than 12 MB.');
       const data = JSON.parse(await file.text());
-      if (data.version !== 1 || !Array.isArray(data.scripts) || !data.scripts.length) throw Error('Choose a valid Vedod Scripts backup.');
+      if (data.version !== 1 || !Array.isArray(data.scripts) || !data.scripts.length) throw Error('Choose a valid Vedhem Scripts backup.');
       if (data.scripts.length + docs.length > 100) throw Error('The imported scripts would exceed the 100-script library limit.');
       const imported = data.scripts.map(d => {
         if (!d || typeof d.body !== 'string' || d.body.length > 100000) throw Error('A script in this backup is invalid or too long.');
@@ -354,7 +354,7 @@
   });
   function ensure() {
     if (!dx.user) return false;
-    if (!key) { key = 'vedod-scripts-v1:'+dx.user.id; const loaded = load(); if (loaded) queueSync(0); return loaded; }
+    if (!key) { key = 'vedhem-scripts-v1:'+dx.user.id; const loaded = load(); if (loaded) queueSync(0); return loaded; }
     return !blocked;
   }
   const scriptTask = task => /\b(?:write|writing|draft|finish|prepare)\b.*\bscript\b|\bscript\b.*\b(?:writing|draft)\b/i.test(task.text);
